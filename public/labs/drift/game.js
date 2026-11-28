@@ -30,9 +30,10 @@ import { TRACKS, STAGES, circuitFor, loadDay } from './tracks.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
-import { scenery, solids, settingOf } from './scenery.js';
+import { scenery, solids, settingOf, people } from './scenery.js';
 import { controls } from './input.js';
 import { minimap } from './minimap.js';
+import { raceAudio } from './audio.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
@@ -62,6 +63,8 @@ const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) ? view.st
 /** The run on screen: the engine's state and the loop's own. */
 const S = { g: null, track: null, acc: 0, last: 0, live: false, paused: false, auto: false, frameMs: 0, raf: 0, tuned: false };
 let sc = null, input = null;
+/** The race's own sound (audio.js): the engine, the tyres, the crowds; woken at the first touch. */
+const A = raceAudio();
 /** The ghost: this run's recorder (none for a resumed run, which lost its start) and the record it races. */
 const G = { rec: recorder(), ghost: null, own: null, recording: false, newRecord: false };
 /**
@@ -175,6 +178,8 @@ function arm(track) {
   track.solids = solids(land);
   // Where the car parks after the finish (finale.js): the pits, on a circuit with room for them
   track.pit = land.pit;
+  // Where the crowds are heard (audio.js): the grandstands and the fans at the bends
+  track.crowds = [...(land.stands || []), ...people(track).crowd.filter(c => c.kind === 'fan')];
   return track;
 }
 
@@ -239,7 +244,7 @@ function countdown() {
 
 function frame(now) {
   const g = S.g;
-  if (!$('#screen-play').classList.contains('active')) return;
+  if (!$('#screen-play').classList.contains('active')) { A.quiet(); return; }
   const dt = (now - S.last) / 1000;
   S.last = now;
   const t0 = performance.now();
@@ -247,7 +252,8 @@ function frame(now) {
     S.acc = E.run(g, pitting(g) ? x => park(x, x.track.pit) : S.auto ? E.autopilot : () => input.read(), dt, S.acc);
     if (G.recording) G.rec.add(g);
     if (g.events.length) g.events.splice(0).forEach(play);
-  }
+    A.update(g, S.track.crowds);
+  } else A.quiet();
   const ghost = G.ghost && g.mode !== 'done' ? poseAt(G.ghost, g.t) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);
@@ -258,6 +264,7 @@ function frame(now) {
 
 /** What the engine said, heard and felt. */
 function play(e) {
+  A.event(e);
   if (e.type === 'gate') {
     SFX.reveal(); vibrate(15);
     // The split against the ghost (not at a lap's end: the lap's time shows there)
@@ -440,7 +447,7 @@ function renderResult() {
     : fmt({ silver: T.medalSilver, bronze: T.medalBronze }[medal] || T.medalNone, { clock: E.clock(medals[{ silver: 'gold', bronze: 'silver' }[medal] || 'bronze']) });
   rec.textContent = [pacer, G.newRecord ? T.ghostRecord : !G.ghost?.sim && G.ghost ? fmt(T.ghostBest, { clock: E.clock(G.ghost.time) }) : ''].filter(Boolean).join(' ');
   $('#result-actions').replaceChildren(
-    el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); startRun(); } }, T.again),
+    el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); A.wake(); startRun(); } }, T.again),
     botonCompartir({
       rotulo: T.shareRotulo, id: 'btn-share', alTocar: () => SFX.tap(),
       avisos: { copied: C.shareCopied, downloaded: C.shareDownloaded },
@@ -465,7 +472,7 @@ function init() {
   renderHow();
   // Instrucciones and Entrar as dialogs behind the lab flag cover-dialogs (C-8)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
-  $('#btn-play').addEventListener('click', () => { SFX.tap(); startRun(); });
+  $('#btn-play').addEventListener('click', () => { SFX.tap(); A.wake(); startRun(); });
   $('#btn-reset').setAttribute('aria-label', T.resetLabel);
   $('#btn-reset').addEventListener('click', () => { if (S.live && !S.paused) E.reset(S.g); });
   $('#pause').addEventListener('pointerdown', ev => { ev.stopPropagation(); unpause(); });
@@ -477,7 +484,8 @@ function init() {
   leave.addEventListener('pointerdown', ev => ev.stopPropagation());
   leave.addEventListener('click', () => { SFX.tap(); leaveRun(); });
   // A tap while the car rolls to the pits goes straight to the result
-  $('#stage').addEventListener('pointerdown', () => { if (S.ending) endNow(); });
+  $('#stage').addEventListener('pointerdown', () => { A.wake(); if (S.ending) endNow(); });
+  addEventListener('keydown', () => A.wake());
   // The tuning panel, only with a lab key (core section 12): it pauses the run while open
   const tune = $('#btn-tune');
   tune.setAttribute('aria-label', T.tuneOpen);
@@ -521,6 +529,8 @@ window.__drift = {
   get scene() { return sc ? sc.kind || '2d' : null; },
   /** What the controls read now ({ steer, throttle, brake, handbrake }). */
   get input() { return input ? input.read() : null; },
+  /** The race's sound now: { running, hz, gear, skid, gravel, crowd } (audio.js). */
+  get audio() { return { ...A.state }; },
   autopilot(on = true) { S.auto = !!on; },
   pause, unpause,
   reset: () => S.g && E.reset(S.g),
