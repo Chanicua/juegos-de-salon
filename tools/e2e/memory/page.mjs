@@ -57,7 +57,7 @@ ok(await waitFor(`!!document.getElementById('btn-fin')`, 6000), 'no lives left: 
 ok(!!(await ev(`document.getElementById('mm-veredicto')?.textContent`)), 'and a verdict');
 await b.shot('04-end');
 await ev(`document.getElementById('btn-fin').click(); 1`);
-ok(await waitFor(`/^1/.test(document.querySelector('#screen-resultado.active .score-big')?.textContent || '')`, 5000), 'the result: 1 point');
+ok(await waitFor(`/^10([^0-9]|$)/.test(document.querySelector('#screen-resultado.active .score-big')?.textContent || '')`, 5000), 'the result: 10 points');
 ok(/1 ronda superada/.test(await ev(`document.getElementById('explicacion')?.textContent || document.getElementById('resultado-body').textContent`)), 'the breakdown counts the round');
 ok(/🟩🟥🟥🟥/u.test(await ev(`document.querySelector('#screen-resultado pre.tarjeta')?.textContent || ''`)), 'the share card has a square per round');
 ok(await noSideScroll(), 'no sideways scroll in the result');

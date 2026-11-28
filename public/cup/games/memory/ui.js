@@ -16,7 +16,7 @@
  * reloaded mid-game ends that game with the rounds it had. A finished game in `ctx.jugadas` shows finished.
  * The state is `{ fin, score, level, found, misses, rounds, ms }`, `rounds` one boolean per round played.
  */
-import { LIVES, newGame, currentRound, newPlay, tap, endRound, makeRound, score, card, verdictOf } from './engine.js';
+import { LIVES, newGame, currentRound, newPlay, tap, endRound, makeRound, score, rounds, card, verdictOf } from './engine.js';
 import { spriteSvg } from './sprites.js';
 import { onScreen } from '../../../assets/js/on-screen.js';
 import { loadCss } from '../../../assets/js/load-css.js';
@@ -312,15 +312,18 @@ export function mount(raiz, ctx) {
   window.__memory = { S, estado, get round() { return S.play?.round; }, tocar: i => S.answer?.(i), congelar: on => { congelado = !!on; } };
 }
 
-/** What goes to the cup and to the result: the rounds (no cap), its card, the time and the pictures found as the tiebreak `d`. */
+/**
+ * What goes to the cup and to the result: the points (no cap), its card, the time and the pictures found as
+ * the tiebreak `d`; the final takes the rounds, up to 100, as `d100`.
+ */
 export function result(e) {
   const s = score(e);
-  return { s, t: card(e), resumen: String(s), ms: Number.isFinite(e?.ms) ? Math.round(e.ms) : undefined, d: Math.max(0, e?.found | 0) };
+  return { s, d100: Math.min(100, rounds(e)), t: card(e), resumen: String(s), ms: Number.isFinite(e?.ms) ? Math.round(e.ms) : undefined, d: Math.max(0, e?.found | 0) };
 }
 
 /** How the score was reached (D-106): the rounds cleared and the pictures found. */
 export function breakdown(e, { T, fmt = fmtLocal }) {
   if (!e) return [];
-  const s = score(e), found = Math.max(0, e.found | 0);
+  const s = rounds(e), found = Math.max(0, e.found | 0);
   return [fmt(T.mmBdRounds[forma(s)], { n: s }), found ? fmt(T.mmBdFound[forma(found)], { n: found }) : null].filter(Boolean);
 }
