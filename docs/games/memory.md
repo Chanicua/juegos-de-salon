@@ -40,7 +40,7 @@ it a bar for the time left and the prompt.
    with a green ring. A wrong tile opens (another picture, or empty) and shakes, or the time runs out
    ("⏰ ¡Se acabó el tiempo!"): the copies not found open with a yellow ring, one ❤️ less, and the same
    level again on another board. All copies found clears the round: "¡Bien!", the pictures stay open
-   1.5 s, one point and the next level.
+   1.5 s, 10 points (`POINTS_PER_ROUND`; it was 1 until 2026-11, the owner asked for ten times as many) and the next level. The state still counts rounds: Uno al día's 0–100, the verdict and the final (`d100`, the rounds up to 100) read them back, and `tools/firebase/memory-points-x10.mjs --before <deploy time> --apply` multiplies the rows already in the Rankings, once (the owner runs it after the deploy).
 
 **The levels** (`level(n)` and `makeRound` in the engine, endless):
 

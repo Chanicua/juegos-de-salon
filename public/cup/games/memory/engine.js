@@ -160,7 +160,7 @@ export const newGame = seed => ({ seed, level: 1, lives: LIVES, score: 0, streak
 export const currentRound = g => makeRound(`${g.seed}|${g.tries}`, g.level);
 
 /**
- * The end of a round. Cleared: one more point, the next level and, every LIFE_EVERY in a row, a lost
+ * The end of a round. Cleared: one more round (POINTS_PER_ROUND points), the next level and, every LIFE_EVERY in a row, a lost
  * life back (`life: true`). Missed (a wrong tile or the time ran out): one life less, the same level
  * again. `over` once no life is left.
  */
@@ -192,8 +192,14 @@ export function generateDay(code, day, { sal = '', ensayo = false } = {}) {
   return { semilla: `${code}:${day}${sal ? `:${sal}` : ''}`, vidas: ensayo ? LIVES_TRIAL : LIVES, ...(ensayo ? { tope: TRIAL_ROUNDS } : {}) };
 }
 
-/** A game's score: the rounds cleared, with no cap, as Aletazo's points. */
-export const score = e => Math.max(0, Math.round(Number(e?.score) || 0));
+/** Points for each round cleared (the owner's request: ten times the old 1). The state keeps counting rounds. */
+export const POINTS_PER_ROUND = 10;
+
+/** The rounds cleared in a game's state, no cap. */
+export const rounds = e => Math.max(0, Math.round(Number(e?.score) || 0));
+
+/** A game's score: POINTS_PER_ROUND for each round cleared, with no cap, as Aletazo's points. */
+export const score = e => rounds(e) * POINTS_PER_ROUND;
 
 /** The share card's line: each round played, 🟩 cleared or 🟥 missed, the last 20, ten to a line (the score is already above it). */
 export function card(e) {
@@ -205,10 +211,11 @@ export function card(e) {
 
 /**
  * Uno al día's score, 0 to 100 (D-526's soft curve, with Memorice's own scale): `100 × (1 − e^(−rounds/K))`,
+ * taking the game's points (`score`) and reading them back as rounds,
  * so 5 → 34, 10 → 57, 20 → 81, and the best keep standing apart instead of tying at 100.
  */
 export const DAY_K = 12;
-export const dayScore = s => Math.max(0, Math.min(100, Math.round(100 * (1 - Math.exp(-(Number(s) || 0) / DAY_K)))));
+export const dayScore = s => Math.max(0, Math.min(100, Math.round(100 * (1 - Math.exp(-(Number(s) || 0) / POINTS_PER_ROUND / DAY_K)))));
 
 /** The verdict under a finished game: 0–2, 3–5, 6–9, 10–14, 15 or more rounds. */
 export const verdictOf = s => (s >= 15 ? 4 : s >= 10 ? 3 : s >= 6 ? 2 : s >= 3 ? 1 : 0);
