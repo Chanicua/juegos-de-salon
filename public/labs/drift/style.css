@@ -142,5 +142,12 @@ body.jugando { overflow: hidden; }
 
 /* The medal on the result (option B): the line above the ghost's */
 .dr-medal { font: 900 var(--fs-110) var(--font-body); }
+/* The result's laps (the best in gold), score and squares (the redesign A6) */
+.dr-laps { font-variant-numeric: tabular-nums; }
+.dr-laps > * { white-space: nowrap; }
+.dr-lap--best { color: var(--yellow); }
+.dr-score { font: 900 var(--fs-110) var(--font-body); }
+.dr-sectors p { margin: 0; }
+.dr-squares { font-size: var(--fs-100); line-height: 1.2; white-space: pre-line; }
 /* The ghost picker: three short choices on one line, even at 320 px */
 #ghost-pick button { flex: 1 1 auto; padding-inline: var(--s-6); white-space: nowrap; }

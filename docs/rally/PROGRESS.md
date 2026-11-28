@@ -7,7 +7,7 @@ in the other files.
 ## Now
 
 - **The redesign** ([redesign.md](redesign.md), the owner, 2026-11-28): the review, decisions 15 to 22 and the plan in phases A0 to C4. Layers A and B are built one PR per phase, in one go.
-- **Next phase**: A6 · Result and share (after A5 · Sound).
+- **Next phase**: B1 · The livery (after A6 · Result and share).
 - **Code**: `public/labs/drift/` (spec: [docs/games/drift.md](../games/drift.md)), from [#1928](https://github.com/ellokojavi/juegos-de-salon/pull/1928).
 - **Name**: Derrape / Drift / Derrapagem 🏁, id `drift` (decision 1)
 
@@ -78,6 +78,7 @@ Newest first. One or two lines: the date (Pacific), what happened, what changed 
 
 - **2026-11-28** · A4 · Laps and pools: every circuit raced three times, about 30 s a lap (races of 78 to 90 s, 4 or 5 gates a lap); a weekly pool of 12 and a daily pool of 28, the day's loaded only when needed; the HUD counts the laps, shows each lap's time (the best in gold) and the split against the ghost at every gate. A short lap has room for a ramp or a fork, so the pool takes turns; a ramp's room is its flight at the speed the car really takes it.
 - **2026-11-28** · A5 · Sound: `audio.js` synthesises the race with Web Audio, no file to load: an engine through six gears whose pitch drops at each change, the skid as the tyres slide (louder drifting), gravel under the tyres, a crowd swelling past the stands and fans, and a whoosh for the turbo, a blip per drift level, a thump on landing and a crunch on a crash. It follows the site's sound switch and is silent while paused or off the stage.
+- **2026-11-28** · A6 · Result and share: the result lists the three laps (the best in gold) and a score from 0 to 100 against par (100 at gold, 70 at bronze), and shows one square per stretch, a line a lap: 🟩 as fast as the record or faster, 🟨 under 0.3 s slower, 🟥 slower or a gate missed (against the intermediate until there is a record). The share carries the score and the squares. A ghost now keeps the race clock at each gate.
 - **2026-11-28** · A3 · Simple + Pro: the cover offers Simple (the default: a finger held drives and steers, a second finger held brakes, a tap of it drifts; no drift starts by itself) and Pro (the wheel and pedal), kept for both views. The simulated drivers on Simple found the shape (a brake that drifted threw novices off the road) and a jump thrown into a gentle bend at turbo speed; jumps now need straight road over their flight (7 circuits drawn again). Both controls calibrated and tested.
 - **2026-11-28** · A2 · The drift turbo: one finger more is the handbrake; pulled into a bend it starts a drift the car holds (the wheel's path up to 1.25 × the grip, its nose 18° ahead); drifting charges three levels and straightening on the throttle fires a turbo of that level (gauge, sparks, flame in its colour). The expert driver drifts (gold needs it); paces solved again.
 - **2026-11-28** · A1 · Read the road: the 3D camera higher and further back, its view opening with speed; pace notes (direction and grade 6 to 1) about 2.5 s before each bend in both views; chevron boards outside the tight bends in 3D; the stage fills the screen, with ⏸ to pause and leave.

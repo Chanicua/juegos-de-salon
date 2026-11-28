@@ -34,6 +34,7 @@ import { scenery, solids, settingOf, people } from './scenery.js';
 import { controls } from './input.js';
 import { minimap } from './minimap.js';
 import { raceAudio } from './audio.js';
+import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
@@ -114,6 +115,8 @@ function begin(g, track) {
   G.own = TEST ? null : loadGhost(g.track.id, g.track.length);
   // Who it races (the cover's pick, option C): the record (the intermediate until there is one), or a driver
   G.ghost = TEST ? null : view.ghost === 'mine' ? G.own || pacerFor(g.track) : pacerFor(g.track, view.ghost) || G.own;
+  // What the result's squares measure each stretch against: the record, or the intermediate until there is one
+  G.par = TEST ? null : G.own || pacerFor(g.track);
   G.rec.reset(); G.recording = !g.t; G.newRecord = false;
   N.notes = paceNotes(g.track); N.key = null;
   showScreen('screen-play');
@@ -446,12 +449,24 @@ function renderResult() {
   if (medals) m.textContent = medal === 'gold' ? T.medalGold
     : fmt({ silver: T.medalSilver, bronze: T.medalBronze }[medal] || T.medalNone, { clock: E.clock(medals[{ silver: 'gold', bronze: 'silver' }[medal] || 'bronze']) });
   rec.textContent = [pacer, G.newRecord ? T.ghostRecord : !G.ghost?.sim && G.ghost ? fmt(T.ghostBest, { clock: E.clock(G.ghost.time) }) : ''].filter(Boolean).join(' ');
+  // The laps (the best in gold), the score against par, and each stretch against the record (the redesign A6)
+  const laps = $('#result-laps'), best = g.lapTimes.indexOf(E.bestLap(g));
+  laps.hidden = g.lapTimes.length < 2;
+  laps.replaceChildren(...g.lapTimes.flatMap((ms, i) => [i ? ' · ' : '', el(i === best ? 'strong' : 'span', { class: i === best ? 'dr-lap--best' : '' }, fmt(T.lapShort, { n: i + 1, clock: E.clock(ms).replace(/^0:0?/, '') }))]));
+  const score = medals ? scoreOf(E.total(g), medals) : null;
+  $('#result-score').hidden = score === null;
+  $('#result-score').textContent = score === null ? '' : fmt(T.score, { n: score });
+  const marks = sectors(g.track, g.splits, G.par), grid = squares(marks);
+  const sec = $('#result-sectors');
+  sec.hidden = !grid;
+  sec.replaceChildren(...(grid ? [el('p', { class: 'muted' }, G.own ? T.sectorsMine : T.sectorsPacer), el('p', { class: 'dr-squares', 'aria-hidden': 'true' }, grid)] : []));
+  const shareLines = [fmt(T.shareLine, { time }), ...(score === null ? [] : [fmt(T.shareScore, { n: score })]), ...(grid ? [grid] : [])];
   $('#result-actions').replaceChildren(
     el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); A.wake(); startRun(); } }, T.again),
     botonCompartir({
       rotulo: T.shareRotulo, id: 'btn-share', alTocar: () => SFX.tap(),
       avisos: { copied: C.shareCopied, downloaded: C.shareDownloaded },
-      armar: async () => ({ titulo: T.title, url: location.origin + location.pathname, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareContext }, tagline: taglineLine(manifest.tagline, lang), lines: [fmt(T.shareLine, { time })] }) }),
+      armar: async () => ({ titulo: T.title, url: location.origin + location.pathname, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareContext }, tagline: taglineLine(manifest.tagline, lang), lines: shareLines }) }),
     }));
   $('#result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
   // Whether this game records scores is the owner's decision 8 (docs/rally/PROGRESS.md, before phase
@@ -531,6 +546,8 @@ window.__drift = {
   get input() { return input ? input.read() : null; },
   /** The race's sound now: { running, hz, gear, skid, gravel, crowd } (audio.js). */
   get audio() { return { ...A.state }; },
+  /** What the result measured: { score, marks } (result.js). */
+  get result() { return { score: S.g && !TEST ? scoreOf(E.total(S.g), medalsFor(S.g.track)) : null, marks: S.g ? sectors(S.g.track, S.g.splits, G.par) : null }; },
   autopilot(on = true) { S.auto = !!on; },
   pause, unpause,
   reset: () => S.g && E.reset(S.g),

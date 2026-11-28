@@ -7,7 +7,8 @@
  *
  * A run is recorded as the car's pose every SAMPLE_MS of the race clock (`g.t`, which leaves out the
  * penalty seconds): x, y, heading, height and progress along the race (v 2, the redesign A4: over its
- * laps; v 1, along one lap, is dropped). Poses, not the thumb's inputs, so
+ * laps; v 1, along one lap, is dropped), and the race clock at each gate (`gates`, the redesign A6:
+ * null for one missed; a ghost kept before has none, and its gates are read off its poses). Poses, not the thumb's inputs, so
  * a ghost stays right when the car's handling is tuned. It is kept per circuit, with the circuit's
  * length, so a circuit drawn again drops its old ghost. A real player's run keeps their profile's name
  * (`name`), drawn over the ghost (ghost-label.js); a simulated driver's ghost (`sim`) has no name.
@@ -48,7 +49,7 @@ export function recorder() {
     ghost(g) {
       if (g.mode !== 'done') return null;
       const name = playerName();
-      return { v: 2, track: g.track.id, len: Math.round(g.track.length), time: Math.max(0, Math.round(g.t) + g.penalty - (g.bonus || 0)), clock: Math.round(g.t), s: s.slice(), ...(name ? { name } : {}) };
+      return { v: 2, track: g.track.id, len: Math.round(g.track.length), time: Math.max(0, Math.round(g.t) + g.penalty - (g.bonus || 0)), clock: Math.round(g.t), s: s.slice(), gates: g.splits.slice(), ...(name ? { name } : {}) };
     },
     reset() { s = []; next = 0; },
   };
