@@ -5,8 +5,9 @@
 // scroll. It asserts on __drift.g, never on pixels or frame rate (CI's Chrome draws in software).
 // Touch through the real controls: wheel and pedal at 375 (accelerate, steer, brake while turning),
 // one finger at 320 (in 3D, the default view). Then: the page hidden pauses, a reload offers to continue,
-// a crash dents the car and the run goes on (no lives since the redesign). Last, on this week's circuit:
-// a kept record races the run as a ghost.
+// a crash dents the car and the run goes on (no lives since the redesign), ⏸ pauses and leads back to the
+// cover, the stage fills the screen. Last, on this week's circuit: a kept record races the run as a ghost,
+// and the pace notes read the bends ahead.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { doubleTap } from '../double-tap.mjs';
@@ -93,11 +94,18 @@ for (const width of [375, 320]) {
     // Paused when hidden, and a reload offers to continue the run
     await b.evaluate("document.getElementById('btn-again').click(); 1");
     ok(await b.until("!document.getElementById('cuenta') && window.__drift.S.live", 7000), `${width}: «Jugar otra vez» starts a new run`);
-    await b.evaluate('window.__drift.pause(); 1');
-    ok(await b.evaluate("!document.getElementById('pause').hidden && window.__drift.S.paused"), `${width}: hiding the page pauses the run`);
+    await b.evaluate("document.getElementById('btn-pause').click(); 1");
+    ok(await b.evaluate("!document.getElementById('pause').hidden && window.__drift.S.paused"), `${width}: ⏸ pauses the run`);
     const t = await b.evaluate('window.__drift.g.t'); await sleep(500);
     ok(await b.evaluate('window.__drift.g.t') === t, `${width}: the clock stops while paused`);
     await b.shot(`pause-${width}`);
+    // The pause leads out: back to the cover, which offers to continue the run
+    await b.evaluate("document.getElementById('btn-leave').click(); 1");
+    ok(await b.until("document.querySelector('#screen-intro.active') && document.querySelector('#resume-slot .btn')", 2000), `${width}: the pause's «Volver» goes to the cover, which offers to continue`);
+    await b.evaluate("document.getElementById('btn-play').click(); 1");
+    await b.until("window.__drift.S.live", 7000);
+    await b.evaluate('window.__drift.pause(); 1');
+    ok(await b.evaluate("!document.getElementById('pause').hidden && window.__drift.S.paused"), `${width}: hiding the page pauses the run`);
     await b.go(URL);
     ok(await b.until("document.querySelector('#resume-slot .btn')", 2500), `${width}: after a reload the cover offers to continue`);
     await b.evaluate("document.getElementById('btn-resume').click(); 1");
@@ -123,6 +131,10 @@ for (const width of [375, 320]) {
     const webgl = await b.evaluate("!!document.createElement('canvas').getContext('webgl')");
     ok(await b.evaluate('window.__drift.scene') === (webgl ? '3d' : '2d'), `${width}: 3D: the stage is drawn from behind the car (${webgl ? 'WebGL' : 'no WebGL here: 2D'})`);
     ok(await b.evaluate("document.getElementById('hint').dataset.scheme") === 'stick', `${width}: 3D: one finger by default`);
+    // The redesign, A1: the stage fills the screen
+    // (the layout viewport, which a fixed stage fills: innerHeight may count a browser bar's room)
+    ok(await b.evaluate("(r => Math.abs(r.top) < 1 && Math.abs(r.height - document.documentElement.clientHeight) < 1 && Math.abs(r.width - document.documentElement.clientWidth) < 1)(document.getElementById('stage').getBoundingClientRect())"), `${width}: the stage fills the screen while racing`);
+
     ok(await b.evaluate('window.__drift.tuning.accel') === 18, `${width}: 3D: it accelerates with its own value (18)`);
     await b.evaluate('window.__drift.autopilot(true); 1');
     ok(await b.until('window.__drift.g.gate >= 1', 15000), `${width}: 3D: the car drives through the first gate`);
@@ -158,6 +170,10 @@ for (const width of [375, 320]) {
   ok(await b.until("!document.getElementById('ghost-gap').hidden", 8000), `${width}: ghost: the HUD shows the gap to it`);
   ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), `${width}: ghost: the gap reads «👻 ±n,n s»`);
   await b.shot(`ghost-${width}`);
+  // The pace notes (the redesign, A1): the next bend's direction and grade, before it comes
+  ok(await b.until("!document.getElementById('note').hidden && /izquierda|derecha/.test(document.getElementById('note').getAttribute('aria-label'))", 12000), `${width}: a pace note reads the next bend («${await b.evaluate("document.getElementById('note').getAttribute('aria-label')")}»)`);
+  ok(await b.evaluate("document.querySelectorAll('#note svg path').length >= 2"), `${width}: the note draws its arrow`);
+  await b.shot(`note-${width}`);
   await b.evaluate('window.__drift.g.track.solids = []; window.__drift.drive(); 1');
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);
   ok(/^👻 Tu récord: \d:\d\d\.\d{3}\.$/.test(await b.evaluate("document.getElementById('result-ghost').hidden ? '' : document.getElementById('result-ghost').textContent")), `${width}: ghost: the result shows the standing record (the autopilot's run is never one)`);
