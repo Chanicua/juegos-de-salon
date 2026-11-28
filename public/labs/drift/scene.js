@@ -17,7 +17,7 @@
  * A crash (a new entry in `car.hits`) flashes a ring where the car struck and throws sparks and
  * debris, with no camera shake. The damage then stays on the car and grows with each crash: dents
  * where it struck, a cracked windscreen, a dead headlight, a hanging bumper, smoke from the bonnet,
- * at the last lives a flame, and a scorched shell once wrecked.
+ * and a flame after many.
  *
  * The camera is calm on purpose (the owner is sensitive to camera movement): it turns toward the
  * car's direction of travel, not its heading, so the twitch of a slide does not swing the world; it
@@ -46,12 +46,10 @@ const COLOURS = {
   gateNext: '#ffd23f', gateLater: 'rgba(255, 255, 255, 0.5)', gatePast: 'rgba(255, 255, 255, 0.15)', gatePost: '#1b1b22',
   chequerDark: '#15151a', chequerLight: '#f4f4f0', label: '#ffffff',
   car: '#ff2e88', carRoof: '#d81f70', carStripe: '#ffffff', carGlass: '#2a0a1c', wheel: '#14141a',
-  dent: 'rgba(30, 0, 10, 0.7)', scratch: 'rgba(255, 255, 255, 0.55)', crack: 'rgba(255, 255, 255, 0.8)', scorch: 'rgba(20, 10, 10, 0.55)',
-  token: '#ffd23f', tokenEdge: '#1b1b22', tokenGlow: 'rgba(255, 210, 63, 0.35)', tokenBack: '#c9952a', tokenShadow: 'rgba(0, 0, 0, 0.25)',
+  dent: 'rgba(30, 0, 10, 0.7)', scratch: 'rgba(255, 255, 255, 0.55)', crack: 'rgba(255, 255, 255, 0.8)',
   spark: '#ffd23f', flash: 'rgba(255, 255, 255, 0.85)', flameOuter: '#ff7a1a', flameInner: '#ffe066', bumper: '#b81a5e',
-  ramp: '#8a5a2b', rampEdge: '#c58a4a', rampShade: 'rgba(0, 0, 0, 0.35)', pad: 'rgba(40, 230, 220, 0.75)', padArrow: '#fff36b',
+  ramp: '#8a5a2b', rampEdge: '#c58a4a', rampShade: 'rgba(0, 0, 0, 0.35)',
   boostFlame: '#6ee7ff', streak: 'rgba(255, 255, 255, 0.35)',
-  wetSheen: 'rgba(15, 25, 45, 0.3)', puddle: 'rgba(175, 195, 225, 0.22)', rain: 'rgba(200, 215, 240, 0.35)', wetTint: 'rgba(30, 45, 80, 0.18)',
   verge: 'rgba(20, 15, 5, 0.28)', edge: 'rgba(30, 20, 10, 0.2)', tread: '#2c2c34', rim: '#8c8c96', lens: '#fff8d8', chrome: '#d8d8e0',
   headlight: '#fff6c8', brakeLight: '#ff3b30', reverseLight: '#ffffff', brakeOff: '#5a1020',
 };
@@ -68,19 +66,6 @@ const TRACKS = 600, MARK_SLIP = 1.4;
 const DUST = 80;
 /** Crash debris and bonnet smoke: particles in each pool. */
 const DEBRIS = 48, SMOKE = 40;
-/** Rain drops on a wet stage. */
-const RAIN = 90;
-
-/** The puddles of a wet stage: on the road, from the stage's own seed (never the engine's). */
-function puddlesOf(track) {
-  const rnd = seeded(`${track.id}:puddles`), out = [];
-  for (let i = 5; i < track.pts.length; i += 6 + Math.floor(rnd() * 10)) {
-    const p = track.pts[i], o = (rnd() - 0.5) * (p.w - 2.4);
-    out.push({ x: p.x - Math.sin(p.h) * o, y: p.y + Math.cos(p.h) * o, h: p.h + (rnd() - 0.5) * 0.6, a: 0.8 + rnd() * 1.6, b: 0.4 + rnd() * 0.7 });
-  }
-  return out;
-}
-
 /** Where the sun stands, seen from above (north-west, as the props' shadows fall): lights the slopes. */
 const SUN = [-0.6, 0.8];
 
@@ -263,11 +248,9 @@ export function escena(canvas) {
   // What is built once per stage and setting, and once per scale
   let world = null;          // { track, setting, S, patches, cells }
   const crowd = cheer();      // the people's jumps, confetti and streamers (cheer.js)
-  let sprites = new Map(), spritePpm = 0, dust = null, spray = null;
+  let sprites = new Map(), spritePpm = 0, dust = null;
   // The car's body and its soft shadow, drawn again only when the scale changes
   let carArt = null;
-  // The rain: drops in screen space, falling at a slant
-  const drops = Array.from({ length: RAIN }, () => ({ x: Math.random(), y: Math.random(), v: 0.8 + Math.random() * 0.5 }));
   const seen = [];
   // Tyre tracks: a ring of segments [x1, y1, x2, y2], newest at `head`
   const marks = new Float32Array(TRACKS * 4);
@@ -278,8 +261,7 @@ export function escena(canvas) {
   // A crash: the ring where it struck, the debris, and the smoke the damage gives off
   const bits = Array.from({ length: DEBRIS }, () => ({ x: 0, y: 0, vx: 0, vy: 0, age: 1, life: 1, spark: false, size: 0.2 }));
   const smoke = Array.from({ length: SMOKE }, () => ({ x: 0, y: 0, vx: 0, vy: 0, age: 1, life: 1, r: 1, dark: false }));
-  let nextBit = 0, nextSmoke = 0, smokeOwed = 0, seenHits = 0, seenTaken = 0;
-  const booms = [];   // a token caught: a gold ring opening where it was
+  let nextBit = 0, nextSmoke = 0, smokeOwed = 0, seenHits = 0;
   const rings = [];   // { x, y, age }
   const greySmoke = dustSprite([150, 150, 155]), blackSmoke = dustSprite([35, 32, 32]);
 
@@ -295,11 +277,11 @@ export function escena(canvas) {
     const setting = settingOf(track, name);
     if (world && world.track === track && world.setting === setting) return world;
     const S = SETTINGS[setting];
-    world = { track, setting, S, ...scenery(track, setting), puddles: track.wet ? puddlesOf(track) : [] };
+    world = { track, setting, S, ...scenery(track, setting) };
     // The grain of the ground, the shoulder and each road surface: tiles drawn once, repeated in metres
     world.grain = { ground: pattern(ctx, tile('ground', S, setting)), gravel: pattern(ctx, tile('gravel', S, setting)), asphalt: pattern(ctx, tile('asphalt', S, setting)) };
     carArt = null;
-    sprites = new Map(); spritePpm = 0; dust = dustSprite(S.dust); spray = dustSprite([205, 215, 230]);
+    sprites = new Map(); spritePpm = 0; dust = dustSprite(S.dust);
     crowd.setup([...world.cells.values()].flat().filter(it => it.kind === 'fan'), world.stands);
     return world;
   }
@@ -322,7 +304,7 @@ export function escena(canvas) {
     const { S } = settle(g.track, view.setting);
     if (g !== lastG) {
       lastG = g; head = 0; count = 0; prevRear = null; lastCar = null; rings.length = 0;
-      seenHits = car.hits?.length || 0; seenTaken = g.taken?.length || 0; booms.length = 0;
+      seenHits = car.hits?.length || 0;
       for (const p of [...puffs, ...bits, ...smoke]) p.age = p.life;
       crowd.reset();
     }
@@ -335,7 +317,7 @@ export function escena(canvas) {
     const travel = car.speed > 2 ? Math.atan2(car.vy, car.vx) : car.h;
     // After the finish (finale.js): as the car comes in to the pits the camera turns, slowly, to put
     // the pits above the car, and comes closer (the fixed view only comes closer)
-    const pit = world.pit, fin = g.mode === 'done' && !g.wrecked && pit;
+    const pit = world.pit, fin = g.mode === 'done' && pit;
     let u = 0;
     if (fin) {
       cam.fin ||= { u: 0 };
@@ -377,10 +359,8 @@ export function escena(canvas) {
       // Dust from loose ground: a gravel road, the road's edge, off the road; never from asphalt itself
       // (the owner, 2026-11-27), and never in the air
       const w = g.track.pts[g.idx]?.w || 7;
-      // On a wet stage the wheels throw spray instead, from any road at speed
-      const wet = g.track.wet;
-      const dusty = (wet ? car.speed > 12 : car.surface === 'gravel' || !g.onRoad || Math.abs(g.side) > w / 2 - 1.2) && !(car.z > 0);
-      let rate = dusty ? Math.min(60, car.slip * 9) + (car.speed > 3 ? (wet ? 0.5 : car.throttle || 0) * car.speed * 0.6 : 0) : 0;
+      const dusty = (car.surface === 'gravel' || !g.onRoad || Math.abs(g.side) > w / 2 - 1.2) && !(car.z > 0);
+      let rate = dusty ? Math.min(60, car.slip * 9) + (car.speed > 3 ? (car.throttle || 0) * car.speed * 0.6 : 0) : 0;
       if (quiet()) rate /= 2;
       owed += rate * dt;
       while (owed >= 1) {
@@ -406,33 +386,19 @@ export function escena(canvas) {
         b.age = 0; b.life = 0.35 + Math.random() * 0.5; b.spark = i % 2 === 0; b.gold = false; b.size = b.spark ? 0.12 : 0.18 + Math.random() * 0.2;
       }
     }
-    // A token caught: it bursts into gold shards and a ring (the owner, 2026-11-27: «que al capturarla explote»)
-    const taken = g.taken || [];
-    while (seenTaken < taken.length) {
-      const k = g.track.tokens[taken[seenTaken++]];
-      booms.push({ x: k.x, y: k.y, age: 0 });
-      for (let i = 0; i < (quiet() ? 10 : 28); i++) {
-        const b = bits[nextBit]; nextBit = (nextBit + 1) % DEBRIS;
-        const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 14;
-        b.x = k.x; b.y = k.y; b.vx = Math.cos(a) * v + car.vx * 0.6; b.vy = Math.sin(a) * v + car.vy * 0.6;
-        b.age = 0; b.life = 0.5 + Math.random() * 0.6; b.spark = true; b.gold = true; b.size = 0.3 + Math.random() * 0.35;
-      }
-    }
-    for (const r of booms) r.age += dt;
-    while (booms.length && booms[0].age > 0.6) booms.shift();
     for (const r of rings) r.age += dt;
     while (rings.length && rings[0].age > 0.4) rings.shift();
     for (const b of bits) if (b.age < b.life) { b.age += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.9; b.vy *= 0.9; }
-    // Smoke from the bonnet from the seventh crash, thicker and black near the end and once wrecked
+    // Smoke from the bonnet from the seventh crash, thicker and black after many
     const damage = hits.length;
     if (damage >= 7 && dt > 0) {
-      smokeOwed += (g.wrecked ? 14 : (damage - 6) * 3) * dt * (quiet() ? 0.5 : 1);
+      smokeOwed += Math.min(18, (damage - 6) * 3) * dt * (quiet() ? 0.5 : 1);
       while (smokeOwed >= 1) {
         smokeOwed -= 1;
         const p = smoke[nextSmoke]; nextSmoke = (nextSmoke + 1) % SMOKE;
         p.x = x + c * CAR_L * 0.35 + (Math.random() - 0.5) * 0.6; p.y = y + s * CAR_L * 0.35 + (Math.random() - 0.5) * 0.6;
         p.vx = car.vx * 0.3 + (Math.random() - 0.5) * 0.8 + 0.6; p.vy = car.vy * 0.3 + (Math.random() - 0.5) * 0.8 + 0.4;
-        p.age = 0; p.life = 1 + Math.random(); p.r = 0.5 + Math.random() * 0.4; p.dark = g.wrecked || damage >= 9;
+        p.age = 0; p.life = 1 + Math.random(); p.r = 0.5 + Math.random() * 0.4; p.dark = damage >= 9;
       }
     }
     for (const p of smoke) if (p.age < p.life) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
@@ -455,11 +421,9 @@ export function escena(canvas) {
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     }
     road(g.track, S, cam.x, cam.y, reach);
-    if (g.track.wet) puddles(world.puddles, cam.x, cam.y, reach);
     features(g.track, now);
     tyreMarks(S, zoom);
     gates(g, zoom);
-    tokens(g, zoom, now);
     // The props, then the car over them (a crown must never hide it), then its dust
     const ppm = zoom * dpr;
     const still = quiet();
@@ -482,7 +446,7 @@ export function escena(canvas) {
     }
     for (const st of world.stands) if (Math.hypot(st.x - cam.x, st.y - cam.y) < reach + st.len) stand(st, S, x, y, now, still);
     // The pits past the line and the flag marshal before it (scenery.js `people`, finale.js)
-    const done = g.mode === 'done' && !g.wrecked;
+    const done = g.mode === 'done';
     if (world.pit && Math.hypot(world.pit.x - cam.x, world.pit.y - cam.y) < reach + world.pit.len) pits(world.pit, S, done && Math.hypot(world.pit.stop.x - x, world.pit.stop.y - y) < 30 && car.speed < 12, now);
     if (world.marshal && Math.hypot(world.marshal.x - cam.x, world.marshal.y - cam.y) < reach + 4) {
       const last = g.gate >= g.track.gates.length - 1 && g.progress > g.track.length - 200;
@@ -507,13 +471,13 @@ export function escena(canvas) {
       }
     }
     if (!named) label.hide();
-    drawCar(car, S, x, y, h, g.wrecked, now, g.boost > 0, ppm);
+    drawCar(car, S, x, y, h, now, g.boost > 0, ppm);
     confetti();
     for (const p of puffs) {
       if (p.age >= p.life) continue;
       const f = p.age / p.life, r = p.r * (1 + f * 2.5);
       ctx.globalAlpha = 1 - f;
-      ctx.drawImage(g.track.wet ? spray : dust, p.x - r, p.y - r, 2 * r, 2 * r);
+      ctx.drawImage(dust, p.x - r, p.y - r, 2 * r, 2 * r);
     }
     for (const p of smoke) {
       if (p.age >= p.life) continue;
@@ -524,14 +488,8 @@ export function escena(canvas) {
     for (const b of bits) {
       if (b.age >= b.life) continue;
       ctx.globalAlpha = 1 - b.age / b.life;
-      ctx.fillStyle = b.gold ? COLOURS.token : b.spark ? COLOURS.spark : b.size > 0.28 ? S.shoulder : COLOURS.car;
+      ctx.fillStyle = b.spark ? COLOURS.spark : b.size > 0.28 ? S.shoulder : COLOURS.car;
       ctx.fillRect(b.x - b.size / 2, b.y - b.size / 2, b.size, b.size);
-    }
-    for (const r of booms) {
-      const f = r.age / 0.6;
-      ctx.globalAlpha = 1 - f;
-      ctx.strokeStyle = COLOURS.token; ctx.lineWidth = 0.6;
-      ctx.beginPath(); ctx.arc(r.x, r.y, 1 + f * 9, 0, Math.PI * 2); ctx.stroke();
     }
     for (const r of rings) {
       const f = r.age / 0.4;
@@ -543,7 +501,6 @@ export function escena(canvas) {
     ctx.restore();
     // The light of the hour: warm at sunset, blue at dusk
     if (S.tint) { ctx.fillStyle = S.tint; ctx.fillRect(0, 0, W, H); }
-    if (g.track.wet) rain(dt);
     streaks(car, g.boost > 0);
 
     // The gate numbers, upright on the screen
@@ -615,8 +572,6 @@ export function escena(canvas) {
       const grain = world.grain[sf === 'asphalt' ? 'asphalt' : 'gravel'];
       if (grain) fill(grain, 0, pick);
     }
-    // The rain darkens the road
-    if (track.wet) fill(COLOURS.wetSheen, 0);
     slopes(runs);
     // A line along the road, `off` metres to its left (a negative one, to its right), on one surface;
     // broken where it would run over another road (a fork's mouth)
@@ -741,18 +696,6 @@ export function escena(canvas) {
     }));
   }
 
-  /** The puddles of a wet stage: pale ellipses on the road that catch the sky. */
-  function puddles(list, cx, cy, reach) {
-    ctx.fillStyle = COLOURS.puddle;
-    ctx.beginPath();
-    for (const p of list) {
-      if (Math.abs(p.x - cx) > reach || Math.abs(p.y - cy) > reach) continue;
-      ctx.moveTo(p.x + Math.cos(p.h) * p.a, p.y + Math.sin(p.h) * p.a);
-      ctx.ellipse(p.x, p.y, p.a, p.b, p.h, 0, Math.PI * 2);
-    }
-    ctx.fill();
-  }
-
   /**
    * A grandstand beside the road: a stepped stand along it, full of people facing the road, with a
    * roof over the back rows and a rail at the front. The front rows stand up as the car goes by.
@@ -873,25 +816,8 @@ export function escena(canvas) {
     ctx.restore();
   }
 
-  /** The rain: short slanted strokes across the screen, and a grey-blue cast (still drops with reduced motion). */
-  function rain(dt) {
-    ctx.fillStyle = COLOURS.wetTint; ctx.fillRect(0, 0, W, H);
-    const fall = quiet() ? 0 : dt * 1.6;
-    ctx.strokeStyle = COLOURS.rain; ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (const d of drops) {
-      d.y += fall * d.v; d.x -= fall * d.v * 0.25;
-      if (d.y > 1) { d.y -= 1; d.x = Math.random(); }
-      if (d.x < 0) d.x += 1;
-      const px = d.x * W, py = d.y * H;
-      ctx.moveTo(px, py); ctx.lineTo(px - 4, py + 14);
-    }
-    ctx.stroke();
-  }
-
   /**
-   * The ramps (a wooden wedge, rising toward its crest, with its shadow beyond) and the boost pads
-   * (arrows running forward over a cyan carpet).
+   * The ramps (a wooden wedge, rising toward its crest, with its shadow beyond).
    */
   function features(track, now) {
     const quad = (p, a0, a1, half) => {
@@ -907,20 +833,6 @@ export function escena(canvas) {
       ctx.fillStyle = COLOURS.rampEdge;
       for (let a = -r.len + 0.6; a < 0; a += 1.1) quad(r, a, a + 0.35, r.half);
       quad(r, -0.35, 0, r.half);
-    }
-    const run = (now / 1000 * 4) % 2;
-    for (const p of track.pads || []) {
-      ctx.fillStyle = COLOURS.pad; quad(p, -p.len / 2, p.len / 2, p.half);
-      ctx.fillStyle = COLOURS.padArrow;
-      const c = Math.cos(p.h), s = Math.sin(p.h), lx = -s, ly = c;
-      for (let a = -p.len / 2 + run; a < p.len / 2 - 0.9; a += 2) {
-        ctx.beginPath();
-        ctx.moveTo(p.x + c * a + lx * 1.2, p.y + s * a + ly * 1.2);
-        ctx.lineTo(p.x + c * (a + 0.9), p.y + s * (a + 0.9));
-        ctx.lineTo(p.x + c * a - lx * 1.2, p.y + s * a - ly * 1.2);
-        ctx.lineTo(p.x + c * (a + 0.45), p.y + s * (a + 0.45));
-        ctx.fill();
-      }
     }
   }
 
@@ -988,7 +900,7 @@ export function escena(canvas) {
   }
 
   /** The car: its shadow, the wheels (the front pair turned), the body, the roof and its stripes, the glass, the lights. */
-  function drawCar(car, S, x, y, h, wrecked, now, boosting, ppm) {
+  function drawCar(car, S, x, y, h, now, boosting, ppm) {
     const hits = car.hits || [], damage = hits.length;
     // In the air the car grows a little (nearer the eye) and its shadow drifts away with the sun
     const z = car.z || 0, lift = 1 + z * 0.12;
@@ -1067,14 +979,14 @@ export function escena(canvas) {
       ctx.fillStyle = COLOURS.bumper; ctx.fillRect(0, -0.12, 0.9, 0.24);
       ctx.restore();
     }
-    // Worn darker with each crash; scorched once wrecked
+    // Worn darker with each crash
     if (damage) {
-      ctx.fillStyle = wrecked ? COLOURS.scorch : `rgba(0, 0, 0, ${Math.min(0.3, damage * 0.03)})`;
+      ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(0.3, damage * 0.03)})`;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(-CAR_L / 2, -CAR_W / 2 + 0.05, CAR_L, CAR_W - 0.1, 0.5); else ctx.rect(-CAR_L / 2, -CAR_W / 2 + 0.05, CAR_L, CAR_W - 0.1);
       ctx.fill();
     }
-    // A flame on the bonnet at the last lives and once wrecked, flickering
+    // A flame on the bonnet after many crashes, flickering
     if (damage >= 9) {
       const flick = 0.85 + 0.15 * Math.sin(now / 45) + 0.1 * Math.sin(now / 17);
       ctx.fillStyle = COLOURS.flameOuter;
@@ -1085,11 +997,6 @@ export function escena(canvas) {
     ctx.restore();
   }
 
-  /**
-   * The tokens not caught yet: the number itself (−10 on a fork, −5 in the air past a ramp), upright on
-   * the screen and turning about its upright axis, over a glow, with its shadow on the ground (further
-   * off for one up in the air). With reduced motion it stands still.
-   */
   /**
    * An animal from above, facing its way (x forward): its shadow, its body, its head, and a step in its
    * walk while it moves. A sheep is a woolly cloud with a dark face, a deer a long brown body with a pale
@@ -1121,36 +1028,6 @@ export function escena(canvas) {
       blob(0.42, 0.1, 0.05, 0.04, '#3a2418'); blob(0.42, -0.1, 0.05, 0.04, '#3a2418');
     }
     ctx.restore();
-  }
-
-  function tokens(g, zoom, now) {
-    const taken = g.taken || [];
-    (g.track.tokens || []).forEach((k, i) => {
-      if (taken.includes(i) || Math.hypot(k.x - cam.x, k.y - cam.y) > Math.hypot(W, H) / zoom + 10) return;
-      const spin = quiet() ? 1 : Math.cos(now / 1000 * 3 + i), size = k.air ? 2.9 : 2.4;   // a third smaller than at first (the owner, 2026-11-28: «achica el tamaño de los tokens»)
-      const lift = k.z * 0.35;
-      // Its shadow on the ground, away from the sun
-      ctx.fillStyle = COLOURS.tokenShadow;
-      ctx.beginPath(); ctx.ellipse(k.x + lift, k.y - lift, size * 0.55 * Math.max(0.25, Math.abs(spin)), size * 0.3, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.save();
-      ctx.translate(k.x, k.y);
-      ctx.rotate(-(Math.PI / 2 - cam.a));
-      ctx.scale(1 / zoom, -1 / zoom);
-      const px = size * zoom;
-      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, px * 0.9);
-      glow.addColorStop(0, COLOURS.tokenGlow); glow.addColorStop(1, 'rgba(255, 210, 63, 0)');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, px * 0.9, 0, Math.PI * 2); ctx.fill();
-      ctx.scale(Math.max(0.12, Math.abs(spin)), 1);
-      ctx.font = `900 ${Math.round(px)}px Nunito, system-ui, sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, px * 0.14); ctx.strokeStyle = COLOURS.tokenEdge;
-      const text = `−${Math.round(k.ms / 1000)}`;
-      ctx.strokeText(text, 0, 0);
-      // Its back, as it turns, a darker gold
-      ctx.fillStyle = spin < 0 ? COLOURS.tokenBack : COLOURS.token;
-      ctx.fillText(text, 0, 0);
-      ctx.restore();
-    });
   }
 
   /** Each gate's number beside its right post, written in screen space so it never turns. */

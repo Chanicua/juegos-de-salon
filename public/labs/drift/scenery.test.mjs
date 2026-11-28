@@ -78,7 +78,7 @@ ok('people: grandstands round the finish line and halfway, a crowd behind bales 
     // The autopilot drives it with every solid in place, the bales and grandstands too, and hits none of them
     t.solids = solid;
     const run = (() => { const r = newGame({ track: t }); while (r.mode !== 'done') { step(r, autopilot(r)); r.events.length = 0; } return r; })();
-    assert.equal(run.lives, 10, `${id}: the autopilot crashed`); assert.equal(run.missed, 0, `${id}: a missed gate`);
+    assert.equal(run.car.hits.length, 0, `${id}: the autopilot crashed`); assert.equal(run.missed, 0, `${id}: a missed gate`);
     // No tree grows in a grandstand
     const trees = all(scenery(t, 'meadow').cells).filter(it => it.kind === 'tree');
     for (const st of stands) assert.ok(trees.every(it => Math.hypot(it.x - st.x, it.y - st.y) > st.len / 2), `${id}: a tree in a grandstand`);

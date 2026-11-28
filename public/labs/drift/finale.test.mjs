@@ -30,12 +30,12 @@ ok('after the finish the car stops in the pits\' box, unharmed, within 8 s, and 
   for (const { t, land: { pit } } of circuits) {
     const g = E.newGame({ track: t });
     while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; if (E.needsReset(g)) E.reset(g); }
-    const total = E.total(g), lives = g.lives;
+    const total = E.total(g), hits = g.car.hits.length;
     let k = 0;
     for (; k < 120 * 8 && !parked(g, pit); k++) { E.step(g, park(g, pit)); g.events.length = 0; }
     assert.ok(parked(g, pit), `${t.id}: still rolling after 8 s`);
     assert.ok(Math.hypot(g.car.x - pit.stop.x, g.car.y - pit.stop.y) < 2, `${t.id}: ${Math.hypot(g.car.x - pit.stop.x, g.car.y - pit.stop.y).toFixed(1)} m from the box`);
-    assert.equal(g.lives, lives, `${t.id}: a crash on the way in`);
+    assert.equal(g.car.hits.length, hits, `${t.id}: a crash on the way in`);
     assert.equal(E.total(g), total, `${t.id}: the time changed`);
   }
 });

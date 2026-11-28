@@ -57,7 +57,7 @@ ok('a jump only where the road runs nearly straight on after it, never on a fork
     for (const p of t.pts) if ([p.s, p.s + t.length].some(x => x >= f.from - 20 && x <= f.from + f.len + 90)) assert.ok(Math.abs(p.k) <= 1 / 90, `${t.id} ${f.kind} at ${f.from}`);
     for (const b of t.branches) assert.ok(f.from + f.len + 90 < b.from - 30 || f.from > b.to + 30, `${t.id} fork`);
     for (const g of t.gates) assert.ok(g.s < f.from - 10 || g.s > f.from + f.len + 25, `${t.id} ${f.kind} at ${f.from}: a gate on it`);
-    for (const r of [...t.ramps, ...t.pads]) assert.ok(f.from + f.len + 90 < r.s - 40 || f.from > r.s + 60, `${t.id} ramp or pad`);
+    for (const r of t.ramps) assert.ok(f.from + f.len + 90 < r.s - 40 || f.from > r.s + 60, `${t.id} ramp`);
   }
 });
 
@@ -65,7 +65,7 @@ ok('over a crest, fast, the car flies and lands unharmed; slow, it stays on the 
   const crest = { kind: 'crest', from: 400, len: 40, a: 1.8 };
   const fast = drive(flatWith(crest), 45, 14, 0.8);
   assert.ok(fast.flights.some(t => t > 0.3), `a flight: ${fast.flights}`);
-  assert.equal(fast.g.lives, E.TUNING.lives);
+  assert.equal(fast.g.car.hits.length, 0);
   assert.ok(!fast.g.car.air && fast.g.car.z === 0, 'back on the ground');
   const slow = drive(flatWith(crest), 10, 50, 0.12);
   assert.ok(slow.g.progress > 450, `past it (${slow.g.progress.toFixed(0)} m)`);

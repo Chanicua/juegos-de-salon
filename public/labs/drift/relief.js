@@ -85,10 +85,10 @@ export function relief(track) {
   const P = track.pts, L = track.length;
   const rnd = seeded(`${track.id}:relief`);
   const between = ([a, b]) => a + rnd() * (b - a);
-  // Where a jump may not go: forks, ramps and pads (with room around them)
+  // Where a jump may not go: forks and ramps (with room around them)
   const busy = [
     ...(track.branches || []).map(b => [b.from - 30, b.to + 30]),
-    ...[...(track.ramps || []), ...(track.pads || [])].map(r => [r.s - 40, r.s + 60]),
+    ...(track.ramps || []).map(r => [r.s - 40, r.s + 60]),
   ];
   // Whether the road runs nearly straight from `from` to `to` m (round the start line on a circuit)
   const inside = (x, from, to) => (x >= from && x <= to) || (track.loop && (x + L <= to || x - L >= from));

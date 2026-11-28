@@ -11,13 +11,9 @@
  *
  * The road can fork (`track.branches`: a second road that leaves the main one and meets it again,
  * the player picks), and carries ramps (the car flies: `car.z`, `car.vz`; no steering, no grip and
- * no crash in the air; the landing costs nothing) and boost pads (`g.boost`: a short burst well past
- * the top speed).
- *
- * Tokens (`track.tokens`, the owner, 2026-11-27: «premiar al usuario que toma la bifurcación»): a
- * «−10» floating halfway along each fork's other road and a «−5» in the air past each ramp, where only
- * a car flying it fast passes. Caught, a token takes its `ms` off the time that counts (`g.bonus`) and
- * pushes a `token` event; each is caught once a run (`g.taken`).
+ * no crash in the air; the landing costs nothing). `g.boost` is a short burst past the top speed.
+ * Boost pads, time tokens, lives and rain left with the redesign (the owner, 2026-11-28,
+ * docs/rally/redesign.md): a fork is its own reward, and a crash costs the time it costs.
  *
  * The road rises and falls (relief.js: hills, crests, dips, whoops): uphill pulls the car back and
  * downhill pushes it on (`slope`), and over a crest taken fast enough the ground drops away faster than
@@ -26,12 +22,11 @@
  * car's own vertical speed.
  *
  * Each stretch of road has its surface (`zones` in tracks.js: gravel or asphalt, so a stage can change
- * from one to the other), and a wet stage (`weather: 'wet'`) holds less on both.
+ * from one to the other).
  *
  * Beside the road stand solid things (trees, rocks: `track.solids`, circles the caller puts on the
- * track from the scenery). The car bounces off them; a hit faster than `crashSpeed` costs one of its
- * `lives` and leaves a dent where it struck (`car.hits`, in the car's own frame); the last life
- * wrecks it and ends the run with no time.
+ * track from the scenery). The car bounces off them, losing most of its speed; a hit faster than
+ * `crashSpeed` leaves a dent where it struck (`car.hits`, in the car's own frame), only a look.
  *
  * The caller runs `step` in a fixed-step accumulator (`run` does it): the same inputs give the same
  * run on a 60 Hz and a 120 Hz screen, and a slow phone plays in slow motion, never a different time.
@@ -65,8 +60,6 @@ export const TUNING = {
   gripGravel: 10,         // m/s² of sideways grip (11, then 14; 10 since the owner, 2026-11-28: gravel slipperier)
   gripAsphalt: 16,
   gripOff: 5,
-  wetGravel: 0.85,        // grip × this on a wet stage: mud…
-  wetAsphalt: 0.6,        // …and wet asphalt, slipperier than dry gravel (the owner's track ideas, 2026-11-27)
   handbrake: 0.45,        // grip × this with the handbrake
   overSteer: 3.0,         // how far the nose may turn in past what the grip holds
   align: 3.0,             // how fast the rear pulls the nose back toward the travel, 1/s
@@ -74,19 +67,14 @@ export const TUNING = {
   offAccel: 0.6,          // acceleration × this off the road
   reverseAccel: 7,        // m/s² backwards: the brake held with the car stopped (the owner, 2026-11-26: faster)
   topReverse: 14,         // m/s
-  lives: 10,              // crashes the car takes before it is wrecked (the owner, 2026-11-26)
-  crashSpeed: 3,          // m/s into an obstacle that costs a life; slower is a nudge
+  crashSpeed: 3,          // m/s into an obstacle that dents the car; slower is a nudge
   crashBounce: 0.3,       // the share of the speed into an obstacle the car bounces back with
   rampLift: 0.18,         // a ramp throws the car up at this share of its forward speed, m/s per m/s
   gravity: 12,            // m/s² in the air (a little more than the Earth's: shorter, livelier jumps)
   slope: 9.8,             // m/s² per unit of grade: what a hill takes from the car going up and gives going down
-  boostTime: 1.2,         // s of boost after a pad
   boostTop: 1.7,          // top speed × this while boosting
   boostAccel: 26,         // m/s² of extra push while boosting
   missPenalty: 10000,     // ms
-  forkBonus: 10000,       // ms off for the token on a fork's other road (the owner, 2026-11-27)
-  airBonus: 5000,         // ms off for the token in the air past a ramp, caught only flying it fast
-  tokenReach: 3.2,        // m from a token's centre that catches it
   resetPenalty: 5000,
   resetAfter: 3,          // s off the road or the wrong way before ↺ is offered
 };
@@ -251,27 +239,18 @@ export function buildTrack(stage) {
     return { x: p.x, y: p.y, h: p.h, s: p.s, half, len, fork: where.fork };
   };
   const ramps = (stage.ramps || []).map(r => place(r, ROAD_WIDTH / 2 - 0.4, 5));
-  const pads = (stage.pads || []).map(r => place(r, 1.7, 8));
-  // The tokens: a «−10» halfway along each fork's other road, a «−5» in the air past each ramp of the
-  // main road (45 m on and 4.2 m up: a car leaving the ramp from about 45 m/s up to the top speed flies
-  // through it; at 3.5 m a car at the top speed passed over it)
-  const tokens = [
-    ...branches.map(b => { const q = b.pts[Math.floor(b.pts.length / 2)]; return { x: q.x, y: q.y, s: q.s, z: 1.4, ms: TUNING.forkBonus, fork: b.n, j: Math.floor(b.pts.length / 2) }; }),
-    ...ramps.filter(r => r.fork === undefined).map(r => { const q = pts[at(r.s + 45)]; return { x: q.x, y: q.y, s: q.s, z: 4.2, ms: TUNING.airBonus, air: true }; }),
-  ];
-  const track = { id: stage.id, loop: !!stage.loop, surface: base, wet: stage.weather === 'wet', setting: stage.setting || 'meadow', pts, length, gates, branches, ramps, pads, tokens };
-  // The relief last: it keeps its jumps away from the forks, the ramps and the pads
+  const track = { id: stage.id, loop: !!stage.loop, surface: base, setting: stage.setting || 'meadow', pts, length, gates, branches, ramps };
+  // The relief last: it keeps its jumps away from the forks and the ramps
   if (stage.relief !== false) relief(track); else track.relief = [];
   // Two animals that cross the road on a closed circuit (animals.js)
   track.animals = stage.animals === false ? [] : placeAnimals(track);
   return track;
 }
 
-/** The sideways grip and the top speed of a surface ('gravel', 'asphalt' or 'off') on a dry or wet stage. */
-export function gripOf(surface, wet) {
+/** The sideways grip and the top speed of a surface ('gravel', 'asphalt' or 'off'). */
+export function gripOf(surface) {
   const T = TUNING;
-  if (surface === 'off') return T.gripOff;
-  return surface === 'asphalt' ? T.gripAsphalt * (wet ? T.wetAsphalt : 1) : T.gripGravel * (wet ? T.wetGravel : 1);
+  return surface === 'off' ? T.gripOff : surface === 'asphalt' ? T.gripAsphalt : T.gripGravel;
 }
 export const topOf = surface => (surface === 'off' ? TUNING.topOff : surface === 'asphalt' ? TUNING.topAsphalt : TUNING.topGravel);
 
@@ -310,10 +289,10 @@ export function newGame({ track, mode = 'ready' }) {
   const car = { x: p.x, y: p.y, h: p.h, vx: 0, vy: 0, steer: 0, throttle: 0, brake: 0, surface: p.sf, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, hits: [], z: 0, vz: 0, air: false, e: heightAt(track, 0), w: 0 };
   return {
     track, car, mode,
-    t: 0, gate: 0, splits: [], penalty: 0, bonus: 0, taken: [], missed: 0, resets: 0,
+    t: 0, gate: 0, splits: [], penalty: 0, missed: 0, resets: 0,
     idx: 0, progress: 0, side: 0, onRoad: true, lastRoad: 0,
     off: 0, back: 0, wrongWay: false, events: [],
-    lives: TUNING.lives, hitCool: 0, wrecked: false, boost: 0, branch: -1,
+    hitCool: 0, boost: 0, branch: -1,
   };
 }
 
@@ -325,7 +304,7 @@ export function step(g, input = IDLE) {
   const T = TUNING, dt = STEP, car = g.car, track = g.track;
   let { steer = 0, throttle = 0, brake = 0, handbrake = false } = input || IDLE;
   // Past the finish the car brakes to a stop, unless the pits' driver has the wheel (finale.js)
-  if (g.mode === 'done' && !(input?.park && !g.wrecked)) { steer = 0; throttle = 0; brake = 0.6; handbrake = false; }
+  if (g.mode === 'done' && !input?.park) { steer = 0; throttle = 0; brake = 0.6; handbrake = false; }
   if (g.mode === 'ready' && throttle > 0) { g.mode = 'play'; g.events.push({ type: 'start' }); }
   if (g.mode === 'ready') { throttle = 0; brake = 1; }
   car.px = car.x; car.py = car.y; car.ph = car.h;
@@ -348,7 +327,6 @@ export function step(g, input = IDLE) {
       g.events.push({ type: 'land', impact: Math.round(Math.max(0, w - car.vz) * 10) / 10, t: Math.round(car.airT * 100) / 100 });
       car.z = 0; car.vz = 0; car.air = false; car.w = w; car.airT = 0;
     }
-    tokens(g);
     gates(g);
     if (g.mode === 'play') g.t += dt * 1000;
     return;
@@ -391,7 +369,7 @@ export function step(g, input = IDLE) {
   // pressed down by the air: it turns as well as at its top speed (the owner, 2026-11-27: boosted, the
   // steering was too weak to control it)
   const over = Math.max(1, Math.abs(vf) / topOf(surface));
-  const grip = gripOf(surface, track.wet) * (handbrake ? T.handbrake : 1) * over;
+  const grip = gripOf(surface) * (handbrake ? T.handbrake : 1) * over;
   const lock = (T.lockSlow + (T.lockFast - T.lockSlow) * clamp(Math.abs(vf) / T.lockSpeed, 0, 1)) * DEG;
   const cap = T.overSteer * (handbrake ? 2 : 1) * grip / Math.max(Math.abs(vf), 4);
   let yaw = clamp(-vf / T.wheelbase * Math.tan(car.steer * lock), -cap, cap);
@@ -431,13 +409,12 @@ export function step(g, input = IDLE) {
   }
   car.w = w;
   features(g, dt);
-  tokens(g);
   g.events.push(...animalsStep(g));
   gates(g);
   if (g.mode === 'play') g.t += dt * 1000;
 }
 
-/** Ramps and boost pads under the car (only on the ground: this runs after a ground step). */
+/** The ramps under the car (only on the ground: this runs after a ground step). */
 function features(g, dt) {
   const T = TUNING, car = g.car, track = g.track;
   g.boost = Math.max(0, g.boost - dt);
@@ -448,13 +425,6 @@ function features(g, dt) {
     if (before.along < 0 && now.along >= 0 && Math.abs(now.side) <= r.half && fwd > 5) {
       car.vz = car.w + fwd * T.rampLift; car.z = 0.01; car.air = true;
       g.events.push({ type: 'jump', speed: fwd });
-    }
-  }
-  for (const p of track.pads || []) {
-    const f = frame(p, car.x, car.y);
-    if (Math.abs(f.along) <= p.len / 2 && Math.abs(f.side) <= p.half) {
-      if (g.boost === 0) g.events.push({ type: 'boost' });
-      g.boost = T.boostTime;
     }
   }
 }
@@ -500,15 +470,11 @@ function collide(g) {
         car.vx *= 0.8; car.vy *= 0.8;
         if (-vn >= T.crashSpeed && g.hitCool === 0 && g.mode === 'play') {
           g.hitCool = 0.6;
-          g.lives = Math.max(0, g.lives - 1);
-          // Where it struck, in the car's frame (forward, left), for the dent
+          // Where it struck, in the car's frame (forward, left), for the dent (the scenes keep a few)
           const wx = o.x + nx * o.r - car.x, wy = o.y + ny * o.r - car.y;
           car.hits.push({ f: Math.round((wx * c + wy * s) * 100) / 100, l: Math.round((-wx * s + wy * c) * 100) / 100 });
-          g.events.push({ type: 'crash', lives: g.lives, speed: -vn });
-          if (!g.lives) {
-            g.wrecked = true; g.mode = 'done';
-            g.events.push({ type: 'wrecked' });
-          }
+          if (car.hits.length > 12) car.hits.shift();
+          g.events.push({ type: 'crash', speed: -vn });
         }
       }
     }
@@ -545,23 +511,6 @@ function locate(g, dt) {
   g.back = wrong ? g.back + dt : 0;
 }
 
-/** The tokens the car passes through: each once a run, its time off the total. */
-function tokens(g) {
-  const car = g.car, list = g.track.tokens || [];
-  if (g.mode !== 'play' || !list.length) return;
-  g.taken ||= [];
-  list.forEach((k, i) => {
-    if (g.taken.includes(i) || Math.abs(k.s - g.progress) > 12) return;
-    // Its height over the ground under it, against the car's (in the air, the car's own)
-    const ground = k.fork !== undefined ? g.track.branches[k.fork].pts[k.j].e || 0 : heightAt(g.track, k.s);
-    const dz = car.e + car.z + 0.7 - (ground + k.z);
-    if (Math.hypot(car.x - k.x, car.y - k.y) > TUNING.tokenReach || Math.abs(dz) > (k.air ? 1.8 : 2.5)) return;
-    g.taken.push(i);
-    g.bonus = (g.bonus || 0) + k.ms;
-    g.events.push({ type: 'token', i, ms: k.ms });
-  });
-}
-
 /** Passing, missing and finishing. */
 function gates(g) {
   if (g.mode === 'done' || g.gate >= g.track.gates.length) return;
@@ -595,8 +544,8 @@ function finish(g) {
   g.events.push({ type: 'finish', ms: total(g) });
 }
 
-/** The time that counts: the clock plus the penalties, less the tokens caught, in ms. */
-export const total = g => Math.max(0, Math.round(g.t) + g.penalty - (g.bonus || 0));
+/** The time that counts: the clock plus the penalties, in ms. */
+export const total = g => Math.max(0, Math.round(g.t) + g.penalty);
 
 /** Whether the ↺ button should be offered on its own: long off the road or the wrong way. */
 export const needsReset = g => g.mode === 'play' && (g.off >= TUNING.resetAfter || g.back >= TUNING.resetAfter);
@@ -655,7 +604,7 @@ export function autopilot(g) {
   for (let i = g.idx; i < Math.min(P.length, g.idx + look); i++) {
     const k = Math.abs(P[i].k);
     if (!k) continue;
-    const vmax = Math.sqrt(gripOf(P[i].sf, g.track.wet) * 0.8 / k), dist = (i - g.idx) * SAMPLE;
+    const vmax = Math.sqrt(gripOf(P[i].sf) * 0.8 / k), dist = (i - g.idx) * SAMPLE;
     limit = Math.min(limit, Math.sqrt(vmax * vmax + 2 * T.brake * 0.7 * dist));
   }
   const slow = v > limit + 0.5;
@@ -676,8 +625,10 @@ export function snapshot(g) {
 export function restore(json, track) {
   const { trackId, ...rest } = json;
   const g = { ...JSON.parse(JSON.stringify(rest)), track, events: [] };
+  // A run saved before the redesign: its lives, tokens and bonus are dropped (nothing counts them now)
+  delete g.lives; delete g.wrecked; delete g.taken;
+  if (g.bonus) { g.penalty = Math.max(0, g.penalty - g.bonus); } delete g.bonus;
   // A run saved before the relief: on a ramp's flight if it was in the air, on the ground's height
-  g.bonus ??= 0; g.taken ??= [];
   if (g.car.air === undefined) Object.assign(g.car, { air: g.car.z > 0 || g.car.vz > 0, e: heightAt(track, g.progress || 0), w: 0 });
   return g;
 }
