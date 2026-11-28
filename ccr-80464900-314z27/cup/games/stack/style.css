@@ -1,0 +1,93 @@
+/* 🗼 Babel in La Copa (from the lab's style.css, D-445). Loaded by ui.js; every class starts with `sk-`.
+   The tower's canvas is transparent: it stands on the app's own night (base.css). */
+
+/* The waiting room's name, with the 🗼 that sways */
+.sk-cabeza { display: grid; justify-items: center; gap: 2px; }
+.sk-titulo { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; }
+.sk-titulo .rainbow { padding: 0.2em 0.12em 0 0; margin: -0.2em -0.12em 0 0; }
+.sk-logo { font-size: 2.2rem; animation: sk-mece 3s ease-in-out infinite; }
+@keyframes sk-mece { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(6deg) translateY(-2px); } }
+
+/* The cover's tower, building itself */
+.sk-portada { display: block; }
+.sk-demo { display: block; width: 100%; height: 230px; }
+
+/* The game: the tower takes the screen under the cup's heading, and a tap anywhere on it drops */
+.sk-juego { display: grid; gap: 10px; }
+.sk-escenario {
+  position: relative; height: calc(100svh - 220px); min-height: 340px; overflow: hidden;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; outline: none;
+}
+.sk-lienzo { display: block; width: 100%; height: 100%; }
+/* The tower fades into the night at the bottom instead of ending at a hard edge */
+.sk-lienzo, .sk-demo { -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent); mask-image: linear-gradient(to bottom, #000 72%, transparent); }
+.sk-marcador {
+  position: absolute; top: 6%; left: 0; right: 0; text-align: center; pointer-events: none;
+  font: 900 clamp(3.2rem, 18vw, 4.6rem)/1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: 0 4px 0 rgba(0,0,0,0.35);
+}
+.sk-aviso {
+  position: absolute; top: calc(6% + clamp(3.6rem, 20vw, 5rem)); left: 0; right: 0; text-align: center; pointer-events: none;
+  font: 700 1rem var(--font-body); color: rgba(255,255,255,0.85); transition: opacity 0.4s; padding: 0 16px;
+}
+.sk-aviso.fuera { opacity: 0; }
+.sk-aviso.brilla { font: 1.9rem var(--font-display); letter-spacing: 0.06em; animation: sk-brilla 0.9s ease-out forwards; }
+.sk-aviso.final { font: 2.2rem var(--font-display); letter-spacing: 0.06em; }
+@keyframes sk-brilla { 0% { opacity: 0; transform: scale(0.7); } 20% { opacity: 1; transform: scale(1.1); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+
+/* Paused (a call, another app): over the tower, until a tap takes it off */
+.sk-pausa {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; text-align: center; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(21, 7, 38, 0.8), rgba(21, 7, 38, 0.35) 70%, transparent);
+  font: 700 1.05rem var(--font-body); color: #fff;
+}
+.sk-pausa[hidden] { display: none; }
+.sk-titulo-pausa { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 2rem; }
+.sk-pausa .display { font-size: 2.6rem; }
+
+/* The end, under the tower: «See results» */
+.sk-fin { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.sk-fin:empty { display: none; }
+/* Finished: the tower takes the whole screen for the tour (scene.js recorrer) */
+.sk-juego.terminado .sk-escenario { height: calc(100svh - 150px); min-height: 380px; cursor: default; }
+
+/* The end's tour: the tower takes the whole screen,
+   and «Continue» sits on a blurred strip over it that melts upward */
+.sk-juego.gira .sk-fin { position: relative; z-index: 1; margin-top: -110px; padding: 44px 0 24px;
+  background: linear-gradient(to bottom, transparent, rgba(29,11,58,0.8) 45%);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  /* it melts at the bottom too: a hard edge right under the button looked like a stripe on its shadow */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 22px), transparent); }
+.sk-juego.gira .sk-fin .btn { width: 100%; }
+/* The strip and its button fade in, so the end does not cut in */
+.sk-juego.gira .sk-fin { animation: sk-aparece 0.6s ease-out both; }
+@keyframes sk-aparece { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.sk-pisos { font: 0.5em var(--font-display); letter-spacing: 0.04em; vertical-align: 0.3em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-logo, .sk-aviso.brilla, .sk-juego.gira .sk-fin { animation: none; }
+}
+
+/* A short phone (320×568): the cover's tower shrinks so Start stays near the fold (U-39) */
+@media (max-height: 620px) {
+  .sk-demo { height: 150px; }
+}
+
+/* «Simular final», only with a lab key (ui.js titulo) */
+.sk-sim { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 6px; }
+.sk-sim-n { width: 4.5em; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); color: inherit; font: inherit; text-align: center; }
+
+/* The credit to the original, in the waiting room (like Pintaminas' .pm-credito) */
+.sk-credito { margin: 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
+.sk-credito a { color: var(--cyan); }
+.sk-cabecera { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.sk-musica { flex: none; white-space: nowrap; width: auto; margin: 0; }
+.sk-musica.apagada { opacity: 0.7; }
+.sk-musica-credito { text-align: center; }
+.sk-musica-credito { font-size: 0.78rem; margin: -10px 0 0; position: relative; z-index: 1; }
+.sk-musica-credito a { color: inherit; }
+.sk-lab { position: fixed; left: 0; top: 38%; z-index: 30; background: rgba(20,8,40,0.85); border: 1px solid rgba(255,255,255,0.25); border-left: 0; border-radius: 0 12px 12px 0; padding: 4px 6px; backdrop-filter: blur(6px); }
+.sk-lab > summary { list-style: none; cursor: pointer; font-size: 1.1rem; opacity: 0.7; }
+.sk-lab > summary::-webkit-details-marker { display: none; }
+.sk-lab[open] { padding: 6px 10px 10px 6px; }
+.sk-lab .sk-sim { margin-top: 6px; }

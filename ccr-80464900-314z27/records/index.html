@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#150726">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Rankings 🏅 · Juegos de Salón</title>
+  <meta name="description" content="Los mejores puntajes de cada juego de Juegos de Salón, de la semana y de siempre, y los campeones de La Copa.">
+  <link rel="canonical" href="https://juegosdesalon.cl/records/">
+  <!-- Sin destello de idioma (D-194): si el idioma elegido no es el español, no se pinta hasta tener sus textos -->
+  <script>
+    (function () {
+      try {
+        var u = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+        var l = u || localStorage.getItem('juegos-de-salon:lang') || 'es';
+        if (l === 'es') return;
+        var h = document.documentElement, listo = function () { h.classList.remove('i18n-pendiente'); };
+        h.classList.add('i18n-pendiente');
+        document.addEventListener('DOMContentLoaded', listo);
+        setTimeout(listo, 1500);
+      } catch (_) { /* sin almacenamiento: se pinta como siempre */ }
+    })();
+  </script>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <script>
+    // El manifest del idioma elegido, antes de que el navegador lo lea: cambiarlo después no siempre alcanza (D-222)
+    (function () {
+      try {
+        var l = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('juegos-de-salon:lang') || '').toLowerCase();
+        var m = document.querySelector('link[rel="manifest"]');
+        if (m && /^(en|pt)$/.test(l)) m.href = m.href.replace(/manifest\.webmanifest$/, 'manifest.' + l + '.webmanifest');
+      } catch (_) { /* queda el del español */ }
+    })();
+  </script>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <script src="../assets/js/vigia.js?h=02c723ef"></script>
+  <link rel="preload" href="../assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="release" content="0.247.9-cefbaae">
+  <script type="importmap" id="importmap">{"imports": {"../assets/js/arrastre.js": "../assets/js/arrastre.js?h=b9425a6d", "../assets/js/azar.js": "../assets/js/azar.js?h=f6a0f599", "../assets/js/back-guard.js": "../assets/js/back-guard.js?h=02fdd3d6", "../assets/js/buzon-form.js": "../assets/js/buzon-form.js?h=89e2e000", "../assets/js/buzon.js": "../assets/js/buzon.js?h=212b6320", "../assets/js/chat.js": "../assets/js/chat.js?h=66123346", "../assets/js/compartir-portada.js": "../assets/js/compartir-portada.js?h=b6a4b9c4", "../assets/js/compartir.js": "../assets/js/compartir.js?h=b852978c", "../assets/js/controls.js": "../assets/js/controls.js?h=2e4c2f9a", "../assets/js/cuenta-regresiva.js": "../assets/js/cuenta-regresiva.js?h=6960f6ae", "../assets/js/cup-today.js": "../assets/js/cup-today.js?h=43a5ad04", "../assets/js/dado3d.js": "../assets/js/dado3d.js?h=5e15fa29", "../assets/js/daily-points.js": "../assets/js/daily-points.js?h=8cb06b46", "../assets/js/daily-recap.js": "../assets/js/daily-recap.js?h=6579b6b0", "../assets/js/dato.js": "../assets/js/dato.js?h=92313f30", "../assets/js/favoritos.js": "../assets/js/favoritos.js?h=6c9afb09", "../assets/js/fin.js": "../assets/js/fin.js?h=65925e37", "../assets/js/firebase-config.js": "../assets/js/firebase-config.js?h=5d3c31ee", "../assets/js/flag-list.js": "../assets/js/flag-list.js?h=2973c52b", "../assets/js/flags.js": "../assets/js/flags.js?h=43e4b03c", "../assets/js/frases.js": "../assets/js/frases.js?h=7b82bf50", "../assets/js/games.js": "../assets/js/games.js?h=66d8784f", "../assets/js/handoff.js": "../assets/js/handoff.js?h=f12a6232", "../assets/js/home-windows.js": "../assets/js/home-windows.js?h=cc063f50", "../assets/js/how-to-play-facts.js": "../assets/js/how-to-play-facts.js?h=34d8ea51", "../assets/js/i18n.js": "../assets/js/i18n.js?h=f60b42f3", "../assets/js/instalable.js": "../assets/js/instalable.js?h=a0c20beb", "../assets/js/instalar.js": "../assets/js/instalar.js?h=2dfd05ee", "../assets/js/jugador-firebase.js": "../assets/js/jugador-firebase.js?h=2cecad64", "../assets/js/jugador-local.js": "../assets/js/jugador-local.js?h=d7495e49", "../assets/js/jugador.js": "../assets/js/jugador.js?h=bf2cf82e", "../assets/js/keyboard.js": "../assets/js/keyboard.js?h=e27a429c", "../assets/js/lab-access.js": "../assets/js/lab-access.js?h=6d60f915", "../assets/js/lab-usage.js": "../assets/js/lab-usage.js?h=17f36809", "../assets/js/labs-idioma.js": "../assets/js/labs-idioma.js?h=302da30f", "../assets/js/labs-puerta.js": "../assets/js/labs-puerta.js?h=ae4ae8ca", "../assets/js/llegada.js": "../assets/js/llegada.js?h=d42edc11", "../assets/js/load-css.js": "../assets/js/load-css.js?h=4bf0403a", "../assets/js/month-end.js": "../assets/js/month-end.js?h=819f353b", "../assets/js/music.js": "../assets/js/music.js?h=32d37cd8", "../assets/js/name-guard.js": "../assets/js/name-guard.js?h=0b2c585b", "../assets/js/notification-sheets.js": "../assets/js/notification-sheets.js?h=3190bce6", "../assets/js/on-screen.js": "../assets/js/on-screen.js?h=0504b6bf", "../assets/js/parametros.js": "../assets/js/parametros.js?h=73c2bf4a", "../assets/js/push.js": "../assets/js/push.js?h=c6703034", "../assets/js/qr.js": "../assets/js/qr.js?h=e21987b2", "../assets/js/ranking.js": "../assets/js/ranking.js?h=3a7e0481", "../assets/js/recap.js": "../assets/js/recap.js?h=5fe62ba9", "../assets/js/records.js": "../assets/js/records.js?h=11ce237e", "../assets/js/region-patterns.js": "../assets/js/region-patterns.js?h=20d295c4", "../assets/js/rng.js": "../assets/js/rng.js?h=ba7e5a86", "../assets/js/room-flow.js": "../assets/js/room-flow.js?h=3be116ea", "../assets/js/search.js": "../assets/js/search.js?h=f7d62163", "../assets/js/season.js": "../assets/js/season.js?h=3a99c2a6", "../assets/js/session.js": "../assets/js/session.js?h=9330b47f", "../assets/js/share-grid.js": "../assets/js/share-grid.js?h=f8a42662", "../assets/js/site-footer.js": "../assets/js/site-footer.js?h=9f43c964", "../assets/js/sobre.js": "../assets/js/sobre.js?h=de580b39", "../assets/js/sound.js": "../assets/js/sound.js?h=00325dd0", "../assets/js/splash.js": "../assets/js/splash.js?h=495917d8", "../assets/js/support.js": "../assets/js/support.js?h=af830516", "../assets/js/teclado.js": "../assets/js/teclado.js?h=0905b503", "../assets/js/tester-badge.js": "../assets/js/tester-badge.js?h=9645ed45", "../assets/js/tester-boot.js": "../assets/js/tester-boot.js?h=14f26e3a", "../assets/js/tester-ribbon.js": "../assets/js/tester-ribbon.js?h=464b9f2d", "../assets/js/time-format.js": "../assets/js/time-format.js?h=1921e1e4", "../assets/js/transport/best-effort.js": "../assets/js/transport/best-effort.js?h=b8f82884", "../assets/js/transport/cleanup.js": "../assets/js/transport/cleanup.js?h=8706857e", "../assets/js/transport/dispose.js": "../assets/js/transport/dispose.js?h=24e516c5", "../assets/js/transport/errors.js": "../assets/js/transport/errors.js?h=65f7809c", "../assets/js/transport/firebase.js": "../assets/js/transport/firebase.js?h=338d28ce", "../assets/js/transport/local.js": "../assets/js/transport/local.js?h=338088fa", "../assets/js/transport/ratelimit.js": "../assets/js/transport/ratelimit.js?h=026e11fc", "../assets/js/transport/seat.js": "../assets/js/transport/seat.js?h=72ee2f56", "../assets/js/transport/stats.js": "../assets/js/transport/stats.js?h=7252ff48", "../assets/js/uad-days.js": "../assets/js/uad-days.js?h=dec58d63", "../assets/js/uad-place.js": "../assets/js/uad-place.js?h=368dd032", "../assets/js/ui.js": "../assets/js/ui.js?h=f4332760", "../assets/js/uno-al-dia-avisos.js": "../assets/js/uno-al-dia-avisos.js?h=1b7b8537", "../assets/js/uno-al-dia-red.js": "../assets/js/uno-al-dia-red.js?h=6cea529d", "../assets/js/uno-al-dia-ui.js": "../assets/js/uno-al-dia-ui.js?h=686c684f", "../assets/js/uno-al-dia.js": "../assets/js/uno-al-dia.js?h=5a4faaac", "../assets/js/vapid.js": "../assets/js/vapid.js?h=74c138b9", "../assets/js/vendor/qrcode.js": "../assets/js/vendor/qrcode.js?h=18ae399f", "../assets/js/vigia.js": "../assets/js/vigia.js?h=02c723ef", "../assets/season/templates.js": "../assets/season/templates.js?h=30550765", "../battleship/engine.js": "../battleship/engine.js?h=b9fdd30a", "../battleship/flota.js": "../battleship/flota.js?h=379777c5", "../battleship/game.js": "../battleship/game.js?h=51dd9360", "../battleship/rules.js": "../battleship/rules.js?h=351d6bd6", "../bulls-and-cows/engine.js": "../bulls-and-cows/engine.js?h=2a478102", "../bulls-and-cows/game.js": "../bulls-and-cows/game.js?h=bd9d61b9", "../bulls-and-cows/rules.js": "../bulls-and-cows/rules.js?h=14208f2d", "../cup/admin.js": "../cup/admin.js?h=06f9fcfc", "../cup/avisos.js": "../cup/avisos.js?h=c2c39ff1", "../cup/clock.js": "../cup/clock.js?h=1e53e7d2", "../cup/code.js": "../cup/code.js?h=06f0e1c6", "../cup/create.js": "../cup/create.js?h=22d61230", "../cup/cuenta.js": "../cup/cuenta.js?h=010d8bac", "../cup/demo.js": "../cup/demo.js?h=5a72c034", "../cup/desglose.js": "../cup/desglose.js?h=0d91dcbb", "../cup/engine.js": "../cup/engine.js?h=ff2011b4", "../cup/game.js": "../cup/game.js?h=7fb176a2", "../cup/games/agents/clues-en.js": "../cup/games/agents/clues-en.js?h=7fbffb8c", "../cup/games/agents/clues-pt.js": "../cup/games/agents/clues-pt.js?h=e05323cc", "../cup/games/agents/clues.js": "../cup/games/agents/clues.js?h=2e8e7706", "../cup/games/agents/engine.js": "../cup/games/agents/engine.js?h=9d44fea2", "../cup/games/agents/numbers.js": "../cup/games/agents/numbers.js?h=81d095cf", "../cup/games/agents/texts.js": "../cup/games/agents/texts.js?h=ccb45212", "../cup/games/agents/ui.js": "../cup/games/agents/ui.js?h=d461185d", "../cup/games/audiencia.js": "../cup/games/audiencia.js?h=3938fe5f", "../cup/games/bridges/engine.js": "../cup/games/bridges/engine.js?h=3b44eef9", "../cup/games/bridges/neon-visitors.js": "../cup/games/bridges/neon-visitors.js?h=4110a7a9", "../cup/games/bridges/neon.js": "../cup/games/bridges/neon.js?h=20c67986", "../cup/games/bridges/physics.js": "../cup/games/bridges/physics.js?h=13ce59f3", "../cup/games/bridges/pixel.js": "../cup/games/bridges/pixel.js?h=585ab3d1", "../cup/games/bridges/scene.js": "../cup/games/bridges/scene.js?h=30d5de83", "../cup/games/bridges/texts.js": "../cup/games/bridges/texts.js?h=970971f6", "../cup/games/bridges/trains.js": "../cup/games/bridges/trains.js?h=bd7f14cb", "../cup/games/bridges/ui.js": "../cup/games/bridges/ui.js?h=d3ad61ec", "../cup/games/bridges/visitors.js": "../cup/games/bridges/visitors.js?h=b0f575fa", "../cup/games/case/engine.js": "../cup/games/case/engine.js?h=ef61f182", "../cup/games/case/ui.js": "../cup/games/case/ui.js?h=4302c637", "../cup/games/connections/engine.js": "../cup/games/connections/engine.js?h=004cabe9", "../cup/games/connections/grillas-en.js": "../cup/games/connections/grillas-en.js?h=6b4d1c8f", "../cup/games/connections/grillas-pt.js": "../cup/games/connections/grillas-pt.js?h=bcea9e47", "../cup/games/connections/grillas.js": "../cup/games/connections/grillas.js?h=25c7e0d1", "../cup/games/connections/ui.js": "../cup/games/connections/ui.js?h=638ace98", "../cup/games/deshacer.js": "../cup/games/deshacer.js?h=6d8e7e32", "../cup/games/final/engine.js": "../cup/games/final/engine.js?h=c2147166", "../cup/games/final/ui.js": "../cup/games/final/ui.js?h=7e069195", "../cup/games/index.js": "../cup/games/index.js?h=c8b2541b", "../cup/games/mazos.js": "../cup/games/mazos.js?h=44c8fd92", "../cup/games/number/engine.js": "../cup/games/number/engine.js?h=8b9ea39b", "../cup/games/number/ui.js": "../cup/games/number/ui.js?h=65efdc9e", "../cup/games/paint-mines/dibujos.js": "../cup/games/paint-mines/dibujos.js?h=0c7752b9", "../cup/games/paint-mines/engine.js": "../cup/games/paint-mines/engine.js?h=43481356", "../cup/games/paint-mines/texts.js": "../cup/games/paint-mines/texts.js?h=00a1da35", "../cup/games/paint-mines/ui.js": "../cup/games/paint-mines/ui.js?h=78113c66", "../cup/games/plots/engine.js": "../cup/games/plots/engine.js?h=6ed65667", "../cup/games/plots/texts.js": "../cup/games/plots/texts.js?h=45c598b8", "../cup/games/plots/ui.js": "../cup/games/plots/ui.js?h=d5272707", "../cup/games/queens/engine.js": "../cup/games/queens/engine.js?h=cfe894bd", "../cup/games/queens/ui.js": "../cup/games/queens/ui.js?h=76e6efc4", "../cup/games/routes/engine.js": "../cup/games/routes/engine.js?h=8fe57b67", "../cup/games/routes/texts.js": "../cup/games/routes/texts.js?h=8f6909ec", "../cup/games/routes/ui.js": "../cup/games/routes/ui.js?h=6c381176", "../cup/games/semilla.js": "../cup/games/semilla.js?h=85160e6c", "../cup/games/solo.js": "../cup/games/solo.js?h=f218475c", "../cup/games/stack/engine.js": "../cup/games/stack/engine.js?h=a4d15a7f", "../cup/games/stack/scene.js": "../cup/games/stack/scene.js?h=9689042a", "../cup/games/stack/texts.js": "../cup/games/stack/texts.js?h=d9d7f1fd", "../cup/games/stack/ui.js": "../cup/games/stack/ui.js?h=6d5a68f5", "../cup/games/stick/engine.js": "../cup/games/stick/engine.js?h=7c052714", "../cup/games/stick/scene.js": "../cup/games/stick/scene.js?h=bfff8210", "../cup/games/stick/texts.js": "../cup/games/stick/texts.js?h=7655e755", "../cup/games/stick/ui.js": "../cup/games/stick/ui.js?h=03145b0e", "../cup/games/tango/engine.js": "../cup/games/tango/engine.js?h=3164e192", "../cup/games/tango/ui.js": "../cup/games/tango/ui.js?h=380e6b09", "../cup/games/timeline/engine.js": "../cup/games/timeline/engine.js?h=6ef6c2d4", "../cup/games/timeline/ui.js": "../cup/games/timeline/ui.js?h=c21b24f6", "../cup/games/untangle/engine.js": "../cup/games/untangle/engine.js?h=f0485091", "../cup/games/untangle/ui.js": "../cup/games/untangle/ui.js?h=c4e412c1", "../cup/games/where/ciudades.js": "../cup/games/where/ciudades.js?h=6f2f63cd", "../cup/games/where/engine.js": "../cup/games/where/engine.js?h=bb4d3f44", "../cup/games/where/globo.js": "../cup/games/where/globo.js?h=4cfa832e", "../cup/games/where/mapa.js": "../cup/games/where/mapa.js?h=78f414aa", "../cup/games/where/nombres.js": "../cup/games/where/nombres.js?h=10b9dfdc", "../cup/games/where/ui.js": "../cup/games/where/ui.js?h=a519e764", "../cup/games/word/engine.js": "../cup/games/word/engine.js?h=598eb701", "../cup/games/word/palabras.js": "../cup/games/word/palabras.js?h=80be5ef2", "../cup/games/word/ui.js": "../cup/games/word/ui.js?h=e251cec4", "../cup/games/year/engine.js": "../cup/games/year/engine.js?h=9e052cca", "../cup/games/year/ui.js": "../cup/games/year/ui.js?h=6fd81b9a", "../cup/games/zip/engine.js": "../cup/games/zip/engine.js?h=444881b2", "../cup/games/zip/ui.js": "../cup/games/zip/ui.js?h=a0f8b648", "../cup/join.js": "../cup/join.js?h=34c05a34", "../cup/planilla.js": "../cup/planilla.js?h=bcdb129f", "../cup/recap.js": "../cup/recap.js?h=3610e666", "../cup/reportes.js": "../cup/reportes.js?h=2a6e17c0", "../cup/result.js": "../cup/result.js?h=57b246c3", "../cup/rules.js": "../cup/rules.js?h=fd4c9ed8", "../cup/store-firebase.js": "../cup/store-firebase.js?h=a95382f3", "../cup/store-local.js": "../cup/store-local.js?h=9a60888f", "../cup/table-image.js": "../cup/table-image.js?h=85646475", "../generala/engine.js": "../generala/engine.js?h=4fe1f3fc", "../generala/game.js": "../generala/game.js?h=d8d6c651", "../generala/rules.js": "../generala/rules.js?h=aa38ff34", "../hangman/decks/animales.js": "../hangman/decks/animales.js?h=681eff68", "../hangman/decks/chile.js": "../hangman/decks/chile.js?h=4c565470", "../hangman/decks/cine.js": "../hangman/decks/cine.js?h=38dd21ad", "../hangman/decks/comida.js": "../hangman/decks/comida.js?h=f3139966", "../hangman/decks/deportes.js": "../hangman/decks/deportes.js?h=194ec9b7", "../hangman/decks/index.js": "../hangman/decks/index.js?h=f0c8c0b5", "../hangman/engine.js": "../hangman/engine.js?h=a2b705fb", "../hangman/game.js": "../hangman/game.js?h=7fc3e04d", "../hangman/rules.js": "../hangman/rules.js?h=3f4daf05", "../labs/bodega.js": "../labs/bodega.js?h=1f4cde03", "../labs/bridges/trains/sheet.js": "../labs/bridges/trains/sheet.js?h=e61ce596", "../labs/bridges/visitors/sheet.js": "../labs/bridges/visitors/sheet.js?h=df537ffa", "../labs/chameleon/engine.js": "../labs/chameleon/engine.js?h=d0138ecd", "../labs/chameleon/game.js": "../labs/chameleon/game.js?h=ba1df2d1", "../labs/chameleon/rules.js": "../labs/chameleon/rules.js?h=9a308669", "../labs/code/engine-palabra.js": "../labs/code/engine-palabra.js?h=4ea17011", "../labs/code/engine.js": "../labs/code/engine.js?h=9c6a100c", "../labs/code/game.js": "../labs/code/game.js?h=c0aff8a2", "../labs/dominorama/engine.js": "../labs/dominorama/engine.js?h=39cea63e", "../labs/dominorama/game.js": "../labs/dominorama/game.js?h=02f73c6d", "../labs/exploding-numbers/engine.js": "../labs/exploding-numbers/engine.js?h=680b00f7", "../labs/exploding-numbers/game.js": "../labs/exploding-numbers/game.js?h=047efa70", "../labs/fourth-king/engine.js": "../labs/fourth-king/engine.js?h=44f9f09f", "../labs/fourth-king/game.js": "../labs/fourth-king/game.js?h=678dfaac", "../labs/fourth-king/rules.js": "../labs/fourth-king/rules.js?h=fdb3ca71", "../labs/home/experiments.js": "../labs/home/experiments.js?h=c3089b12", "../labs/julep/engine.js": "../labs/julep/engine.js?h=8ff80af4", "../labs/julep/game.js": "../labs/julep/game.js?h=b4c88de4", "../labs/julep/rules.js": "../labs/julep/rules.js?h=777d25f4", "../labs/publish.js": "../labs/publish.js?h=8ce1dd6f", "../labs/stack/engine.js": "../labs/stack/engine.js?h=47b96079", "../labs/stack/game.js": "../labs/stack/game.js?h=12b55f23", "../labs/stack/scene.js": "../labs/stack/scene.js?h=9295e673", "../labs/stick/engine.js": "../labs/stick/engine.js?h=2783ea84", "../labs/stick/game.js": "../labs/stick/game.js?h=eb3bb323", "../labs/stick/scene.js": "../labs/stick/scene.js?h=dee73398", "../liars-dice/engine.js": "../liars-dice/engine.js?h=44b0eedd", "../liars-dice/game.js": "../liars-dice/game.js?h=f9fd784a", "../liars-dice/rules.js": "../liars-dice/rules.js?h=c54ecf10", "../panel/aggregate.js": "../panel/aggregate.js?h=ef3a73e3", "../panel/campaigns.js": "../panel/campaigns.js?h=f548ef7b", "../panel/copas.js": "../panel/copas.js?h=33fa58c9", "../panel/dominios.js": "../panel/dominios.js?h=423f8c9d", "../panel/feedback.js": "../panel/feedback.js?h=3d7943a9", "../panel/panel.js": "../panel/panel.js?h=5164b220", "../panel/release-push.js": "../panel/release-push.js?h=e77f31af", "../panel/rooms-watch.js": "../panel/rooms-watch.js?h=6a525722", "../panel/rutas.js": "../panel/rutas.js?h=bb30b0c9", "../panel/timeline.js": "../panel/timeline.js?h=9aa1526a", "../privacy/texts.js": "../privacy/texts.js?h=2c1a9621", "../sw.js": "../sw.js?h=27ccfe95", "../timeline/decks/brasil.js": "../timeline/decks/brasil.js?h=231eae24", "../timeline/decks/chile.js": "../timeline/decks/chile.js?h=a8cc1127", "../timeline/decks/futbol.js": "../timeline/decks/futbol.js?h=31b8f32e", "../timeline/decks/historia.js": "../timeline/decks/historia.js?h=a239a7dc", "../timeline/decks/index.js": "../timeline/decks/index.js?h=ab999761", "../timeline/decks/musica.js": "../timeline/decks/musica.js?h=4b5db315", "../timeline/decks/pop.js": "../timeline/decks/pop.js?h=98a53476", "../timeline/engine.js": "../timeline/engine.js?h=5d408db9", "../timeline/game.js": "../timeline/game.js?h=f466ae40", "../timeline/rules.js": "../timeline/rules.js?h=1d7cc440"}}</script>
+  <link rel="stylesheet" href="../assets/css/base.css?h=08420335">
+  <link rel="stylesheet" href="../assets/css/ranking.css?h=207ad04f">
+  <style>
+    .rk-pagina { display: grid; gap: 14px; }
+    .rk-hero-icon { display: block; font-size: 3.4rem; line-height: 1.1; }
+    .rk-macro { display: flex; gap: 6px; background: rgba(0, 0, 0, 0.3); border-radius: 16px; padding: 5px; }
+    .rk-macro button {
+      flex: 1; border: 0; background: transparent; color: var(--muted); font: 900 1.1rem var(--font-body);
+      padding: 10px; border-radius: 12px; cursor: pointer; min-height: 48px;
+    }
+    .rk-macro button.on { background: var(--yellow); color: #3a1200; }
+    .rk-seccion { display: grid; gap: 14px; }
+    .rk-grupo { margin: 10px 0 6px; font-size: 0.8rem; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .rk-grupo:first-of-type { margin-top: 0; }
+    .rk-juegos { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rk-juegos button {
+      border: 2px solid var(--glass-border); background: rgba(0, 0, 0, 0.25); color: var(--ink);
+      font: 900 0.95rem var(--font-body); border-radius: 999px; padding: 6px 12px; min-height: 44px; cursor: pointer;
+    }
+    .rk-juegos button.on { border-color: var(--cyan); background: rgba(46, 230, 214, 0.18); }
+    .rk-perfil ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+    .rk-perfil li { display: flex; justify-content: space-between; gap: 8px; }
+    details.rk-perfil summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  </style>
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Juegos de Salón">
+  <script type="module">import '../assets/js/instalable.js';</script>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <a class="back" href="../" id="btn-menu">‹ Menú</a>
+      <div class="tools"><div id="lang-slot"></div><span id="sound-slot"></span></div>
+    </div>
+    <header class="intro-hero center">
+      <span class="rk-hero-icon" aria-hidden="true">🏅</span>
+      <h1 class="display display--lg rainbow" id="rk-h1">Rankings</h1>
+      <p class="sub muted" id="rk-sub"></p>
+    </header>
+    <div class="rk-pagina" id="rk-pagina"></div>
+  </main>
+
+  <script type="module">
+    import { el, conEmoji } from '../assets/js/ui.js';
+    import '../assets/js/season.js'; // the seasonal touches (D-457)
+    import { getLang, langToggle, applyStatic, pickLang, COMMON } from '../assets/js/i18n.js';
+    import { SFX, soundToggle, initSound } from '../assets/js/sound.js';
+    import { SUELTOS, GAMES, gameById } from '../assets/js/games.js';
+    import { DECKS } from '../timeline/decks/index.js';
+    import { LOCALES as LINEA } from '../timeline/rules.js';
+    import { trackVisit } from '../assets/js/transport/stats.js';
+    import { bloqueJugador, bloqueRanking, bloqueCampeones } from '../assets/js/ranking.js';
+    import { jugador, leerYo } from '../assets/js/jugador.js';
+    import { TODOTERRENO, PARTIDAS, UAD_PUNTOS } from '../assets/js/records.js';
+    import { VARIANTES } from '../cup/engine.js';
+    import { juegosCopa } from '../cup/rules.js';
+
+    trackVisit(); // el tráfico del sitio (D-208)
+    initSound();
+    const lang = getLang();
+    document.documentElement.lang = lang;
+    const C = COMMON[lang] || COMMON.es, T = C.rk;
+    applyStatic(C);
+    document.title = `${T.pageTitle} 🏅 · ${C.appTitle}`;
+    document.getElementById('rk-h1').textContent = T.pageTitle;
+    document.getElementById('rk-sub').textContent = T.pageSub;
+    document.getElementById('btn-menu').textContent = `‹ ${C.menu}`;
+    document.getElementById('lang-slot').append(langToggle());
+    document.getElementById('sound-slot').append(soundToggle());
+    const fmt = (s, v = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] !== undefined ? v[k] : `{${k}}`));
+    const tap = () => SFX.tap();
+
+    // A game waiting for its launch flag (D-517) gets its tab once launched
+    const juegos = SUELTOS.filter(g => !g.labs && !g.oculto);
+    const pagina = document.getElementById('rk-pagina');
+
+    /* Tus partidas: cuántas veces jugó cada cosa (solo con jugador). Cambiar el PIN va en "Juegas como". */
+    const perfil = el('div', {});
+    async function dibujarPerfil() {
+      perfil.replaceChildren();
+      if (!leerYo()) return;
+      try {
+        const p = await (await jugador()).perfil();
+        const filas = Object.entries(p?.juegos || {}).sort((a, b2) => b2[1].n - a[1].n);
+        if (!filas.length) return;
+        const lista = el('ul', {});
+        for (const [id, x] of filas) {
+          const g = juegos.find(j => j.id === id) || gameById(id);
+          lista.append(el('li', {}, el('span', {}, g ? conEmoji(g.emoji, pickLang(g.name, lang)) : id), el('b', {}, x.n === 1 ? T.playsOne : fmt(T.plays, { n: x.n }))));
+        }
+        // Folded with the total in its title, so the rankings show first (#783)
+        const total = filas.reduce((s, [, x]) => s + x.n, 0);
+        perfil.replaceChildren(el('details', { class: 'panel rk-perfil' },
+          el('summary', { class: 'lead rk-titulo' }, `👤 ${T.myPlays} · ${total === 1 ? T.playsOne : fmt(T.plays, { n: total })}`), lista));
+      } catch (_) { /* sin red: no hay qué mostrar */ }
+    }
+    dibujarPerfil();
+    jugador().then(J => J.escuchar(dibujarPerfil)).catch(() => {});
+
+    /*
+     * La página (D-219): arriba lo que vale para todos los juegos —el Ranking general y las
+     * partidas jugadas—; abajo, un filtro grande entre Juegos y Copas. La elección queda en la
+     * dirección (#juegos/reinas, #copas), así un link lleva a la tabla que se quiere mostrar.
+     */
+    const marcarFichas = (caja, id) => caja.querySelectorAll('button').forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    const ficha = (o, alElegir) => el('button', { type: 'button', 'data-id': o.id, onClick: () => { tap(); alElegir(o.id); } }, conEmoji(o.emoji, o.nombre));
+
+    // Juegos de a uno: los sueltos (récord de 0 a 100), Toque y Fama solo y Línea Relámpago por temática
+    const relampago = (LINEA[lang] || LINEA.es).soloTitle.replace(/^\S+\s+/, '');
+    // Los juegos de grupo que también se juegan solos, con su tabla `<id>_solo` (Ahorcado desde D-274)
+    const conSolo = ['toque-y-fama', 'ahorcado', 'generala'].map(gameById).filter(g => g?.available);
+    const deUno = [
+      // A game with variants has one table per variant (D-331): the default one is the game's, the others `<id>_<variant>`
+      ...juegos.flatMap(g => {
+        const conV = v => `${pickLang(g.name, lang)} · ${juegosCopa(lang)[g.id]?.variantes?.[v]?.nombre || v}`;
+        const vs = VARIANTES[g.id] || [];
+        return [{ id: g.id, emoji: g.emoji, nombre: vs.length ? conV(vs[0]) : pickLang(g.name, lang) },
+          ...vs.slice(1).map(v => ({ id: `${g.id}_${v}`, emoji: g.emoji, nombre: conV(v) }))];
+      }),
+      ...conSolo.map(g => ({ id: `${g.id}_solo`, emoji: g.emoji, nombre: pickLang(g.name, lang) })),
+      // Línea Relámpago es una ficha; sus temáticas se eligen adentro (una tabla por temática)
+      ...(DECKS.length ? [{ id: 'linea-de-tiempo_rel', emoji: '⏳', nombre: relampago, temas: true }] : []),
+    ];
+    // Juegos de grupo: sus victorias. Salen del registro: los que se juegan con sala (C-16)
+    const enGrupo = GAMES.filter(g => g.available && g.jugadas)
+      .map(g => ({ id: `${g.id}_victorias`, emoji: g.emoji, nombre: pickLang(g.name, lang), victorias: true }));
+    const todasJuegos = [...deUno, ...enGrupo];
+
+    const ranuraJuego = el('div', { class: 'rk-seccion' }); // las temáticas de Relámpago y su tabla, con aire entre los dos paneles
+    let juegoElegido = null;
+    const elegirJuego = id => {
+      // Una temática de Relámpago (linea-de-tiempo_rel-historia) se muestra dentro de su ficha
+      const tema = String(id || '').startsWith('linea-de-tiempo_rel-') ? id.slice('linea-de-tiempo_rel-'.length) : null;
+      const o = todasJuegos.find(x => x.id === (tema ? 'linea-de-tiempo_rel' : id)) || todasJuegos[0];
+      marcarFichas(fichasJuegos, o.id);
+      if (o.temas) {
+        const deck = DECKS.find(d => d.id === tema) || DECKS[0];
+        juegoElegido = `linea-de-tiempo_rel-${deck.id}`;
+        const temas = el('div', { class: 'rk-juegos', role: 'group', 'aria-label': relampago },
+          DECKS.map(d => ficha({ id: `linea-de-tiempo_rel-${d.id}`, emoji: d.emoji, nombre: d.name[lang] }, elegirJuego)));
+        marcarFichas(temas, juegoElegido);
+        ranuraJuego.replaceChildren(el('div', { class: 'panel' }, temas), bloqueRanking({
+          juego: juegoElegido, titulo: conEmoji(deck.emoji, fmt(T.titleOf, { game: `${relampago}: ${deck.name[lang]}` })), alTocar: tap,
+        }));
+      } else {
+        juegoElegido = o.id;
+        ranuraJuego.replaceChildren(bloqueRanking({
+          juego: o.id, titulo: conEmoji(o.emoji, fmt(o.victorias ? T.winsOf : T.titleOf, { game: o.nombre })),
+          hint: o.victorias ? T.winsHint : null, alTocar: tap,
+        }));
+      }
+      if (seccion === 'juegos') history.replaceState(null, '', `#juegos/${juegoElegido}`);
+    };
+    const fichasJuegos = el('div', {},
+      el('p', { class: 'rk-grupo' }, T.groupOne), el('div', { class: 'rk-juegos', role: 'group', 'aria-label': T.groupOne }, deUno.map(o => ficha(o, elegirJuego))),
+      el('p', { class: 'rk-grupo' }, T.groupMany), el('div', { class: 'rk-juegos', role: 'group', 'aria-label': T.groupMany }, enGrupo.map(o => ficha(o, elegirJuego))));
+    const seccionJuegos = el('div', { class: 'rk-seccion', id: 'rk-juegos' },
+      el('div', { class: 'panel' }, el('p', { class: 'lead rk-titulo' }, T.gamePick), fichasJuegos),
+      ranuraJuego);
+
+    // Copas: los campeones y el mejor día de copa de cada uno, juego por juego
+    const ranuraDia = el('div', {});
+    const elegirDia = id => {
+      const o = deUno.find(x => x.id === id) || deUno[0];
+      marcarFichas(fichasDia, o.id);
+      ranuraDia.replaceChildren(bloqueRanking({ juego: `${o.id}_copa`, titulo: conEmoji(o.emoji, `${T.cupBestDay}: ${o.nombre}`), pestanas: ['siempre', 'amigos'], alTocar: tap }));
+    };
+    const deCopa = deUno.filter(o => juegos.some(g => g.id === o.id));
+    // (la ficha de Relámpago no tiene copa: sus temáticas no son juegos de La Copa)
+    const fichasDia = el('div', { class: 'rk-juegos', role: 'group', 'aria-label': T.cupBestDay }, deCopa.map(o => ficha(o, elegirDia)));
+    const seccionCopas = el('div', { class: 'rk-seccion', id: 'rk-copas' },
+      bloqueCampeones({ max: 20, enlace: false, ultimas: 10 }),
+      el('div', { class: 'panel' }, el('p', { class: 'lead rk-titulo' }, `📅 ${T.cupBestDay}`), el('p', { class: 'muted rk-hint' }, T.cupBestDayHint), fichasDia),
+      ranuraDia);
+    if (deCopa.length) elegirDia(deCopa[0].id);
+
+    // El filtro grande: Juegos o Copas
+    let seccion = 'juegos';
+    const macro = el('div', { class: 'rk-macro', role: 'tablist' },
+      [['juegos', T.tabGames], ['copas', T.tabCups]].map(([id, rotulo]) => el('button', {
+        type: 'button', role: 'tab', 'data-id': id, onClick: () => { tap(); mostrar(id); },
+      }, rotulo)));
+    function mostrar(id) {
+      seccion = id === 'copas' ? 'copas' : 'juegos';
+      macro.querySelectorAll('button').forEach(b => { const on = b.dataset.id === seccion; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+      seccionJuegos.hidden = seccion !== 'juegos';
+      seccionCopas.hidden = seccion !== 'copas';
+      history.replaceState(null, '', seccion === 'copas' ? '#copas' : `#juegos/${juegoElegido || ''}`);
+    }
+
+    // Uno al día points (D-412, D-414): the same table as on /today/
+    const puntosDia = bloqueRanking({ juego: UAD_PUNTOS, titulo: `📅 ${T.dailyPoints}`, hint: T.dailyPointsHint, pestanas: ['mes', 'amigosMes'], alTocar: tap });
+    pagina.append(
+      bloqueJugador({ alTocar: tap }),
+      perfil,
+      bloqueRanking({ juego: TODOTERRENO, titulo: `🏅 ${T.general}`, hint: T.allRounderHint, alTocar: tap }),
+      bloqueRanking({ juego: PARTIDAS, titulo: `🎲 ${T.playsTitle}`, hint: T.playsHint, alTocar: tap }),
+      puntosDia,
+      macro,
+      seccionJuegos,
+      seccionCopas,
+    );
+    // Lo que pide la dirección: #copas (también el #copa de antes), #juegos/<tabla> o, de antes, #<juego>
+    const pedido = decodeURIComponent(location.hash.slice(1));
+    const tablaPedida = pedido.startsWith('juegos/') ? pedido.slice(7) : pedido;
+    elegirJuego(todasJuegos.some(o => o.id === tablaPedida) || tablaPedida.startsWith('linea-de-tiempo_rel-') ? tablaPedida : todasJuegos[0]?.id);
+    mostrar(/^copas?$/.test(pedido) ? 'copas' : 'juegos');
+    window.__records = { get seccion() { return seccion; }, get juego() { return juegoElegido; } };
+  </script>
+  <!-- The site's footer, with the funny line, under the rankings -->
+  <script type="module">import('../assets/js/site-footer.js').then(m => m.mountFooter(document.querySelector('main.app'), { phrase: true, screen: 'rankings' }));</script>
+</body>
+</html>
