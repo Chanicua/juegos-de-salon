@@ -278,7 +278,9 @@ function buildWorld(track, settingName, wet) {
   if (pit) lifted(at(pit.x, pit.y), pit.x, pit.y, m => addPit(m, pit));
 
   for (const m of chunks.values()) m.mesh.lift = 0;
-  return { track, setting: settingName, wet, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, bufs: null, elev };
+  // What could stand between the finish's camera and the car: the trees and bushes, as circles
+  const tall = [...cells.values()].flat().filter(it => it.kind === 'tree' || it.kind === 'dead' || it.kind === 'bush').map(it => ({ x: it.x, y: it.y, r: it.r }));
+  return { track, setting: settingName, wet, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev };
 }
 
 /** One gate: two posts and a banner across the road (the finish's is chequered), into `m`. */
@@ -419,6 +421,28 @@ export function escena3d(canvas) {
     return world;
   }
 
+  /**
+   * Where the finish's camera ends, as an angle round the car's stop in the pits: across the road and
+   * ahead of it, the first of a few angles whose view of the stop no tree or bush stands in.
+   */
+  function finishView(pit) {
+    const { x, y } = pit.stop, R = 10.5;
+    let best = null, most = -Infinity;
+    for (const t of [1.15, 0.9, 1.4, 0.65, 1.7, 2]) {
+      const a = pit.h - pit.side * t, ex = x + Math.cos(a) * R, ey = y + Math.sin(a) * R;
+      // The nearest a tree's crown comes to the line from the camera to the car
+      let clear = Infinity;
+      for (const it of world.tall) {
+        if (Math.abs(it.x - x) > R + 6 || Math.abs(it.y - y) > R + 6) continue;
+        const dx = x - ex, dy = y - ey, u = Math.max(0, Math.min(1, ((it.x - ex) * dx + (it.y - ey) * dy) / (dx * dx + dy * dy)));
+        clear = Math.min(clear, Math.hypot(ex + dx * u - it.x, ey + dy * u - it.y) - it.r);
+      }
+      if (clear > 0.8) return a;
+      if (clear > most) { most = clear; best = a; }
+    }
+    return best;
+  }
+
   function draw(g, alpha = 0, viewOpts = {}, ghost = null) {
     if (!W || !H || R.lost) return;
     const now = globalThis.performance?.now() ?? 0;
@@ -474,11 +498,11 @@ export function escena3d(canvas) {
       // After the finish (finale.js): the camera swings round the car, slowly, from behind it to across
       // the road, ahead of it, lower, looking at the car with the pits' crew behind it
       // It turns as the car comes in to the pits (the last SWING_M m), never faster than over SWING s
-      cam.fin ||= { u: 0 };
+      cam.fin ||= { u: 0, a1: finishView(pit) };
       const want = smooth(0, 1, 1 - left(g, pit) / SWING_M);
       cam.fin.u = Math.min(want, cam.fin.u + dt / SWING);
       const u = smooth(0, 1, cam.fin.u);
-      const a0 = cam.a + Math.PI, a1 = pit.h - pit.side * 1.15;
+      const a0 = cam.a + Math.PI, a1 = cam.fin.a1;
       const a = a0 + wrap(a1 - a0) * u, r = CAM.back + (10.5 - CAM.back) * u, up = CAM.up + (3 - CAM.up) * u;
       const ex = x + Math.cos(a) * r, ey = y + Math.sin(a) * r;
       eye = [ex, ey, Math.max(up + cam.z, world.elev(ex, ey) + 1.4)];
