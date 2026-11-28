@@ -288,12 +288,13 @@ ok('a gentle bend at speed holds; a tight one slides', () => {
   assert.ok(hb > at(18, 0.6));
 });
 
-ok('easing the steering ends a slide within about half a second', () => {
+// 0.7 s since gravel grips less and aligns slower (the owner, 2026-11-28: «aumenta lo resbaloso»)
+ok('easing the steering ends a slide within about two thirds of a second', () => {
   const g = E.newGame({ track: straight() });
   g.mode = 'play'; g.car.vy = 25;
   steps(g, { steer: 1, throttle: 1, brake: 0, handbrake: false }, 60);
   assert.ok(g.car.slip > 1);
-  steps(g, { steer: 0, throttle: 1, brake: 0, handbrake: false }, 70);
+  steps(g, { steer: 0, throttle: 1, brake: 0, handbrake: false }, 84);
   assert.ok(g.car.slip < 0.2, `slip ${g.car.slip}`);
 });
 

@@ -82,22 +82,25 @@ ok('a hill or a dip never throws the car, even boosted', () => {
 
 ok('uphill takes speed, downhill gives it', () => {
   const hill = { kind: 'hill', from: 50, len: 600, a: 12 };
-  const speedAt = s => { const g = E.newGame({ track: flatWith(hill) }); Object.assign(g.car, { vy: 30 }); g.mode = 'play';
+  const speedAt = s => { const g = E.newGame({ track: flatWith(hill, 'asphalt') }); Object.assign(g.car, { vy: 30 }); g.mode = 'play';
     for (let i = 0; i < 120 * 60 && g.progress < s; i++) { E.step(g, { throttle: 1 }); g.events.length = 0; } return g.car.speed; };
-  const flatAt = s => { const g = E.newGame({ track: flatWith(null) }); Object.assign(g.car, { vy: 30 }); g.mode = 'play';
+  const flatAt = s => { const g = E.newGame({ track: flatWith(null, 'asphalt') }); Object.assign(g.car, { vy: 30 }); g.mode = 'play';
     for (let i = 0; i < 120 * 60 && g.progress < s; i++) { E.step(g, { throttle: 1 }); g.events.length = 0; } return g.car.speed; };
   const top = speedAt(340) - flatAt(340), foot = speedAt(640) - flatAt(640);
-  // Half a m/s: the car pulls hard nearly to its top speed (dragPower 3), so the flat run is not far ahead
+  // On asphalt: gravel's lower top caps both runs alike past the crest. Half a m/s: the car pulls hard nearly to its top speed (dragPower 3), so the flat run is not far ahead
   assert.ok(top < -0.5, `slower at the top (${top.toFixed(1)} m/s)`);
   assert.ok(foot > top + 1, `it gains it back down the far side (${foot.toFixed(1)} m/s)`);
 });
 
-// Gravel pulls as hard as asphalt since the owner found it too slow (2026-11-28); it differs in grip
-ok('gravel reaches asphalt\'s top speed, as soon', () => {
+// Gravel pulls as hard as asphalt (the owner, 2026-11-28: too slow), and tops out 15 % lower, where it
+// differs most in grip («disminuye la velocidad máxima solo en un 15 %, pero aumenta lo resbaloso»)
+ok('gravel tops out 15 % under asphalt, and pulls as hard', () => {
   const run = (surface, sec) => drive(flatWith(null, surface), 0, sec).g.car.speed;
-  assert.equal(E.TUNING.topGravel, E.TUNING.topAsphalt);
-  assert.ok(run('gravel', 40) > E.TUNING.topAsphalt * 0.99, 'gravel gets there');
-  assert.ok(Math.abs(run('gravel', 8) - run('asphalt', 8)) < 1, 'as soon as asphalt');
+  assert.ok(Math.abs(E.TUNING.topGravel / E.TUNING.topAsphalt - 0.85) < 0.01, 'its top is 85 % of asphalt\'s');
+  assert.ok(run('gravel', 40) > E.TUNING.topGravel * 0.99, 'gravel gets there');
+  assert.ok(run('gravel', 40) < E.TUNING.topAsphalt * 0.9, 'and no further');
+  assert.ok(Math.abs(run('gravel', 3) - run('asphalt', 3)) < 1, 'as soon as asphalt, below that');
+  assert.ok(E.TUNING.gripGravel < E.TUNING.gripAsphalt * 0.7, 'slipperier');
 });
 
 ok('relief.js never reads a clock, a random number or the page', async () => {

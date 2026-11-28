@@ -25,6 +25,8 @@ import { carMeshes } from './car3d.js';
 import { addProp, addStand, personMesh } from './props3d.js';
 import { cheer } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
+import { animalAt } from './animals.js';
+import { dirtMarks } from './junctions.js';
 
 /** Per setting: the sky (top, horizon = fog), the sun's direction (x, y, z, unit-ish), the fog's start and end, m. */
 const SKY = {
@@ -167,6 +169,20 @@ function buildWorld(track, settingName, wet) {
     }
   }
 
+  // Where gravel meets asphalt, the dirt the cars carry onto it (junctions.js): flat patches a hair over
+  // the paint, each the asphalt's colour turned toward the gravel's by its opacity
+  const tar = rgb(roadLook(S, 'asphalt').road, wetK), grit = rgb(roadLook(S, 'gravel').road, wetK);
+  for (const d of dirtMarks(track)) {
+    const col = [0, 1, 2].map(n => tar[n] + (grit[n] - tar[n]) * Math.min(1, d.a * 1.15)), z = 0.055 + d.e;
+    const c = Math.cos(d.h), sn = Math.sin(d.h), ring = [];
+    for (let k = 0; k < 8; k++) {
+      const u = Math.cos(k * Math.PI / 4) * d.rx, v = Math.sin(k * Math.PI / 4) * d.ry;
+      ring.push([d.x + c * u - sn * v, d.y + sn * u + c * v, z]);
+    }
+    const m = at(d.x, d.y), mid = [d.x, d.y, z];
+    for (let k = 0; k < 8; k++) m.tri(mid, ring[k], ring[(k + 1) % 8], col);
+  }
+
   // Tufts of grass and pebbles along the roads' edges, where the camera passes close: the detail that
   // gives the ground its scale (the owner, 2026-11-27: «más definición … al entorno»)
   const tuftCols = (S.trees ? [S.trees[0][1], S.trees[1][2], S.bush[1]] : [S.bush[0], S.bush[1], S.rock[0]]).map(c => rgb(c, wetK));
@@ -285,9 +301,44 @@ function gateMesh(gt, finish, e = 0, m = new Mesh()) {
 
 /**
  * A token's number in 3D (the owner, 2026-11-27: «que diga menos 10 en 3 dimensiones y que gire»): the
- * glyphs as solid bars, seven-segment style, 2 m tall and 0.6 m thick, centred on the origin, facing
- * along y; the scene turns it about its upright axis.
+ * glyphs as solid bars, seven-segment style, 1.25 m tall and 0.37 m thick (2 m until the owner, 2026-11-28:
+ * «achica el tamaño de los tokens»), centred on the origin, facing along y; the scene turns it about its
+ * upright axis.
  */
+/**
+ * An animal that crosses the road (animals.js), facing +x, standing on z 0, in two steps of its walk
+ * (`step` 0 or 1: which pair of legs is forward). A sheep: a woolly body, a dark face and legs; a deer:
+ * tall legs, a brown body with a pale rump, a neck, a head with small antlers; a fox: short legs, an
+ * orange body, a pointed head, a long brush with a white tip.
+ */
+function animalMesh(kind, step) {
+  const m = new Mesh(), C = c => rgb(c), lean = step ? 1 : -1;
+  const legs = (xs, half, len, w, col) => { for (const [lx, k] of xs) for (const sd of [-1, 1]) m.box(lx + lean * k * sd * len * 0.18, sd * half, len / 2, w, w, len / 2, 0, [C(col), C(col)]); };
+  if (kind === 'sheep') {
+    legs([[0.3, 1], [-0.3, -1]], 0.18, 0.32, 0.045, '#2b2620');
+    m.blob(0, 0, 0.3, 0.46, 0.5, 9, C('#f1ede2')); m.blob(0.18, 0, 0.36, 0.34, 0.42, 8, C('#e8e2d4'), 0.3); m.blob(-0.2, 0, 0.34, 0.36, 0.4, 8, C('#ece7da'), 0.6);
+    m.box(0.52, 0, 0.62, 0.13, 0.1, 0.11, 0, [C('#2b2620'), C('#2b2620')]);
+    for (const sd of [-1, 1]) m.box(0.5, sd * 0.14, 0.7, 0.04, 0.07, 0.025, 0, [C('#2b2620'), C('#2b2620')]);
+  } else if (kind === 'deer') {
+    legs([[0.42, 1], [-0.42, -1]], 0.14, 0.78, 0.04, '#5a3a22');
+    m.box(0, 0, 0.98, 0.62, 0.2, 0.2, 0, [C('#a46b3a'), C('#9a6436')]);
+    m.box(-0.6, 0, 1.0, 0.06, 0.15, 0.15, 0, [C('#efe3cf'), C('#efe3cf')]);
+    m.box(0.62, 0, 1.25, 0.1, 0.09, 0.26, 0, [C('#9a6436'), C('#9a6436')]);
+    m.box(0.76, 0, 1.48, 0.17, 0.08, 0.08, 0, [C('#7d4f2a'), C('#7d4f2a')]);
+    for (const sd of [-1, 1]) { m.box(0.68, sd * 0.1, 1.66, 0.015, 0.015, 0.12, 0, [C('#d9c7a6'), C('#d9c7a6')]); m.box(0.72, sd * 0.16, 1.76, 0.06, 0.015, 0.015, 0, [C('#d9c7a6'), C('#d9c7a6')]); }
+  } else {
+    legs([[0.22, 1], [-0.22, -1]], 0.08, 0.2, 0.03, '#3a2418');
+    m.box(0, 0, 0.32, 0.32, 0.1, 0.11, 0, [C('#e0732f'), C('#d9682a')]);
+    m.box(0.4, 0, 0.36, 0.1, 0.08, 0.08, 0, [C('#e0732f'), C('#e0732f')]);
+    m.box(0.54, 0, 0.33, 0.06, 0.04, 0.04, 0, [C('#f4efe6'), C('#f4efe6')]);
+    for (const sd of [-1, 1]) m.box(0.38, sd * 0.05, 0.47, 0.025, 0.02, 0.05, 0, [C('#3a2418'), C('#3a2418')]);
+    m.box(-0.52, 0, 0.3, 0.22, 0.08, 0.07, 0, [C('#d9682a'), C('#d9682a')]);
+    m.box(-0.78, 0, 0.29, 0.06, 0.06, 0.05, 0, [C('#f4efe6'), C('#f4efe6')]);
+  }
+  return m;
+}
+
+const TS = 0.62;   // the glyphs' scale: a 2 m cell drawn 1.25 m tall
 function tokenMesh(text) {
   const m = new Mesh(), top = rgb(COLOURS.token), side = rgb(COLOURS.tokenSide);
   // Segments of a 1 × 2 cell: a top, b top right, c bottom right, d bottom, e bottom left, f top left, g middle
@@ -302,7 +353,7 @@ function tokenMesh(text) {
     const cxm = at + wide(ch) / 2;
     for (const k of DIGIT[ch] || '') {
       const [cx, cz, wx, wz] = SEG[k];
-      m.box(cxm + cx, 0, cz, wx ? 0.5 + t : t, 0.3, wz ? 0.5 + t : t, 0, [top, side]);
+      m.box(TS * (cxm + cx), 0, TS * cz, TS * (wx ? 0.5 + t : t), TS * 0.3, TS * (wz ? 0.5 + t : t), 0, [top, side]);
     }
     at += wide(ch) + gap;
   }
@@ -311,10 +362,10 @@ function tokenMesh(text) {
 
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
-  let world = null, carBufs = null, gateBufs = null, dyn = null, fanBufs = null, tokenBufs = null;
+  let world = null, carBufs = null, gateBufs = null, dyn = null, fanBufs = null, tokenBufs = null, animalBufs = null;
   const crowd = cheer();
   const R = renderer(canvas, {
-    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; tokenBufs = null; },
+    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; tokenBufs = null; animalBufs = null; },
     restored: () => {},
   });
   if (!R) return null;
@@ -546,6 +597,17 @@ export function escena3d(canvas) {
       const still = quiet(), turn = Math.atan2(ey - k.y, ex - k.x) + Math.PI / 2 + (still ? 0 : Math.sin(now / 1000 * 2.6 + i) * 1);
       mat4.pose(MF, k.x, k.y, world.elev(k.x, k.y) + k.z + (still ? 0 : Math.sin(now / 1000 * 2 + i) * 0.2), turn);
       R.draw(tokenBufs.get(text), { m: MF, shine: 0.9, lit: 0.35 });
+    });
+
+    // The animals that cross the road (animals.js), stepping while they move
+    animalBufs ||= new Map();
+    (g.track.animals || []).forEach((a, i) => {
+      const p = animalAt(a, g.critters?.[i], g.t);
+      if (Math.hypot(p.x - x, p.y - y) > 220) return;
+      const step = p.moving && !quiet() ? Math.floor(now / (p.bolt ? 90 : 220)) % 2 : 0, key = a.kind + step;
+      if (!animalBufs.has(key)) animalBufs.set(key, R.buffer(animalMesh(a.kind, step)));
+      mat4.pose(MF, p.x, p.y, world.elev(p.x, p.y), p.h);
+      R.draw(animalBufs.get(key), { m: MF, shine: 0.1 });
     });
 
     // The car: its shadow on the ground (further below while it flies), then its body and parts
