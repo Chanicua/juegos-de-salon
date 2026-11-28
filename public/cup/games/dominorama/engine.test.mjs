@@ -125,4 +125,8 @@ assert.equal(tarjeta({ resueltos: 2, ayudas: 1 }), '✅✅⬜ 2 de 3 · 💡 1')
   assert.equal(card({ resueltos: 3, ayudas: 0 }), '✅✅✅ 3/3');
 }
 
+// A one-cell zone never carries = or ≠: it holds whatever pips it gets, so it says nothing (seed s3 had one)
+for (let s = 0; s < 40; s++) for (const N of NIVELES) for (const z of generar('s' + s, N.id).zonas)
+  assert.ok(z.celdas.length > 1 || (z.tipo !== 'igual' && z.tipo !== 'distinto'), `s${s} ${N.id}: one-cell ${z.tipo}`);
+
 console.log('✓ dominorama engine');

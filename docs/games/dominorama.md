@@ -102,7 +102,7 @@ plays the same engine until the cleanup PR.
   leave the same pips on every cell count once); while there are two, a zone that differs gets a stricter
   rule, `=`, `≠` or the tightest `<`/`>` before an exact sum, or, when only the order inside a zone
   differs, a cell moves to a neighboring zone (only if the zone it leaves stays in one piece); a board too loose to prove within `limite` steps gets one
-  more exact sum. Then each one-cell zone tries to join a neighbor while the board keeps one answer.
+  more exact sum. A zone left with one cell (a cell moved out) never keeps `=` or `≠`, which hold whatever is placed: it takes its exact sum. Then each one-cell zone tries to join a neighbor while the board keeps one answer.
   Every board has exactly one answer (engine.test.mjs checks it for several seeds and the three levels,
   and the rule mix). Building the three boards takes about 25 ms on a computer (rarely a few hundred).
 - `cumple(zona, valores)` decides a rule (and prunes the solver while a zone is partial); `lugar`,
