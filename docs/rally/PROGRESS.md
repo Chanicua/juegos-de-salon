@@ -7,7 +7,7 @@ in the other files.
 ## Now
 
 - **The redesign** ([redesign.md](redesign.md), the owner, 2026-11-28): the review, decisions 15 to 22 and the plan in phases A0 to C4. Layers A and B are built one PR per phase, in one go.
-- **Next phase**: A3 · Simple + Pro (after A2 · The drift turbo).
+- **Next phase**: A4 · Laps and pools (after A3 · Simple + Pro).
 - **Code**: `public/labs/drift/` (spec: [docs/games/drift.md](../games/drift.md)), from [#1928](https://github.com/ellokojavi/juegos-de-salon/pull/1928).
 - **Name**: Derrape / Drift / Derrapagem 🏁, id `drift` (decision 1)
 
@@ -76,6 +76,7 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-11-28** · A3 · Simple + Pro: the cover offers Simple (the default: a finger held drives and steers, a second finger held brakes, a tap of it drifts; no drift starts by itself) and Pro (the wheel and pedal), kept for both views. The simulated drivers on Simple found the shape (a brake that drifted threw novices off the road) and a jump thrown into a gentle bend at turbo speed; jumps now need straight road over their flight (7 circuits drawn again). Both controls calibrated and tested.
 - **2026-11-28** · A2 · The drift turbo: one finger more is the handbrake; pulled into a bend it starts a drift the car holds (the wheel's path up to 1.25 × the grip, its nose 18° ahead); drifting charges three levels and straightening on the throttle fires a turbo of that level (gauge, sparks, flame in its colour). The expert driver drifts (gold needs it); paces solved again.
 - **2026-11-28** · A1 · Read the road: the 3D camera higher and further back, its view opening with speed; pace notes (direction and grade 6 to 1) about 2.5 s before each bend in both views; chevron boards outside the tight bends in 3D; the stage fills the screen, with ⏸ to pause and leave.
 - **2026-11-28** · The redesign ([redesign.md](redesign.md)): a review of the game for the site, decisions 15 to 22, the plan A0 to C4. A0 built: boost pads, lives, tokens and rain gone (a crash only dents the car), 3D the default view with 2D in 🔧, the circuits regenerated (and checked to reach the pits).

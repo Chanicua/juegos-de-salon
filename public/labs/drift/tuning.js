@@ -19,7 +19,7 @@ import { STAGES, DEFAULT_TRACK, TRACKS } from './tracks.js';
  * 3D is the game since the redesign (the owner, 2026-11-28): the 2D view from above is its fallback for a
  * phone without WebGL, frozen, and the lab's panel still offers it to compare.
  */
-export const DEFAULT_VIEW = Object.freeze({ mode: 'fixed', ahead: 40, scheme: 'wheel', reach: 75, setting: 'stage', stage: DEFAULT_TRACK, scene: '3d', scheme3d: 'stick', ghost: 'mine' });
+export const DEFAULT_VIEW = Object.freeze({ mode: 'fixed', ahead: 40, scheme: 'simple', reach: 75, setting: 'stage', stage: DEFAULT_TRACK, scene: '3d', scheme3d: 'simple', ghost: 'mine' });
 /** The two views: from behind the car (scene3d.js, the game) and from above (scene.js, its fallback). */
 export const SCENES = ['3d', '2d'];
 /**
@@ -31,14 +31,15 @@ export const GHOSTS = ['mine', 'intermediate', 'expert'];
 /**
  * Each view drives with its own values (path-2-3d.md allows a second TUNING set per scene, never a
  * second engine): the 3D one starts from the engine's with these changes (the owner, 2026-11-27).
- * Its controls are its own too: one finger by default in 3D (`view.scheme3d`), the wheel and pedal in 2D.
+ * Its controls are its own too (`view.scheme3d`, `view.scheme`): Simple by default in both since the
+ * redesign's A3, chosen on the cover with Pro (the wheel and pedal); the panel offers the others.
  */
 const SCENE_TUNING = { '2d': {}, '3d': { accel: 18 } };
 export const defaultsFor = scene => ({ ...DEFAULT_TUNING, ...(SCENE_TUNING[scene] || {}) });
 /** The key of the view's control scheme: `scheme` from above, `scheme3d` from behind. */
 export const schemeKey = view => (view.scene === '3d' ? 'scheme3d' : 'scheme');
-/** The save's version: 2 since the fixed map became the default, 3 since 3D did: an older save takes each once. */
-const VIEW_VERSION = 3;
+/** The save's version: 2 since the fixed map became the default, 3 since 3D did, 4 since Simple did: an older save takes each once. */
+const VIEW_VERSION = 4;
 /** What each view's panel changed, as saved: { '2d': {…}, '3d': {…} }. */
 let changes = { '2d': {}, '3d': {} };
 
@@ -76,6 +77,8 @@ export function loadTuning() {
   if (view.mode !== 'follow') view.mode = 'fixed';
   // A save from before the redesign chose 2D or 3D on the cover: it takes the 3D view once
   if (!(saved.v >= 3)) view.scene = DEFAULT_VIEW.scene;
+  // A save from before Simple held the old defaults, not a choice: it takes Simple once (the cover offers Pro)
+  if (!(saved.v >= 4)) { view.scheme = DEFAULT_VIEW.scheme; view.scheme3d = DEFAULT_VIEW.scheme3d; }
   // 70 m was the default until the owner asked for more zoom (2026-11-26): an old save holding it takes the new one
   if (!Number.isFinite(view.ahead) || view.ahead === 70) view.ahead = DEFAULT_VIEW.ahead;
   if (!SCHEMES.includes(view.scheme)) view.scheme = DEFAULT_VIEW.scheme;
@@ -113,7 +116,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   paintCamera();
   // The controls: a new scheme takes effect when the panel closes (the run's controls are rebuilt)
   const schemes = el('div', { class: 'seg dr-tune-schemes', role: 'group', 'aria-label': T.tuneControls });
-  const paintSchemes = () => schemes.replaceChildren(...[['wheel', T.schemeWheel], ['stick', T.schemeStick], ['auto', T.schemeAuto]].map(([m, label]) =>
+  const paintSchemes = () => schemes.replaceChildren(...[['simple', T.ctlSimple], ['wheel', T.schemeWheel], ['stick', T.schemeStick], ['auto', T.schemeAuto]].map(([m, label]) =>
     el('button', { type: 'button', class: view[schemeKey(view)] === m ? 'on' : '', 'aria-pressed': String(view[schemeKey(view)] === m), onClick: () => { view[schemeKey(view)] = m; save(view); paintSchemes(); } }, label)));
   paintSchemes();
   // The stage: a new one starts a new run on it when the panel closes (the owner's track ideas, 2026-11-27)

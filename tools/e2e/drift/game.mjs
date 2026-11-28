@@ -21,11 +21,18 @@ const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!co
 for (const width of [375, 320]) {
   const b = await launch({ port: 0, dir: OUT + '/p' + width, out: OUT, width, height: 700 });
   await b.go(URL); await b.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
-  // The 375 run plays the 2D fallback with the wheel and pedal, as the lab's panel saves it; the 320 run
-  // plays the default: 3D (2D where this Chrome has no WebGL) with one finger
-  if (width === 375) await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 3, tuning: {}, view: { scene: '2d' } })); 1`);
+  // The 375 run plays the 2D fallback, as the lab's panel saves it, with Pro (the wheel and pedal) chosen
+  // on the cover; the 320 run plays the default: 3D (2D where this Chrome has no WebGL) with Simple
+  if (width === 375) await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 4, tuning: {}, view: { scene: '2d' } })); 1`);
   await b.go(URL);
+  // The cover's controls (the redesign, A3): Simple by default, Pro to choose, kept on the phone
+  ok(await b.evaluate("document.querySelector('#controls-pick [data-controls=simple]')?.getAttribute('aria-pressed') === 'true' && !!document.querySelector('#controls-pick [data-controls=wheel]')"), `${width}: the cover offers Simple (chosen) and Pro`);
+  ok(/Simple/.test(await b.evaluate("document.getElementById('how').children[1].textContent")), `${width}: the rules explain Simple`);
   await b.shot(`cover-${width}`);
+  if (width === 375) {
+    await b.evaluate("document.querySelector('#controls-pick [data-controls=wheel]').click(); 1");
+    ok(await b.evaluate("document.querySelector('#controls-pick [data-controls=wheel]').getAttribute('aria-pressed') === 'true' && JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning')).view.scheme === 'wheel'"), `${width}: tapping Pro chooses it and keeps it`);
+  }
   await doubleTap(b, '#btn-play');
   ok(await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 2000), `${width}: «Jugar» opens the stage`);
   ok(await b.evaluate("!document.getElementById('cuenta')"), `${width}: no countdown in the lab`);
@@ -61,20 +68,27 @@ for (const width of [375, 320]) {
     await lift(7); await lift(8); await sleep(100);
     ok(await b.evaluate("document.querySelectorAll('.dr-touch').length === 0"), `${width}: lifting the thumbs clears their gauges`);
   } else {
-    // One finger, chosen in the tuning panel: up accelerates, sideways steers, down brakes
-    await finger(9, lx, y); await move(9, lx, y - 60); await sleep(900);
+    // Simple (the default): a finger held drives on by itself and slides sideways to steer
+    await finger(9, lx, y); await sleep(900);
     const a = await car();
-    ok(a.mode === 'play' && a.v > 3, `${width}: one finger: sliding up accelerates (${a.v.toFixed(1)} m/s)`);
-    await move(9, lx - 50, y - 60); await sleep(500);
+    ok(a.mode === 'play' && a.v > 3, `${width}: Simple: holding a finger drives the car on (${a.v.toFixed(1)} m/s)`);
+    ok(await b.evaluate("document.querySelectorAll('.dr-touch--steer').length === 1"), `${width}: Simple: the finger's steering gauge shows`);
+    await move(9, lx - 50, y); await sleep(500);
     const b1 = await car();
-    ok(b1.h > a.h + 0.05, `${width}: one finger: sliding left turns left (${a.h.toFixed(2)} → ${b1.h.toFixed(2)})`);
-    await move(9, lx, y + 60); await sleep(500);
-    ok((await car()).v < b1.v - 1, `${width}: one finger: sliding down brakes`);
-    // A second finger is the handbrake (the drift's way in), while it is held
-    await finger(10, rx, y);
-    ok(await b.evaluate('window.__drift.input.handbrake === true'), `${width}: a second finger pulls the handbrake`);
+    ok(b1.h > a.h + 0.05, `${width}: Simple: sliding left turns left (${a.h.toFixed(2)} → ${b1.h.toFixed(2)})`);
+    // A second finger held brakes (and is no handbrake: the drift is a tap)
+    await finger(10, rx, y); await sleep(300);
+    ok(await b.evaluate('(i => i.handbrake === false && i.brake > 0.5 && i.throttle === 0)(window.__drift.input)'), `${width}: Simple: a second finger held brakes, with no handbrake`);
+    ok((await car()).v < b1.v - 1, `${width}: Simple: the second finger slows the car`);
     await lift(10);
-    ok(await b.evaluate('window.__drift.input.handbrake === false'), `${width}: lifting it lets the handbrake go`);
+    ok(await b.evaluate('(i => i.brake === 0 && i.throttle === 1)(window.__drift.input)'), `${width}: Simple: lifting it drives on again`);
+    // A tap of it pulls the handbrake a moment after (the drift's way in)
+    await b.evaluate(`(() => { const s = document.getElementById('stage');
+      s.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 11, clientX: ${rx}, clientY: ${y}, bubbles: true, button: 0 }));
+      s.dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, bubbles: true })); return 1 })()`);
+    ok(await b.evaluate('(i => i.handbrake === true && i.throttle === 1 && i.onPurpose === true)(window.__drift.input)'), `${width}: Simple: a tap of a second finger pulls the handbrake, on the throttle`);
+    await sleep(400);
+    ok(await b.evaluate('window.__drift.input.handbrake === false'), `${width}: Simple: only for a moment`);
     await lift(9);
   }
   // Back to the start line for a clean autopilot run
@@ -129,13 +143,13 @@ for (const width of [375, 320]) {
     await b.evaluate("localStorage.clear(); 1");
     await b.go(URL);
     ok(await b.evaluate("!document.getElementById('scene-pick')"), `${width}: the cover offers no 2D/3D choice: 3D is the game`);
-    ok(/Un dedo/.test(await b.evaluate("document.getElementById('how').children[1].textContent")), `${width}: 3D: the rules explain one finger, 3D's own controls`);
+    ok(/Simple/.test(await b.evaluate("document.getElementById('how').children[1].textContent")), `${width}: 3D: the rules explain Simple, the default`);
     await b.shot(`cover-3d-${width}`);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 3000), `${width}: 3D: «Jugar» opens the stage`);
     const webgl = await b.evaluate("!!document.createElement('canvas').getContext('webgl')");
     ok(await b.evaluate('window.__drift.scene') === (webgl ? '3d' : '2d'), `${width}: 3D: the stage is drawn from behind the car (${webgl ? 'WebGL' : 'no WebGL here: 2D'})`);
-    ok(await b.evaluate("document.getElementById('hint').dataset.scheme") === 'stick', `${width}: 3D: one finger by default`);
+    ok(await b.evaluate("document.getElementById('hint').dataset.scheme") === 'simple', `${width}: 3D: Simple by default`);
     // The redesign, A1: the stage fills the screen
     // (the layout viewport, which a fixed stage fills: innerHeight may count a browser bar's room)
     ok(await b.evaluate("(r => Math.abs(r.top) < 1 && Math.abs(r.height - document.documentElement.clientHeight) < 1 && Math.abs(r.width - document.documentElement.clientWidth) < 1)(document.getElementById('stage').getBoundingClientRect())"), `${width}: the stage fills the screen while racing`);
@@ -149,11 +163,12 @@ for (const width of [375, 320]) {
     await b.evaluate('window.__drift.g.track.solids = []; window.__drift.drive(); 1');
     ok(await b.until("document.querySelector('#screen-result.active')", 5000), `${width}: 3D: the run reaches the result`);
     // The 2D fallback, as the lab's panel saves it
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 3, tuning: {}, view: { scene: '2d' } })); 1`);
+    // (a save from before Simple, v 3, held the old defaults: it takes Simple once)
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 3, tuning: {}, view: { scene: '2d', scheme: 'wheel' } })); 1`);
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.scene === '2d'", 3000), `${width}: the 2D fallback draws the stage from above`);
-    ok(await b.evaluate("window.__drift.tuning.accel === 10 && document.getElementById('hint').dataset.scheme === 'wheel'"), `${width}: 2D keeps its own values and its wheel and pedal`);
+    ok(await b.evaluate("window.__drift.tuning.accel === 10 && document.getElementById('hint').dataset.scheme === 'simple'"), `${width}: 2D keeps its own values; a save from before Simple takes it`);
     ok(!b.errors.length, `${width}: 3D: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
   }
   // The ghost (ghost.js), on this week's circuit (the test stage never has one): a record kept on the

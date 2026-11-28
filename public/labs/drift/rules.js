@@ -12,6 +12,7 @@ const ES = {
   ui: {
     docTitle: 'Derrape 🏁 · Juegos de Salón', gameChip: '🏁 Derrape', menu: '‹ Laboratorio',
     title: 'Derrape', lead: 'Derrapa contra el reloj por un camino de tierra, puerta por puerta.',
+    controlsLabel: 'Controles', ctlSimple: '👆 Simple', ctlPro: '🎮 Pro', howSimple: '👆 Simple: mantén un dedo para avanzar y deslízalo para girar; mantén otro dedo para frenar.', hintSimple: '👆 Mantén y desliza para girar\n✌️ Otro dedo: mantén para frenar, toca para derrapar',
     howTitle: '🏁 Cómo se juega', play: '🏁 Jugar', go: '¡A correr!',
     sceneLabel: 'Cómo ves la carrera', scene2d: '🗺️ Vista 2D', scene3d: '🚗 Vista 3D',
     hint: '👈 👉 Mantén un lado para girar y los dos para frenar',
@@ -41,7 +42,7 @@ const ES = {
   como: [
     '🏁 Pasa todas las puertas hasta la meta en el menor tiempo; saltarte una o usar ↺ suma tiempo.',
     '🕹️ Pulgar izquierdo: desliza para girar. Derecho: mantén para acelerar y bájalo para frenar.',
-    '💨 En una curva, apoya otro dedo para derrapar y cargar turbo: sale al enderezar acelerando.',
+    '💨 En una curva, toca con otro dedo para derrapar y cargar turbo: sale al enderezar acelerando.',
   ],
 };
 
@@ -49,6 +50,7 @@ const EN = {
   ui: {
     docTitle: 'Drift 🏁 · Parlor Games', gameChip: '🏁 Drift', menu: '‹ Lab',
     title: 'Drift', lead: 'Slide against the clock down a dirt road, gate by gate.',
+    controlsLabel: 'Controls', ctlSimple: '👆 Simple', ctlPro: '🎮 Pro', howSimple: '👆 Simple: hold a finger down to go and slide it to steer; hold another finger to brake.', hintSimple: '👆 Hold and slide to steer\n✌️ Another finger: hold to brake, tap to drift',
     howTitle: '🏁 How to play', play: '🏁 Play', go: 'Go!',
     sceneLabel: 'How you see the race', scene2d: '🗺️ 2D view', scene3d: '🚗 3D view',
     hint: '👈 👉 Hold one side to steer, both to brake',
@@ -78,7 +80,7 @@ const EN = {
   como: [
     '🏁 Get through every gate to the finish in the shortest time; missing one or using ↺ adds time.',
     '🕹️ Left thumb: slide to steer. Right thumb: hold to speed up, slide it down to brake.',
-    '💨 In a bend, put another finger down to drift and charge the turbo: it fires as you straighten up.',
+    '💨 In a bend, tap another finger to drift and charge the turbo: it fires as you straighten up.',
   ],
 };
 
@@ -86,6 +88,7 @@ const PT = {
   ui: {
     docTitle: 'Derrapagem 🏁 · Jogos de Salão', gameChip: '🏁 Derrapagem', menu: '‹ Laboratório',
     title: 'Derrapagem', lead: 'Derrape contra o relógio numa estrada de terra, portão por portão.',
+    controlsLabel: 'Controles', ctlSimple: '👆 Simples', ctlPro: '🎮 Pro', howSimple: '👆 Simples: segure um dedo para andar e deslize para virar; segure outro dedo para frear.', hintSimple: '👆 Segure e deslize para virar\n✌️ Outro dedo: segure para frear, toque para derrapar',
     howTitle: '🏁 Como se joga', play: '🏁 Jogar', go: 'Já!',
     sceneLabel: 'Como você vê a corrida', scene2d: '🗺️ Visão 2D', scene3d: '🚗 Visão 3D',
     hint: '👈 👉 Segure um lado para virar e os dois para frear',
@@ -115,7 +118,7 @@ const PT = {
   como: [
     '🏁 Passe por todos os portões até a chegada no menor tempo; pular um ou usar ↺ soma tempo.',
     '🕹️ Polegar esquerdo: deslize para virar. Direito: segure para acelerar e desça para frear.',
-    '💨 Numa curva, apoie outro dedo para derrapar e carregar o turbo: ele dispara ao endireitar acelerando.',
+    '💨 Numa curva, toque com outro dedo para derrapar e carregar o turbo: ele dispara ao endireitar acelerando.',
   ],
 };
 

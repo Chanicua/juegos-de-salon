@@ -17,11 +17,12 @@
  *
  * **The drift and its turbo** (the redesign's core, decision 15). A drift starts on the road at speed
  * (`driftSpeed`) with the wheel turned (a path tighter than `driftStraight` m) and either the handbrake
- * or a slide already of `driftMin` degrees (not in the `driftAgain` s after the last one). While it
+ * or a slide already of `driftMin` degrees (not in the `driftAgain` s after the last one; never with
+ * the input's `onPurpose`, Simple's controls, where only the handbrake starts one). While it
  * lasts (`car.drifting`: 1 left, −1 right) the car is held in it, as in an arcade racer: it follows the
  * path the wheel asks for, up to `driftGrip` × the grip (more than gripping can), with the nose leading
- * it by up to `driftAngle`; the throttle carries it, braking slows it and keeps it (a second finger
- * brakes and drifts, decision 17), and it costs `driftDrag`. It ends when the wheel straightens
+ * it by up to `driftAngle`; the throttle carries it, braking slows it and keeps it (with Simple a tap
+ * of a second finger drifts and holding it brakes, decision 17), and it costs `driftDrag`. It ends when the wheel straightens
  * (asking for under `driftHold` of the most it can turn) or turns out of it for `driftLetGo` s, when
  * both pedals are let go, the car leaves the road or slows; then the nose swings most of the way back
  * to the travel (`driftBite`). All the while `g.drift` charges, through three levels (`driftLevels` s).
@@ -393,7 +394,7 @@ export function step(g, input = IDLE) {
   vf = Math.abs(vf) <= dv ? 0 : vf - sign * dv;
 
   // 4'. In a drift the car is held in it (drifting() moves it and says so); else the grip's physics
-  if (drifting(g, { steer: car.steer, throttle, brake, handbrake, vf0: car.vx * c + car.vy * s, vf, surface, off, dt })) return after(g, dt);
+  if (drifting(g, { steer: car.steer, throttle, brake, handbrake, onPurpose: !!input?.onPurpose, vf0: car.vx * c + car.vy * s, vf, surface, off, dt })) return after(g, dt);
 
   // 4. Turn: the bicycle's yaw, with less lock at speed. The nose may turn in faster than the grip
   // can follow (that is the slide), but only so far: capped at `overSteer` times what the grip holds,
@@ -459,7 +460,7 @@ function after(g, dt, throttle = g.car.throttle) {
  * The drift (see the header): starts it, holds the car in it for this step (moving it), or ends it.
  * Returns true when it moved the car (the grip's turn and slide are skipped this step).
  */
-function drifting(g, { steer, throttle, brake, handbrake, vf0, vf, surface, off, dt }) {
+function drifting(g, { steer, throttle, brake, handbrake, onPurpose, vf0, vf, surface, off, dt }) {
   const T = TUNING, car = g.car;
   const u0 = Math.hypot(car.vx, car.vy);
   // The path the wheel asks for: its curvature (1/m, + to the left), as the grip's physics reads it
@@ -469,7 +470,9 @@ function drifting(g, { steer, throttle, brake, handbrake, vf0, vf, surface, off,
   if (!car.drifting) {
     // A slide starts one by itself, but not the tail of the last one (only the handbrake starts another at once)
     car.since = (car.since ?? 9) + dt;
-    const sliding = Math.abs(slideAngle(car)) >= T.driftMin * DEG && car.since > T.driftAgain;
+    // (with `onPurpose`, Simple's controls, only the handbrake starts one: a slide that started one by
+    // itself ran a first-time player off the road, the redesign A3)
+    const sliding = !onPurpose && Math.abs(slideAngle(car)) >= T.driftMin * DEG && car.since > T.driftAgain;
     if (g.mode !== 'play' || off || car.air || u0 < T.driftSpeed || vf0 <= 0 || !side || !(handbrake || sliding)) return false;
     car.drifting = side; car.dq = 0; car.dt0 = 0;
     g.events.push({ type: 'drift', dir: side });
