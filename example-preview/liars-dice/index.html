@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#150726">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Dudo 🎲 · Juegos de Salón</title>
+  <!--
+    Sin destello de idioma (D-194): el HTML trae los textos en español y los módulos los cambian
+    al cargar. Si el idioma elegido es otro, la página no se pinta hasta que estén puestos: los
+    módulos corren antes de DOMContentLoaded. El tope de 1,5 s la muestra igual si algo falla.
+  -->
+  <script>
+    (function () {
+      try {
+        var u = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+        var l = u || localStorage.getItem('juegos-de-salon:lang') || 'es';
+        if (l === 'es') return;
+        var h = document.documentElement, listo = function () { h.classList.remove('i18n-pendiente'); };
+        h.classList.add('i18n-pendiente');
+        document.addEventListener('DOMContentLoaded', listo);
+        setTimeout(listo, 1500);
+      } catch (_) { /* sin almacenamiento: se pinta como siempre */ }
+    })();
+  </script>
+  <!-- generated: og · rewritten by node tools/release/og.mjs cards -->
+  <meta name="description" content="Agita el cacho, apuesta cuántos dados hay en la mesa y aguanta la cara. 1–6 jugadores, 10–20 min. Gratis, sin instalar y sin cuenta.">
+  <link rel="canonical" href="https://juegosdesalon.cl/liars-dice/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Juegos de Salón">
+  <meta property="og:url" content="https://juegosdesalon.cl/liars-dice/">
+  <meta property="og:title" content="Dudo 🎲 · Juegos de Salón">
+  <meta property="og:description" content="Agita el cacho, apuesta cuántos dados hay en la mesa y aguanta la cara. 1–6 jugadores, 10–20 min. Gratis, sin instalar y sin cuenta.">
+  <meta property="og:image" content="https://juegosdesalon.cl/assets/og/dudo.jpg?h=6c86b448">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Dudo: Agita el cacho, apuesta cuántos dados hay en la mesa y aguanta la cara.">
+  <meta property="og:locale" content="es_CL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Dudo 🎲 · Juegos de Salón">
+  <meta name="twitter:description" content="Agita el cacho, apuesta cuántos dados hay en la mesa y aguanta la cara. 1–6 jugadores, 10–20 min. Gratis, sin instalar y sin cuenta.">
+  <meta name="twitter:image" content="https://juegosdesalon.cl/assets/og/dudo.jpg?h=6c86b448">
+  <meta name="twitter:image:alt" content="Dudo: Agita el cacho, apuesta cuántos dados hay en la mesa y aguanta la cara.">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":["VideoGame","WebApplication"],"name":"Dudo","alternateName":["Liar's Dice","Dado Mentiroso"],"description":"Agita el cacho, apuesta cuántos dados hay en la mesa y aguanta la cara.","url":"https://juegosdesalon.cl/liars-dice/","image":"https://juegosdesalon.cl/assets/og/dudo.jpg?h=6c86b448","inLanguage":["es","en","pt"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"applicationCategory":"GameApplication","operatingSystem":"Any","numberOfPlayers":{"@type":"QuantitativeValue","minValue":1,"maxValue":6},"isPartOf":{"@type":"WebSite","name":"Juegos de Salón","url":"https://juegosdesalon.cl/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"¿Cómo se juega Dudo?","acceptedAnswer":{"@type":"Answer","text":"De 1 a 6 jugadores, 10–20 minutos. Todos en un mismo celular, cada uno en su celular o contra el celular. Gratis, sin instalar nada y sin cuenta. Cada uno tiene cinco dados y ve solo los suyos. Se apuesta cuántos dados de una pinta hay en toda la mesa, como \"cuatro quinas\". Los ases son comodín: cuentan como la pinta apostada. El siguiente sube la apuesta (más dados, o los mismos con pinta mayor) o dice \"dudo\". Pasar a ases pide la mitad de los dados, y salir de ases, el doble más uno. Al dudar se cuentan los dados: si hay los apostados o más, pierde un dado quien dudó, y si no, quien apostó. Calzar es decir que la cantidad es exacta: si aciertas recuperas un dado y si no, pierdes uno. Se puede con tres jugadores o más y desde la mitad de los dados. Quien se queda sin dados sale. Gana el último con dados."}}]}</script>
+  <!-- /generated -->
+  <link rel="manifest" href="../manifest.webmanifest">
+  <script>
+    // El manifest del idioma elegido, antes de que el navegador lo lea: cambiarlo después no siempre alcanza (D-222)
+    (function () {
+      try {
+        var l = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('juegos-de-salon:lang') || '').toLowerCase();
+        var m = document.querySelector('link[rel="manifest"]');
+        if (m && /^(en|pt)$/.test(l)) m.href = m.href.replace(/manifest\.webmanifest$/, 'manifest.' + l + '.webmanifest');
+      } catch (_) { /* queda el del español */ }
+    })();
+  </script>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <script src="../assets/js/vigia.js?h=02c723ef"></script>
+  <link rel="preload" href="../assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="release" content="0.247.9-3810a90">
+  <script type="importmap" id="importmap">{"imports": {"../assets/js/arrastre.js": "../assets/js/arrastre.js?h=b9425a6d", "../assets/js/azar.js": "../assets/js/azar.js?h=f6a0f599", "../assets/js/back-guard.js": "../assets/js/back-guard.js?h=02fdd3d6", "../assets/js/buzon-form.js": "../assets/js/buzon-form.js?h=89e2e000", "../assets/js/buzon.js": "../assets/js/buzon.js?h=212b6320", "../assets/js/chat.js": "../assets/js/chat.js?h=66123346", "../assets/js/compartir-portada.js": "../assets/js/compartir-portada.js?h=b6a4b9c4", "../assets/js/compartir.js": "../assets/js/compartir.js?h=b852978c", "../assets/js/controls.js": "../assets/js/controls.js?h=2e4c2f9a", "../assets/js/cuenta-regresiva.js": "../assets/js/cuenta-regresiva.js?h=6960f6ae", "../assets/js/cup-today.js": "../assets/js/cup-today.js?h=43a5ad04", "../assets/js/dado3d.js": "../assets/js/dado3d.js?h=5e15fa29", "../assets/js/daily-points.js": "../assets/js/daily-points.js?h=8cb06b46", "../assets/js/daily-recap.js": "../assets/js/daily-recap.js?h=6579b6b0", "../assets/js/dato.js": "../assets/js/dato.js?h=92313f30", "../assets/js/favoritos.js": "../assets/js/favoritos.js?h=6c9afb09", "../assets/js/fin.js": "../assets/js/fin.js?h=65925e37", "../assets/js/firebase-config.js": "../assets/js/firebase-config.js?h=5d3c31ee", "../assets/js/flag-list.js": "../assets/js/flag-list.js?h=2973c52b", "../assets/js/flags.js": "../assets/js/flags.js?h=43e4b03c", "../assets/js/frases.js": "../assets/js/frases.js?h=7b82bf50", "../assets/js/games.js": "../assets/js/games.js?h=66d8784f", "../assets/js/handoff.js": "../assets/js/handoff.js?h=f12a6232", "../assets/js/home-windows.js": "../assets/js/home-windows.js?h=cc063f50", "../assets/js/how-to-play-facts.js": "../assets/js/how-to-play-facts.js?h=34d8ea51", "../assets/js/i18n.js": "../assets/js/i18n.js?h=f60b42f3", "../assets/js/instalable.js": "../assets/js/instalable.js?h=a0c20beb", "../assets/js/instalar.js": "../assets/js/instalar.js?h=2dfd05ee", "../assets/js/jugador-firebase.js": "../assets/js/jugador-firebase.js?h=2cecad64", "../assets/js/jugador-local.js": "../assets/js/jugador-local.js?h=d7495e49", "../assets/js/jugador.js": "../assets/js/jugador.js?h=bf2cf82e", "../assets/js/keyboard.js": "../assets/js/keyboard.js?h=e27a429c", "../assets/js/lab-access.js": "../assets/js/lab-access.js?h=6d60f915", "../assets/js/lab-usage.js": "../assets/js/lab-usage.js?h=17f36809", "../assets/js/labs-idioma.js": "../assets/js/labs-idioma.js?h=302da30f", "../assets/js/labs-puerta.js": "../assets/js/labs-puerta.js?h=ae4ae8ca", "../assets/js/llegada.js": "../assets/js/llegada.js?h=d42edc11", "../assets/js/load-css.js": "../assets/js/load-css.js?h=4bf0403a", "../assets/js/month-end.js": "../assets/js/month-end.js?h=819f353b", "../assets/js/music.js": "../assets/js/music.js?h=32d37cd8", "../assets/js/name-guard.js": "../assets/js/name-guard.js?h=0b2c585b", "../assets/js/notification-sheets.js": "../assets/js/notification-sheets.js?h=3190bce6", "../assets/js/on-screen.js": "../assets/js/on-screen.js?h=0504b6bf", "../assets/js/parametros.js": "../assets/js/parametros.js?h=73c2bf4a", "../assets/js/push.js": "../assets/js/push.js?h=c6703034", "../assets/js/qr.js": "../assets/js/qr.js?h=e21987b2", "../assets/js/ranking.js": "../assets/js/ranking.js?h=3a7e0481", "../assets/js/recap.js": "../assets/js/recap.js?h=5fe62ba9", "../assets/js/records.js": "../assets/js/records.js?h=11ce237e", "../assets/js/region-patterns.js": "../assets/js/region-patterns.js?h=20d295c4", "../assets/js/rng.js": "../assets/js/rng.js?h=ba7e5a86", "../assets/js/room-flow.js": "../assets/js/room-flow.js?h=3be116ea", "../assets/js/search.js": "../assets/js/search.js?h=f7d62163", "../assets/js/season.js": "../assets/js/season.js?h=3a99c2a6", "../assets/js/session.js": "../assets/js/session.js?h=9330b47f", "../assets/js/share-grid.js": "../assets/js/share-grid.js?h=f8a42662", "../assets/js/site-footer.js": "../assets/js/site-footer.js?h=9f43c964", "../assets/js/sobre.js": "../assets/js/sobre.js?h=de580b39", "../assets/js/sound.js": "../assets/js/sound.js?h=00325dd0", "../assets/js/splash.js": "../assets/js/splash.js?h=495917d8", "../assets/js/support.js": "../assets/js/support.js?h=af830516", "../assets/js/teclado.js": "../assets/js/teclado.js?h=0905b503", "../assets/js/tester-badge.js": "../assets/js/tester-badge.js?h=9645ed45", "../assets/js/tester-boot.js": "../assets/js/tester-boot.js?h=14f26e3a", "../assets/js/tester-ribbon.js": "../assets/js/tester-ribbon.js?h=464b9f2d", "../assets/js/time-format.js": "../assets/js/time-format.js?h=1921e1e4", "../assets/js/transport/best-effort.js": "../assets/js/transport/best-effort.js?h=b8f82884", "../assets/js/transport/cleanup.js": "../assets/js/transport/cleanup.js?h=8706857e", "../assets/js/transport/dispose.js": "../assets/js/transport/dispose.js?h=24e516c5", "../assets/js/transport/errors.js": "../assets/js/transport/errors.js?h=65f7809c", "../assets/js/transport/firebase.js": "../assets/js/transport/firebase.js?h=338d28ce", "../assets/js/transport/local.js": "../assets/js/transport/local.js?h=338088fa", "../assets/js/transport/ratelimit.js": "../assets/js/transport/ratelimit.js?h=026e11fc", "../assets/js/transport/seat.js": "../assets/js/transport/seat.js?h=72ee2f56", "../assets/js/transport/stats.js": "../assets/js/transport/stats.js?h=7252ff48", "../assets/js/uad-days.js": "../assets/js/uad-days.js?h=dec58d63", "../assets/js/uad-place.js": "../assets/js/uad-place.js?h=368dd032", "../assets/js/ui.js": "../assets/js/ui.js?h=f4332760", "../assets/js/uno-al-dia-avisos.js": "../assets/js/uno-al-dia-avisos.js?h=1b7b8537", "../assets/js/uno-al-dia-red.js": "../assets/js/uno-al-dia-red.js?h=6cea529d", "../assets/js/uno-al-dia-ui.js": "../assets/js/uno-al-dia-ui.js?h=686c684f", "../assets/js/uno-al-dia.js": "../assets/js/uno-al-dia.js?h=5a4faaac", "../assets/js/vapid.js": "../assets/js/vapid.js?h=74c138b9", "../assets/js/vendor/qrcode.js": "../assets/js/vendor/qrcode.js?h=18ae399f", "../assets/js/vigia.js": "../assets/js/vigia.js?h=02c723ef", "../assets/season/templates.js": "../assets/season/templates.js?h=30550765", "../battleship/engine.js": "../battleship/engine.js?h=b9fdd30a", "../battleship/flota.js": "../battleship/flota.js?h=379777c5", "../battleship/game.js": "../battleship/game.js?h=51dd9360", "../battleship/rules.js": "../battleship/rules.js?h=351d6bd6", "../bulls-and-cows/engine.js": "../bulls-and-cows/engine.js?h=2a478102", "../bulls-and-cows/game.js": "../bulls-and-cows/game.js?h=bd9d61b9", "../bulls-and-cows/rules.js": "../bulls-and-cows/rules.js?h=14208f2d", "../cup/admin.js": "../cup/admin.js?h=06f9fcfc", "../cup/avisos.js": "../cup/avisos.js?h=c2c39ff1", "../cup/clock.js": "../cup/clock.js?h=1e53e7d2", "../cup/code.js": "../cup/code.js?h=06f0e1c6", "../cup/create.js": "../cup/create.js?h=22d61230", "../cup/cuenta.js": "../cup/cuenta.js?h=010d8bac", "../cup/demo.js": "../cup/demo.js?h=5a72c034", "../cup/desglose.js": "../cup/desglose.js?h=0d91dcbb", "../cup/engine.js": "../cup/engine.js?h=ff2011b4", "../cup/game.js": "../cup/game.js?h=7fb176a2", "../cup/games/agents/clues-en.js": "../cup/games/agents/clues-en.js?h=7fbffb8c", "../cup/games/agents/clues-pt.js": "../cup/games/agents/clues-pt.js?h=e05323cc", "../cup/games/agents/clues.js": "../cup/games/agents/clues.js?h=2e8e7706", "../cup/games/agents/engine.js": "../cup/games/agents/engine.js?h=9d44fea2", "../cup/games/agents/numbers.js": "../cup/games/agents/numbers.js?h=81d095cf", "../cup/games/agents/texts.js": "../cup/games/agents/texts.js?h=ccb45212", "../cup/games/agents/ui.js": "../cup/games/agents/ui.js?h=d461185d", "../cup/games/audiencia.js": "../cup/games/audiencia.js?h=3938fe5f", "../cup/games/bridges/engine.js": "../cup/games/bridges/engine.js?h=3b44eef9", "../cup/games/bridges/neon-visitors.js": "../cup/games/bridges/neon-visitors.js?h=4110a7a9", "../cup/games/bridges/neon.js": "../cup/games/bridges/neon.js?h=20c67986", "../cup/games/bridges/physics.js": "../cup/games/bridges/physics.js?h=13ce59f3", "../cup/games/bridges/pixel.js": "../cup/games/bridges/pixel.js?h=585ab3d1", "../cup/games/bridges/scene.js": "../cup/games/bridges/scene.js?h=30d5de83", "../cup/games/bridges/texts.js": "../cup/games/bridges/texts.js?h=970971f6", "../cup/games/bridges/trains.js": "../cup/games/bridges/trains.js?h=bd7f14cb", "../cup/games/bridges/ui.js": "../cup/games/bridges/ui.js?h=d3ad61ec", "../cup/games/bridges/visitors.js": "../cup/games/bridges/visitors.js?h=b0f575fa", "../cup/games/case/engine.js": "../cup/games/case/engine.js?h=ef61f182", "../cup/games/case/ui.js": "../cup/games/case/ui.js?h=4302c637", "../cup/games/connections/engine.js": "../cup/games/connections/engine.js?h=004cabe9", "../cup/games/connections/grillas-en.js": "../cup/games/connections/grillas-en.js?h=6b4d1c8f", "../cup/games/connections/grillas-pt.js": "../cup/games/connections/grillas-pt.js?h=bcea9e47", "../cup/games/connections/grillas.js": "../cup/games/connections/grillas.js?h=25c7e0d1", "../cup/games/connections/ui.js": "../cup/games/connections/ui.js?h=638ace98", "../cup/games/deshacer.js": "../cup/games/deshacer.js?h=6d8e7e32", "../cup/games/final/engine.js": "../cup/games/final/engine.js?h=c2147166", "../cup/games/final/ui.js": "../cup/games/final/ui.js?h=7e069195", "../cup/games/index.js": "../cup/games/index.js?h=c8b2541b", "../cup/games/mazos.js": "../cup/games/mazos.js?h=44c8fd92", "../cup/games/number/engine.js": "../cup/games/number/engine.js?h=8b9ea39b", "../cup/games/number/ui.js": "../cup/games/number/ui.js?h=65efdc9e", "../cup/games/paint-mines/dibujos.js": "../cup/games/paint-mines/dibujos.js?h=0c7752b9", "../cup/games/paint-mines/engine.js": "../cup/games/paint-mines/engine.js?h=43481356", "../cup/games/paint-mines/texts.js": "../cup/games/paint-mines/texts.js?h=00a1da35", "../cup/games/paint-mines/ui.js": "../cup/games/paint-mines/ui.js?h=78113c66", "../cup/games/plots/engine.js": "../cup/games/plots/engine.js?h=6ed65667", "../cup/games/plots/texts.js": "../cup/games/plots/texts.js?h=45c598b8", "../cup/games/plots/ui.js": "../cup/games/plots/ui.js?h=d5272707", "../cup/games/queens/engine.js": "../cup/games/queens/engine.js?h=cfe894bd", "../cup/games/queens/ui.js": "../cup/games/queens/ui.js?h=76e6efc4", "../cup/games/routes/engine.js": "../cup/games/routes/engine.js?h=8fe57b67", "../cup/games/routes/texts.js": "../cup/games/routes/texts.js?h=8f6909ec", "../cup/games/routes/ui.js": "../cup/games/routes/ui.js?h=6c381176", "../cup/games/semilla.js": "../cup/games/semilla.js?h=85160e6c", "../cup/games/solo.js": "../cup/games/solo.js?h=f218475c", "../cup/games/stack/engine.js": "../cup/games/stack/engine.js?h=a4d15a7f", "../cup/games/stack/scene.js": "../cup/games/stack/scene.js?h=9689042a", "../cup/games/stack/texts.js": "../cup/games/stack/texts.js?h=d9d7f1fd", "../cup/games/stack/ui.js": "../cup/games/stack/ui.js?h=6d5a68f5", "../cup/games/stick/engine.js": "../cup/games/stick/engine.js?h=7c052714", "../cup/games/stick/scene.js": "../cup/games/stick/scene.js?h=bfff8210", "../cup/games/stick/texts.js": "../cup/games/stick/texts.js?h=7655e755", "../cup/games/stick/ui.js": "../cup/games/stick/ui.js?h=03145b0e", "../cup/games/tango/engine.js": "../cup/games/tango/engine.js?h=3164e192", "../cup/games/tango/ui.js": "../cup/games/tango/ui.js?h=380e6b09", "../cup/games/timeline/engine.js": "../cup/games/timeline/engine.js?h=6ef6c2d4", "../cup/games/timeline/ui.js": "../cup/games/timeline/ui.js?h=c21b24f6", "../cup/games/untangle/engine.js": "../cup/games/untangle/engine.js?h=f0485091", "../cup/games/untangle/ui.js": "../cup/games/untangle/ui.js?h=c4e412c1", "../cup/games/where/ciudades.js": "../cup/games/where/ciudades.js?h=6f2f63cd", "../cup/games/where/engine.js": "../cup/games/where/engine.js?h=bb4d3f44", "../cup/games/where/globo.js": "../cup/games/where/globo.js?h=4cfa832e", "../cup/games/where/mapa.js": "../cup/games/where/mapa.js?h=78f414aa", "../cup/games/where/nombres.js": "../cup/games/where/nombres.js?h=10b9dfdc", "../cup/games/where/ui.js": "../cup/games/where/ui.js?h=a519e764", "../cup/games/word/engine.js": "../cup/games/word/engine.js?h=598eb701", "../cup/games/word/palabras.js": "../cup/games/word/palabras.js?h=80be5ef2", "../cup/games/word/ui.js": "../cup/games/word/ui.js?h=e251cec4", "../cup/games/year/engine.js": "../cup/games/year/engine.js?h=9e052cca", "../cup/games/year/ui.js": "../cup/games/year/ui.js?h=6fd81b9a", "../cup/games/zip/engine.js": "../cup/games/zip/engine.js?h=444881b2", "../cup/games/zip/ui.js": "../cup/games/zip/ui.js?h=a0f8b648", "../cup/join.js": "../cup/join.js?h=34c05a34", "../cup/planilla.js": "../cup/planilla.js?h=bcdb129f", "../cup/recap.js": "../cup/recap.js?h=3610e666", "../cup/reportes.js": "../cup/reportes.js?h=2a6e17c0", "../cup/result.js": "../cup/result.js?h=57b246c3", "../cup/rules.js": "../cup/rules.js?h=fd4c9ed8", "../cup/store-firebase.js": "../cup/store-firebase.js?h=a95382f3", "../cup/store-local.js": "../cup/store-local.js?h=9a60888f", "../cup/table-image.js": "../cup/table-image.js?h=85646475", "../generala/engine.js": "../generala/engine.js?h=4fe1f3fc", "../generala/game.js": "../generala/game.js?h=d8d6c651", "../generala/rules.js": "../generala/rules.js?h=aa38ff34", "../hangman/decks/animales.js": "../hangman/decks/animales.js?h=681eff68", "../hangman/decks/chile.js": "../hangman/decks/chile.js?h=4c565470", "../hangman/decks/cine.js": "../hangman/decks/cine.js?h=38dd21ad", "../hangman/decks/comida.js": "../hangman/decks/comida.js?h=f3139966", "../hangman/decks/deportes.js": "../hangman/decks/deportes.js?h=194ec9b7", "../hangman/decks/index.js": "../hangman/decks/index.js?h=f0c8c0b5", "../hangman/engine.js": "../hangman/engine.js?h=a2b705fb", "../hangman/game.js": "../hangman/game.js?h=7fc3e04d", "../hangman/rules.js": "../hangman/rules.js?h=3f4daf05", "../labs/bodega.js": "../labs/bodega.js?h=1f4cde03", "../labs/bridges/trains/sheet.js": "../labs/bridges/trains/sheet.js?h=e61ce596", "../labs/bridges/visitors/sheet.js": "../labs/bridges/visitors/sheet.js?h=df537ffa", "../labs/chameleon/engine.js": "../labs/chameleon/engine.js?h=d0138ecd", "../labs/chameleon/game.js": "../labs/chameleon/game.js?h=ba1df2d1", "../labs/chameleon/rules.js": "../labs/chameleon/rules.js?h=9a308669", "../labs/code/engine-palabra.js": "../labs/code/engine-palabra.js?h=4ea17011", "../labs/code/engine.js": "../labs/code/engine.js?h=9c6a100c", "../labs/code/game.js": "../labs/code/game.js?h=c0aff8a2", "../labs/dominorama/engine.js": "../labs/dominorama/engine.js?h=39cea63e", "../labs/dominorama/game.js": "../labs/dominorama/game.js?h=02f73c6d", "../labs/exploding-numbers/engine.js": "../labs/exploding-numbers/engine.js?h=680b00f7", "../labs/exploding-numbers/game.js": "../labs/exploding-numbers/game.js?h=047efa70", "../labs/fourth-king/engine.js": "../labs/fourth-king/engine.js?h=44f9f09f", "../labs/fourth-king/game.js": "../labs/fourth-king/game.js?h=678dfaac", "../labs/fourth-king/rules.js": "../labs/fourth-king/rules.js?h=fdb3ca71", "../labs/home/experiments.js": "../labs/home/experiments.js?h=c3089b12", "../labs/julep/engine.js": "../labs/julep/engine.js?h=8ff80af4", "../labs/julep/game.js": "../labs/julep/game.js?h=b4c88de4", "../labs/julep/rules.js": "../labs/julep/rules.js?h=777d25f4", "../labs/publish.js": "../labs/publish.js?h=8ce1dd6f", "../labs/stack/engine.js": "../labs/stack/engine.js?h=47b96079", "../labs/stack/game.js": "../labs/stack/game.js?h=12b55f23", "../labs/stack/scene.js": "../labs/stack/scene.js?h=9295e673", "../labs/stick/engine.js": "../labs/stick/engine.js?h=2783ea84", "../labs/stick/game.js": "../labs/stick/game.js?h=eb3bb323", "../labs/stick/scene.js": "../labs/stick/scene.js?h=dee73398", "../liars-dice/engine.js": "../liars-dice/engine.js?h=44b0eedd", "../liars-dice/game.js": "../liars-dice/game.js?h=f9fd784a", "../liars-dice/rules.js": "../liars-dice/rules.js?h=c54ecf10", "../panel/aggregate.js": "../panel/aggregate.js?h=ef3a73e3", "../panel/campaigns.js": "../panel/campaigns.js?h=f548ef7b", "../panel/copas.js": "../panel/copas.js?h=33fa58c9", "../panel/dominios.js": "../panel/dominios.js?h=423f8c9d", "../panel/feedback.js": "../panel/feedback.js?h=3d7943a9", "../panel/panel.js": "../panel/panel.js?h=5164b220", "../panel/release-push.js": "../panel/release-push.js?h=e77f31af", "../panel/rooms-watch.js": "../panel/rooms-watch.js?h=6a525722", "../panel/rutas.js": "../panel/rutas.js?h=bb30b0c9", "../panel/timeline.js": "../panel/timeline.js?h=9aa1526a", "../privacy/texts.js": "../privacy/texts.js?h=2c1a9621", "../sw.js": "../sw.js?h=27ccfe95", "../timeline/decks/brasil.js": "../timeline/decks/brasil.js?h=231eae24", "../timeline/decks/chile.js": "../timeline/decks/chile.js?h=a8cc1127", "../timeline/decks/futbol.js": "../timeline/decks/futbol.js?h=31b8f32e", "../timeline/decks/historia.js": "../timeline/decks/historia.js?h=a239a7dc", "../timeline/decks/index.js": "../timeline/decks/index.js?h=ab999761", "../timeline/decks/musica.js": "../timeline/decks/musica.js?h=4b5db315", "../timeline/decks/pop.js": "../timeline/decks/pop.js?h=98a53476", "../timeline/engine.js": "../timeline/engine.js?h=5d408db9", "../timeline/game.js": "../timeline/game.js?h=f466ae40", "../timeline/rules.js": "../timeline/rules.js?h=1d7cc440"}}</script>
+  <link rel="stylesheet" href="../assets/css/base.css?h=08420335">
+  <link rel="stylesheet" href="../assets/css/ranking.css?h=207ad04f">
+  <link rel="stylesheet" href="style.css?h=39ba64b4">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Juegos de Salón">
+  <script type="module">import '../assets/js/instalable.js';</script>
+</head>
+<body>
+  <main class="app" id="app">
+    <div class="topbar">
+      <a class="back" href="../" id="btn-menu" data-i18n="menu">‹ Menú</a>
+      <div class="tools"><span class="chip" data-i18n="gameChip">🎲 Dudo</span><span id="sound-slot"></span></div>
+    </div>
+
+    <!-- INTRO -->
+    <section class="screen active" id="screen-intro">
+      <div class="intro-hero">
+        <span class="icon">🎲</span>
+        <h1 class="display display--xl rainbow" data-i18n="title">Dudo</h1>
+        <p class="lead" data-i18n="lead"></p>
+        <div id="lang-slot" style="margin-top:6px"></div>
+      </div>
+      <div class="stack">
+        <div id="resume-slot"></div>
+        <div class="modes" id="modes"></div>
+        <!-- The rules go after the main action, so it is seen without scrolling (U-39) -->
+        <details class="panel">
+          <summary data-i18n="rulesSummary">🎲 ¿Cómo se juega?</summary>
+          <ol class="rules-list" id="rules-list"></ol>
+        </details>
+        <div class="stack" id="rk-slot"></div>
+      </div>
+    </section>
+
+    <!-- CONFIGURACIÓN -->
+    <section class="screen" id="screen-setup">
+      <h2 class="display display--lg center" data-i18n="whoPlays">¿Quiénes juegan?</h2>
+      <p class="setup-hint" data-i18n="setupHint"></p>
+      <div class="panel" id="setup-form"></div>
+      <div class="form-error" id="setup-error"></div>
+      <div class="stack" id="setup-actions"></div>
+    </section>
+
+    <!-- SALA (varios celulares) -->
+    <section class="screen" id="screen-lobby">
+      <h2 class="display display--lg center" data-i18n="lobbyTitle">Sala creada</h2>
+      <div class="panel center" id="lobby-box"></div>
+    </section>
+
+    <!-- PARTIDA -->
+    <section class="screen" id="screen-play">
+      <div class="rivals" id="rivals"></div>
+      <div class="status"><div class="who" id="status-who"></div><div class="sub" id="status-sub"></div><div class="turn-clock" id="turn-clock" hidden></div></div>
+      <div class="mine" id="mine"></div>
+      <div class="bid-board" id="bid-board" data-tablero="apuesta"></div>
+      <div class="actions-bar" id="actions"></div>
+    </section>
+
+    <!-- RESULTADO -->
+    <section class="screen" id="screen-result">
+      <div class="result-hero"><span class="trophy" id="result-trophy">🏆</span><h2 class="display display--lg" id="result-title"></h2><p class="lead" id="result-sub"></p></div>
+      <div class="stack" style="margin-top:14px" id="result-actions"></div>
+      <details class="panel replay" id="result-history">
+        <summary data-i18n="historyTitle">🎲 Cómo se fue dando</summary>
+        <ol class="hist" id="history-list"></ol>
+      </details>
+    </section>
+  </main>
+
+  <div id="chat" hidden></div>
+  <div class="handoff" id="handoff" hidden></div>
+  <div class="cover" id="cover" hidden></div>
+  <script type="module">import './game.js';</script>
+  <!-- The site's footer at the end of the cover, never while playing -->
+  <script type="module">import('../assets/js/site-footer.js').then(m => m.mountFooter(document.getElementById('screen-intro'), { screen: 'liars-dice-cover' }));</script>
+</body>
+</html>
