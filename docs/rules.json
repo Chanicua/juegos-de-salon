@@ -205,6 +205,21 @@
    "why": "whether picture, title, text and first button sit as evenly as in the neighbouring games is a comparison by eye; overlaps and uneven margins are measured by M-1…M-4"
   },
   {
+   "id": "level-lever",
+   "title": "Easy or hard is picked with the lab's lever, with its same look and animation, never another control (DESIGN.md rule 11, D-626)",
+   "doc": "docs/DESIGN.md",
+   "form": [
+    "judged"
+   ],
+   "reviewer": "the session building the level, and the usability agent (.claude/agents/usability.md) on the PR",
+   "applies": [
+    "public/cup/games/**/ui.js",
+    "public/cup/games/**/lever.js",
+    "public/labs/**/*.js"
+   ],
+   "why": "whether a picker looks and moves like the lever is seen on screen; no test compares an animation"
+  },
+  {
    "id": "game-icons",
    "title": "A game's icon on screen goes through gameIcon(): its drawing when it has one, the emoji only in text, and never another emoji mixed in for a game (DESIGN.md rule 9)",
    "doc": "docs/DESIGN.md",

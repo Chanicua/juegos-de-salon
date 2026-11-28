@@ -69,10 +69,10 @@ many as you need.
 
 <!-- generated: rules (node tools/agents/rules.mjs contributing) -->
 
-78 rules are registered in `docs/rules.json` (index in [docs/RULES.md](docs/RULES.md)): 47 🤖 checked and 9 📈 ratcheted by tests, 53 👁 judged by a reviewer. A bot comment on your PR lists the 👁 rules its files touch. They live in:
+79 rules are registered in `docs/rules.json` (index in [docs/RULES.md](docs/RULES.md)): 47 🤖 checked and 9 📈 ratcheted by tests, 54 👁 judged by a reviewer. A bot comment on your PR lists the 👁 rules its files touch. They live in:
 
 - [docs/RULES.md](docs/RULES.md): R-10, R-8, R-9
-- [docs/DESIGN.md](docs/DESIGN.md): visual-measured
+- [docs/DESIGN.md](docs/DESIGN.md): visual-measured, level-lever
 - [CLAUDE.md](CLAUDE.md): flags
 - [docs/CANONS.md](docs/CANONS.md): C-1, C-2, C-3, C-4, C-5, C-6, C-7, C-8, C-8b, C-9, C-10, C-13, C-14, C-15, C-17, C-19, C-20, C-21, double-tap, one-a-day-single-result
 - [docs/USABILIDAD.md](docs/USABILIDAD.md): U-1, U-3, U-5, U-6, U-7, U-8, U-18, U-36, U-12, U-13, U-14, U-15, U-16, U-17, U-20, U-21, U-22, U-23, U-37, U-38, U-30, U-33, U-31, U-32, U-35, U-34, U-40, U-41
