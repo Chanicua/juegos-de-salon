@@ -28,6 +28,7 @@ import { SETTINGS, CROWD, PIT, DRIFT_COLOURS, scenery, near, settingOf, seeded }
 import { cheer } from './cheer.js';
 import { tile, pattern } from './textures.js';
 import { carSprite, shadowSprite } from './car2d.js';
+import { current as livery, key as liveryKey } from './livery.js';
 import { ghostLabel } from './ghost-label.js';
 import { animalAt } from './animals.js';
 import { dirtMarks } from './junctions.js';
@@ -911,7 +912,8 @@ export function escena(canvas) {
       ctx.fill();
     };
     // The body and its soft shadow, drawn once at this scale (car2d.js)
-    if (!carArt || Math.abs(carArt.ppm - ppm) > carArt.ppm * 0.1) carArt = { ppm, body: carSprite(ppm), shadow: shadowSprite(ppm, S.shadow) };
+    const lv = livery(), lk = liveryKey(lv);
+    if (!carArt || carArt.lk !== lk || Math.abs(carArt.ppm - ppm) > carArt.ppm * 0.1) carArt = { ppm, lk, body: carSprite(ppm, lv), shadow: shadowSprite(ppm, S.shadow) };
     const sprite = (art, ox, oy) => ctx.drawImage(art.img, ox - art.hx, oy - art.hy, 2 * art.hx, 2 * art.hy);
     // The shadow falls the way the setting's sun says, in the world (drawn before turning to the car)
     ctx.save();

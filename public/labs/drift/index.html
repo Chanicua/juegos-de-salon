@@ -82,6 +82,17 @@
           <p class="lead" data-i18n="howTitle"></p>
           <ol class="how" id="how"></ol>
         </div>
+        <!-- The car (the redesign B1): its colour and its number, kept on this phone -->
+        <div class="panel dr-livery">
+          <p class="lead" id="livery-title"></p>
+          <canvas class="dr-livery-car" id="livery-car" aria-hidden="true"></canvas>
+          <div class="seg" id="livery-colours" role="group"></div>
+          <div class="seg dr-number">
+            <button type="button" id="livery-less">−</button>
+            <input type="number" inputmode="numeric" id="livery-number">
+            <button type="button" id="livery-more">+</button>
+          </div>
+        </div>
       </div>
     </section>
 

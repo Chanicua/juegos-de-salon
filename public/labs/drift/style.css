@@ -151,3 +151,12 @@ body.jugando { overflow: hidden; }
 .dr-squares { font-size: var(--fs-100); line-height: 1.2; white-space: pre-line; }
 /* The ghost picker: three short choices on one line, even at 320 px */
 #ghost-pick button { flex: 1 1 auto; padding-inline: var(--s-6); white-space: nowrap; }
+
+/* The cover's car (the redesign B1): the car drawn as it races, the colours as dots, the number between − and + */
+.dr-livery { display: grid; gap: var(--s-10); }
+.dr-livery .lead { margin: 0; }
+.dr-livery-car { height: 6.5rem; justify-self: center; }
+.dr-dot { display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: var(--r-pill); background: var(--c); box-shadow: 0 0 0 2px var(--ink); vertical-align: middle; }
+.dr-number button { flex: 0 0 3.5rem; font-size: var(--fs-120); color: var(--ink); }
+.dr-number input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--ink); text-align: center; font: 900 var(--fs-120) var(--font-body); appearance: textfield; -moz-appearance: textfield; }
+.dr-number input::-webkit-inner-spin-button, .dr-number input::-webkit-outer-spin-button { appearance: none; margin: 0; }

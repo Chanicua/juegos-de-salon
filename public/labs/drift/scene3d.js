@@ -22,6 +22,7 @@
 import { SETTINGS, DRIFT_COLOURS, scenery, settingOf, seeded } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { carMeshes } from './car3d.js';
+import { current as livery, key as liveryKey } from './livery.js';
 import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh } from './props3d.js';
 import { cheer } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
@@ -380,7 +381,7 @@ function animalMesh(kind, step) {
 
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
-  let world = null, carBufs = null, gateBufs = null, dyn = null, fanBufs = null, animalBufs = null, crewBufs = null, flagBufs = null;
+  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, animalBufs = null, crewBufs = null, flagBufs = null;
   const crowd = cheer();
   const R = renderer(canvas, {
     lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; animalBufs = null; crewBufs = null; flagBufs = null; },
@@ -428,7 +429,7 @@ export function escena3d(canvas) {
       if (gt.alt) gateMesh(gt.alt, finish, track.branches[gt.alt.fork].pts[gt.alt.j]?.e || 0, m);
       return R.buffer(m);
     });
-    if (!carBufs) carBufs = Object.fromEntries(Object.entries(carMeshes()).map(([k, m]) => [k, R.buffer(m)]));
+    carParts();
     if (!dyn) dyn = { marks: R.buffer(null, true), parts: R.buffer(null, true), confetti: R.buffer(null, true) };
     return world;
   }
@@ -455,12 +456,22 @@ export function escena3d(canvas) {
     return best;
   }
 
+  /** The car's buffers, made again when the player picks another colour or number (livery.js). */
+  function carParts() {
+    const lv = livery();
+    if (carBufs && carKey === liveryKey(lv)) return;
+    if (carBufs) Object.values(carBufs).forEach(b => R.free(b));
+    carKey = liveryKey(lv);
+    carBufs = Object.fromEntries(Object.entries(carMeshes(lv)).map(([k, m]) => [k, R.buffer(m)]));
+  }
+
   function draw(g, alpha = 0, viewOpts = {}, ghost = null) {
     if (!W || !H || R.lost) return;
     const now = globalThis.performance?.now() ?? 0;
     const dt = Math.min(0.1, lastNow ? (now - lastNow) / 1000 : 0);
     lastNow = now;
     const car = g.car, { S, sky } = settle(g.track, viewOpts.setting);
+    carParts();
     if (g !== lastG) {
       lastG = g; head = 0; count = 0; prevRear = null; lastCar = null; cam.ready = false;
       seenHits = car.hits?.length || 0;
