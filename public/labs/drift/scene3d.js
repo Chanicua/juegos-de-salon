@@ -16,8 +16,8 @@
  *
  * The camera is calm on purpose (the owner is sensitive to camera movement): behind and above the car,
  * following its direction of travel (not its heading, so a slide shows the car's side), eased over
- * about half a second, never rolling, never shaking, a fixed field of view. With reduced motion it is
- * eased twice as much.
+ * about half a second, never rolling, never shaking; its field of view opens a little with speed, eased
+ * over almost a second. With reduced motion it is eased twice as much and opens half as far.
  */
 import { SETTINGS, scenery, settingOf, seeded } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
@@ -28,6 +28,7 @@ import { ghostLabel } from './ghost-label.js';
 import { animalAt } from './animals.js';
 import { dirtMarks } from './junctions.js';
 import { SWING, SWING_M, left } from './finale.js';
+import { paceNotes } from './notes.js';
 
 /** Per setting: the sky (top, horizon = fog), the sun's direction (x, y, z, unit-ish), the fog's start and end, m. */
 const SKY = {
@@ -42,11 +43,16 @@ const COLOURS = {
   car: '#ff2e88', carRoof: '#d81f70', stripe: '#ffffff', glass: '#2e2a40', wheel: '#14141a', rim: '#9a9aa4',
   headlight: '#fff6c8', brakeOn: '#ff3b30', brakeOff: '#5a1020', reverse: '#ffffff',
   ramp: '#8a5a2b', rampEdge: '#c58a4a', boost: '#6ee7ff',
-  spark: '#ffd23f', mark: '#000000',
+  spark: '#ffd23f', mark: '#000000', chevron: '#e8232f', chevronMark: '#ffffff',
 };
 const CAR_L = 4.2, CAR_W = 1.8;
-/** The camera, starting values (path-2-3d.md): metres behind and above the car, and how far ahead it looks. */
-const CAM = { back: 8.5, up: 3.8, look: 10, fov: 62 * Math.PI / 180, ease: 0.22 };
+/**
+ * The camera: metres behind and above the car, how far ahead it looks, its field of view and how fast it
+ * eases. Higher and further back since the redesign (A1, read the road: at 8.5 m behind and 3.8 up the
+ * car hid a third of the screen and the bend ahead): the car is smaller and the road shows further on.
+ * The field of view opens with speed (`fovFast` at the top speed), eased, so speed reads as speed.
+ */
+const CAM = { back: 11, up: 5.2, look: 24, fov: 58 * Math.PI / 180, fovFast: 70 * Math.PI / 180, fovSpeed: 60, ease: 0.22 };
 /** The world's chunks, m a side, and how far around the camera they are drawn. */
 const CHUNK = 120;
 /** The flag marshal's swing, drawn in this many steps, and how long one swing takes, ms. */
@@ -263,6 +269,14 @@ function buildWorld(track, settingName) {
   // tier take the lift of the mesh they were added with)
   const lifted = (m, x, y, add) => { m.lift = groundZ(x, y); add(m); m.lift = 0; };
   for (const it of [...cells.values()].flat()) lifted(at(it.x, it.y), it.x, it.y, m => addProp(m, it, ctx));
+
+  // Chevron boards on the outside of the tight bends (pace notes of grade 2 and 1, notes.js): red boards
+  // with white arrows pointing the way the road goes, facing the car that comes, clear of every prop
+  const solidsNear = [...cells.values()].flat().map(it => ({ x: it.x, y: it.y, r: it.r || 1 })).concat(stands.map(st => ({ x: st.x, y: st.y, r: 9 })));
+  for (const b of chevronBoards(track)) {
+    if (solidsNear.some(o => Math.hypot(o.x - b.x, o.y - b.y) < o.r + 1.4) || offRoad(b.x, b.y) < 1.2) continue;
+    lifted(at(b.x, b.y), b.x, b.y, m => addChevron(m, b));
+  }
   for (const st of stands) lifted(at(st.x, st.y), st.x, st.y, m => addStand(m, st, ctx));
   if (pit) lifted(at(pit.x, pit.y), pit.x, pit.y, m => addPit(m, pit));
 
@@ -270,6 +284,43 @@ function buildWorld(track, settingName) {
   // What could stand between the finish's camera and the car: the trees and bushes, as circles
   const tall = [...cells.values()].flat().filter(it => it.kind === 'tree' || it.kind === 'dead' || it.kind === 'bush').map(it => ({ x: it.x, y: it.y, r: it.r }));
   return { track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev };
+}
+
+/** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it. */
+export const CHEVRON = { grade: 2, every: 12, out: 3.2 };
+export function chevronBoards(track) {
+  const P = track.pts, L = track.length, out = [];
+  const pointAt = s => {
+    s = track.loop ? ((s % L) + L) % L : Math.min(s, P.at(-1).s);
+    let lo = 0, hi = P.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (P[mid].s <= s) lo = mid; else hi = mid; }
+    return P[lo];
+  };
+  for (const n of paceNotes(track)) {
+    if (n.grade > CHEVRON.grade) continue;
+    const len = n.end - n.s, k = Math.max(2, Math.round(len / CHEVRON.every) + 1);
+    for (let i = 0; i < k; i++) {
+      const p = pointAt(n.s + len * (i + 0.5) / k), side = n.dir === 'L' ? -1 : 1;   // the outside: away from the turn
+      const d = p.w / 2 + CHEVRON.out;
+      out.push({ x: p.x - Math.sin(p.h) * d * side, y: p.y + Math.cos(p.h) * d * side, h: p.h, dir: n.dir });
+    }
+  }
+  return out;
+}
+
+/** A chevron board facing the car coming along heading `h`, its arrows pointing `dir` (into `m`, from the ground at 0). */
+function addChevron(m, b) {
+  const c = Math.cos(b.h), s = Math.sin(b.h), red = rgb(COLOURS.chevron), white = rgb(COLOURS.chevronMark), post = rgb(COLOURS.post);
+  // Along the board: the driver's left; toward the driver: back along the road
+  const lx = -s, ly = c, P = (u, v, f = 0) => [b.x + lx * u - c * f, b.y + ly * u - s * f, v];
+  for (const u of [-0.55, 0.55]) m.box(b.x + lx * u + c * 0.06, b.y + ly * u + s * 0.06, 0.55, 0.06, 0.06, 0.55, b.h, post);
+  m.box(b.x, b.y, 1.35, 0.05, 0.85, 0.4, b.h, red);
+  const d = b.dir === 'L' ? 1 : -1, top = 1.66, mid = 1.35, bot = 1.04, f = 0.06;
+  for (const cu of [-0.38, 0.38]) {
+    const p1 = P(cu - d * 0.25, top, f), p2 = P(cu - d * 0.02, top, f), p3 = P(cu + d * 0.27, mid, f);
+    const p4 = P(cu - d * 0.02, bot, f), p5 = P(cu - d * 0.25, bot, f), p6 = P(cu + d * 0.04, mid, f);
+    m.quad(p1, p2, p3, p6, white).quad(p6, p3, p4, p5, white);
+  }
 }
 
 /** One gate: two posts and a banner across the road (the finish's is chequered), into `m`. */
@@ -338,7 +389,7 @@ export function escena3d(canvas) {
   if (!R) return null;
   let W = 0, H = 0, dpr = 1, lastNow = 0;
   const label = ghostLabel(canvas);
-  const cam = { a: Math.PI / 2, ready: false, x: 0, y: 0, z: 0 };
+  const cam = { a: Math.PI / 2, ready: false, x: 0, y: 0, z: 0, fov: CAM.fov };
   const pose = { roll: 0, pitch: 0, lastVf: 0, lastVs: 0, spin: 0, grade: 0 };
   const vp = mat4.create(), proj = mat4.create(), view = mat4.create(), M = mat4.create(), MW = mat4.create(), MF = mat4.create();
   // Tyre tracks: a ring of segments [x1, y1, x2, y2]; dust, sparks and smoke: fixed pools
@@ -452,6 +503,9 @@ export function escena3d(canvas) {
     // Up and down with the road (half a jump's height), never under the ground behind the car
     const tz = ge + z * 0.5;
     cam.z = cam.ready ? cam.z + (tz - cam.z) * Math.min(1, k * 2) : tz;
+    // The field of view opens with speed (half as much with reduced motion), eased over about a second
+    const fovWant = CAM.fov + (CAM.fovFast - CAM.fov) * Math.min(1, Math.max(0, vf) / CAM.fovSpeed) * (quiet() ? 0.5 : 1);
+    cam.fov = cam.ready ? cam.fov + (fovWant - cam.fov) * (1 - Math.exp(-dt / 0.8)) : fovWant;
     cam.ready = true;
     let eye, target;
     const pit = world.pit;
@@ -475,11 +529,11 @@ export function escena3d(canvas) {
       cam.fin = null;
       const ca0 = Math.cos(cam.a), sa0 = Math.sin(cam.a), ex = x - ca0 * CAM.back, ey = y - sa0 * CAM.back;
       eye = [ex, ey, Math.max(CAM.up + cam.z, world.elev(ex, ey) + 1.6)];
-      target = [x + ca0 * CAM.look, y + sa0 * CAM.look, 0.6 + cam.z];
+      target = [x + ca0 * CAM.look, y + sa0 * CAM.look, 0.4 + cam.z];
     }
     // Where the camera looks, flat: what is behind it is not drawn
     const look = Math.atan2(target[1] - eye[1], target[0] - eye[0]), ca = Math.cos(look), sa = Math.sin(look);
-    mat4.perspective(proj, CAM.fov, W / H, 1, sky.fog[1] + 40);
+    mat4.perspective(proj, cam.fov, W / H, 1, sky.fog[1] + 40);
     mat4.lookAt(view, eye, target, [0, 0, 1]);
     mat4.multiply(vp, proj, view);
 

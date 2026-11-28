@@ -35,6 +35,7 @@ import { controls } from './input.js';
 import { minimap } from './minimap.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
+import { paceNotes, notesAhead, arrowPath } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, lapProgress } from './ghost.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, applyScene, schemeKey } from './tuning.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
@@ -107,6 +108,7 @@ function begin(g, track) {
   // Who it races (the cover's pick, option C): the record (the intermediate until there is one), or a driver
   G.ghost = TEST ? null : view.ghost === 'mine' ? G.own || pacerFor(g.track) : pacerFor(g.track, view.ghost) || G.own;
   G.rec.reset(); G.recording = !g.t; G.newRecord = false;
+  N.notes = paceNotes(g.track); N.key = null;
   showScreen('screen-play');
   sc = sceneFor(view.scene);
   sc.resize();
@@ -279,6 +281,34 @@ function paintHud(ghost = null) {
     gl.textContent = fmt(T.ghostGap, { d: GAP.format(d) }); gl.classList.toggle('dr-ghost--ahead', d < 0);
   }
   $('#btn-reset').classList.toggle('dr-offer', E.needsReset(g));
+  paintNote(g);
+}
+
+/* ---------------- Pace notes (notes.js): the next bend before it comes ---------------- */
+const N = { notes: [], key: null };
+const SVG = 'http://www.w3.org/2000/svg';
+function bendOf(n) {
+  const { line, head } = arrowPath(n.dir, n.grade);
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 48 48'); svg.setAttribute('aria-hidden', 'true');
+  for (const [d, cls] of [[line, 'line'], [head, 'head']]) {
+    const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); svg.append(p);
+  }
+  return el('span', { class: 'dr-note-bend', 'data-grade': n.grade }, svg, String(n.grade) + (n.tightens ? '!' : ''));
+}
+/** Shows the note(s) ahead of the car, rebuilt only when they change. */
+function paintNote(g) {
+  const live = g.mode === 'play' || g.mode === 'ready';
+  const now = live ? notesAhead(N.notes, g.progress, g.car.speed, g.track.length, g.track.loop) : [];
+  const key = now.map(n => n.s).join();
+  if (key === N.key) return;
+  N.key = key;
+  const box = $('#note');
+  box.hidden = !now.length;
+  if (!now.length) return;
+  box.replaceChildren(...now.map(bendOf));
+  const say = n => fmt(n.dir === 'L' ? T.noteL : T.noteR, { g: n.grade }) + (n.tightens ? ', ' + T.noteTight : '');
+  box.setAttribute('aria-label', now.map(say).join(', ' + T.noteThen + ' '));
 }
 
 /* ---------------- Pause (C-6) ---------------- */
@@ -293,6 +323,16 @@ function unpause() {
   S.paused = false;
   $('#pause').hidden = true;
   countdown();
+}
+
+/** Out of a paused run to the cover: the run stays saved, offered there to resume. */
+function leaveRun() {
+  cancelAnimationFrame(S.raf);
+  input?.release();
+  if (S.g && S.g.mode !== 'done') save();
+  S.paused = false; $('#pause').hidden = true;
+  showScreen('screen-intro');
+  renderResumeSlot();
 }
 
 /* ---------------- Result (C-19) ---------------- */
@@ -378,6 +418,13 @@ function init() {
   $('#btn-reset').setAttribute('aria-label', T.resetLabel);
   $('#btn-reset').addEventListener('click', () => { if (S.live && !S.paused) E.reset(S.g); });
   $('#pause').addEventListener('pointerdown', ev => { ev.stopPropagation(); unpause(); });
+  // ⏸ pauses; while paused, its overlay leads back to the cover (the run is kept, to resume there)
+  $('#btn-pause').setAttribute('aria-label', T.pauseLabel);
+  $('#btn-pause').addEventListener('click', () => { SFX.tap(); pause(); });
+  const leave = $('#btn-leave');
+  leave.textContent = C.atras;
+  leave.addEventListener('pointerdown', ev => ev.stopPropagation());
+  leave.addEventListener('click', () => { SFX.tap(); leaveRun(); });
   // A tap while the car rolls to the pits goes straight to the result
   $('#stage').addEventListener('pointerdown', () => { if (S.ending) endNow(); });
   // The tuning panel, only with a lab key (core section 12): it pauses the run while open

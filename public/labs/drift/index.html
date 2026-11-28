@@ -92,7 +92,10 @@
           <div class="dr-gate" id="gate"></div>
           <div class="dr-ghost" id="ghost-gap" hidden></div>
         </div>
+        <!-- The pace note: the next bend, its direction and grade (notes.js) -->
+        <div class="dr-note" id="note" role="img" hidden></div>
         <div class="dr-edge">
+          <button type="button" class="icon-btn" id="btn-pause">⏸</button>
           <button type="button" class="icon-btn" id="btn-tune" hidden>🔧</button>
           <button type="button" class="icon-btn" id="btn-reset">↺</button>
           <canvas class="dr-map" id="map" width="76" height="76" aria-hidden="true"></canvas>
@@ -101,6 +104,7 @@
         <div class="dr-pause" id="pause" hidden>
           <span class="display display--lg" data-i18n="paused"></span>
           <span data-i18n="tapToGo"></span>
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-leave"></button>
         </div>
       </div>
     </section>

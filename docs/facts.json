@@ -1556,6 +1556,7 @@
     "public/labs/drift/junctions.js",
     "public/labs/drift/mercer.js",
     "public/labs/drift/minimap.js",
+    "public/labs/drift/notes.js",
     "public/labs/drift/pacer.js",
     "public/labs/drift/props3d.js",
     "public/labs/drift/relief.js",
@@ -1792,6 +1793,7 @@
     "public/labs/drift/finale.test.mjs",
     "public/labs/drift/ghost.test.mjs",
     "public/labs/drift/minimap.test.mjs",
+    "public/labs/drift/notes.test.mjs",
     "public/labs/drift/pacer.test.mjs",
     "public/labs/drift/relief.test.mjs",
     "public/labs/drift/scenery.test.mjs",
@@ -2500,6 +2502,10 @@
     {
       "path": "docs/rally/path-3-full.md",
       "title": "Path 3 · Everything the clip shows"
+    },
+    {
+      "path": "docs/rally/redesign.md",
+      "title": "The redesign: Derrape as a game for Juegos de Salón"
     },
     {
       "path": "docs/rally/reference.md",

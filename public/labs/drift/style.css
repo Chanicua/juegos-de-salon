@@ -8,17 +8,20 @@
 
 .how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
 
-/* ---------- The stage: the screen under the top bar (its 74 px, the screen's and the page's bottom air: 136), both halves are the controls ---------- */
-#screen-play.active { display: block; }
+/* ---------- The stage: the whole screen while racing (the redesign, A1), both halves are the controls;
+   the top bar waits under it and ⏸ leads out. What sits at an edge keeps clear of the notch. ---------- */
+/* (no slide-in: its kept transform would make the fixed stage fixed to the screen block, not the screen) */
+#screen-play.active { display: block; animation: none; }
+body.jugando { overflow: hidden; }
 .dr-stage {
-  position: relative; height: calc(100svh - 136px); min-height: 360px; overflow: hidden;
-  border-radius: var(--r-22); border: 1px solid var(--glass-border); box-shadow: var(--shadow-panel);
+  position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--bg);
+  --aire-tablero: 0px;   /* (the board's air below it, D-309: none on a stage that is the whole screen; it has no buttons under it) */
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .dr-canvas { display: block; width: 100%; height: 100%; }
 
 /* What is read over the run: the clock and the penalties, the gate count */
-.dr-hud { position: absolute; top: var(--s-10); left: var(--s-12); right: var(--s-12); display: grid; gap: var(--s-2); pointer-events: none; text-shadow: var(--shadow-text); }
+.dr-hud { position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); left: var(--s-12); right: var(--s-12); display: grid; gap: var(--s-2); pointer-events: none; text-shadow: var(--shadow-text); }
 .dr-clock { display: flex; align-items: baseline; gap: var(--s-8); font: 900 var(--fs-200)/1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); }
 .dr-penalty { font-size: var(--fs-110); color: var(--yellow); }
 .dr-gate { font: 900 var(--fs-90) var(--font-body); color: var(--muted); }
@@ -33,7 +36,7 @@
   padding: var(--s-2) var(--s-8); border-radius: var(--r-pill); background: var(--drift-shade);
 }
 
-/* A crash: «−1 ❤️» rises from the car and fades (the scene draws the impact and the damage) */
+/* A crash: «💥» rises from the car and fades (the scene draws the impact and the damage) */
 .dr-hit {
   position: absolute; left: 50%; top: 62%; transform: translate(-50%, 0); pointer-events: none;
   font: 900 var(--fs-140) var(--font-body); text-shadow: var(--shadow-text); animation: dr-hit 1.1s ease-out forwards;
@@ -43,8 +46,22 @@
   @keyframes dr-hit { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 0); } }
 }
 
-/* The edge: ↺ always, 🔧 with a lab key; clear of the bottom bar */
-.dr-edge { position: absolute; top: var(--s-10); right: var(--s-10); display: grid; justify-items: end; gap: var(--s-8); }
+/* The pace note: the next bend under the clock, centred, an arrow bent as far as the bend turns and
+   its grade (6 nearly flat out … 1 a hairpin); «!» when it tightens; a chicane's second bend smaller */
+.dr-note {
+  position: absolute; top: calc(var(--s-32) * 3 + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); pointer-events: none;
+  display: flex; align-items: center; gap: var(--s-8); padding: var(--s-4) var(--s-12) var(--s-4) var(--s-6);
+  border-radius: var(--r-pill); background: var(--drift-shade); color: var(--ink); text-shadow: var(--shadow-text);
+}
+.dr-note-bend { display: flex; align-items: center; gap: var(--s-2); font: 900 var(--fs-200)/1 var(--font-num); }
+.dr-note-bend svg { width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.dr-note-bend svg .head { fill: currentColor; stroke: none; }
+.dr-note-bend[data-grade='1'], .dr-note-bend[data-grade='2'] { color: var(--yellow); }
+.dr-note-bend + .dr-note-bend { font-size: var(--fs-120); opacity: 0.85; }
+.dr-note-bend + .dr-note-bend svg { width: 28px; height: 28px; }
+
+/* The edge: ⏸ and ↺ always, 🔧 with a lab key; clear of the bottom bar */
+.dr-edge { position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); right: calc(var(--s-10) + env(safe-area-inset-right)); display: grid; justify-items: end; gap: var(--s-8); }
 .dr-edge .icon-btn { background: var(--drift-shade); }
 .dr-edge .dr-offer { box-shadow: 0 0 0 3px var(--yellow); }
 /* The small map under the buttons: the circuit, what is left of it, the car (minimap.js) */
@@ -62,7 +79,7 @@
 .dr-hint[data-scheme='wheel'] span { flex: 1 1 50%; }
 .dr-hint.fuera { opacity: 0; }
 
-/* Paused: over the run, until a tap */
+/* Paused: over the run, until a tap; its button leads back to the cover (the run kept to resume) */
 .dr-pause { position: absolute; inset: 0; display: grid; place-content: center; gap: var(--s-6); text-align: center; font-weight: 700; background: var(--drift-shade); }
 
 /* ---------- The result ---------- */
