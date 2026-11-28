@@ -27,10 +27,13 @@
  * three-gate test stage (the e2e script, `?test`) is written by hand.
  */
 import { CIRCUITS } from './circuits.js';
+import { MERCER } from './mercer.js';
 import { ZONA_SEMANA } from '../../assets/js/records.js';
 
 export const TRACKS = {
   ...Object.fromEntries(CIRCUITS.map(c => [c.id, c])),
+  // Traced from a real shore (the owner, 2026-11-28): tools/generators/drift-mercer.mjs
+  mercer: MERCER,
   // About 12 seconds for the autopilot: three gates, two gentle bends
   test: {
     id: 'test', gates: 3, surface: 'gravel', setting: 'meadow',
@@ -39,8 +42,11 @@ export const TRACKS = {
   },
 };
 
-/** The circuits the lab's 🔧 panel offers, in the pool's order (the test stage is only for `?test`). */
-export const STAGES = CIRCUITS.map(c => c.id);
+/** The weekly rotation: the generated pool, in its order. */
+export const ROTATION = CIRCUITS.map(c => c.id);
+
+/** The circuits the lab's 🔧 panel offers: the pool, then the traced ones (the test stage is only for `?test`). */
+export const STAGES = [...ROTATION, MERCER.id];
 
 /**
  * The week of a moment, counted from 1970: weeks start on Monday at midnight where the Rankings'
@@ -54,7 +60,7 @@ export function weekOf(ms, tz = ZONA_SEMANA) {
 }
 
 /** The circuit everyone drives in the week of `ms` (decision 7: one a week, the pool in turn). */
-export const circuitFor = ms => STAGES[((weekOf(ms) % STAGES.length) + STAGES.length) % STAGES.length];
+export const circuitFor = ms => ROTATION[((weekOf(ms) % ROTATION.length) + ROTATION.length) % ROTATION.length];
 
 /** The stage a run plays without a choice: this week's circuit. */
 export const DEFAULT_TRACK = 'week';
