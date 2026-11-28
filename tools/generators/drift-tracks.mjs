@@ -33,8 +33,8 @@
  *      24 m, 12 m from the main road in its middle third, 20 m clear of the rest of the road.
  *   9. The settings take turns (meadow, forest, plain); a plain is asphalt, the others gravel, some
  *      with an asphalt stretch; one circuit in four is wet.
- *  10. People: two grandstands (by the start, and halfway round) and at least two crowds, which stand
- *      at bends tighter than 45 m (scenery.js `people`).
+ *  10. People: grandstands round the line and halfway round, and at least two crowds, which stand
+ *      at bends tighter than 45 m (scenery.js `people`); the pits and the flag marshal by the line.
  *  11. The autopilot laps it clean with the setting's own scenery: no gate missed, no crash, never
  *      long off the road.
  */
@@ -52,7 +52,7 @@ const SETTINGS = ['meadow', 'forest', 'plain'];
 export const RAMP_RUN = Math.round(2 * E.TUNING.topAsphalt ** 2 * E.TUNING.rampLift / E.TUNING.gravity + 40);
 
 /** Where a list of pieces ends, from the origin facing north: { x, y, h }. */
-function end(pieces) {
+export function end(pieces) {
   let x = 0, y = 0, h = Math.PI / 2;
   for (const [kind, a, b] of pieces) {
     if (kind === 'S') { x += Math.cos(h) * a; y += Math.sin(h) * a; continue; }
@@ -145,7 +145,7 @@ function pieces(rnd) {
 }
 
 /** Whether the road stays 30 m clear of itself (parts 80 m apart along a closed lap). */
-function clear(t, gap = 30, apart = 80) {
+export function clear(t, gap = 30, apart = 80) {
   const P = t.pts.filter((_, i) => i % 2 === 0), L = t.length;
   for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
     const ds = Math.min(P[b].s - P[a].s, L - (P[b].s - P[a].s));
@@ -166,7 +166,7 @@ function straights(t) {
 }
 
 /** The features of a circuit: pads, ramps, forks, zones, keeping clear of each other and the gates. */
-function features(stage, rnd) {
+export function features(stage, rnd) {
   const t = E.buildTrack(stage), L = t.length;
   const gates = t.gates.map(g => g.s);
   const nearGate = (s, d) => gates.some(g => Math.abs(g - s) < d) || s < d || s > L - d;
@@ -233,7 +233,7 @@ function features(stage, rnd) {
  * 220 m, never on a hairpin, a fork, a ramp or a pad), and on most circuits a bend whose grip drops
  * halfway round (asphalt into it, gravel from its apex on).
  */
-function technical(stage, rnd) {
+export function technical(stage, rnd) {
   const t = E.buildTrack(stage), L = t.length;
   const taken = [...(stage.forks || []).map(f => [f.from - 40, f.to + 40]), ...[...(stage.ramps || []), ...(stage.pads || [])].map(r => [r.s - 40, r.s + 200])];
   const free = (a, b) => taken.every(([x, y]) => b < x || a > y);
@@ -324,6 +324,9 @@ ${lines.join('\n')}
 `;
 }
 
+if (import.meta.url === `file://${process.argv[1]}`) main();
+
+function main() {
 const text = write(pool());
 if (process.argv.includes('--check')) {
   const same = readFileSync(OUT, 'utf8') === text;
@@ -332,3 +335,4 @@ if (process.argv.includes('--check')) {
 }
 writeFileSync(OUT, text);
 console.log(`wrote ${OUT}`);
+}

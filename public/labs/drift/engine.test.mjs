@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
-import { TRACKS, STAGES, weekOf, circuitFor } from './tracks.js';
+import { TRACKS, STAGES, ROTATION, weekOf, circuitFor } from './tracks.js';
 import { CIRCUITS } from './circuits.js';
 
 let n = 0;
@@ -288,12 +288,13 @@ ok('a gentle bend at speed holds; a tight one slides', () => {
   assert.ok(hb > at(18, 0.6));
 });
 
-ok('easing the steering ends a slide within about half a second', () => {
+// 0.7 s since gravel grips less and aligns slower (the owner, 2026-11-28: «aumenta lo resbaloso»)
+ok('easing the steering ends a slide within about two thirds of a second', () => {
   const g = E.newGame({ track: straight() });
   g.mode = 'play'; g.car.vy = 25;
   steps(g, { steer: 1, throttle: 1, brake: 0, handbrake: false }, 60);
   assert.ok(g.car.slip > 1);
-  steps(g, { steer: 0, throttle: 1, brake: 0, handbrake: false }, 70);
+  steps(g, { steer: 0, throttle: 1, brake: 0, handbrake: false }, 84);
   assert.ok(g.car.slip < 0.2, `slip ${g.car.slip}`);
 });
 
@@ -350,6 +351,13 @@ ok('a circuit is closed: it ends where it starts, facing the same way, and its f
   }
 });
 
+ok('the Mercer Island circuit is closed, offered in the panel and kept out of the weekly rotation', () => {
+  const t = E.buildTrack(TRACKS.mercer), a = t.pts[0], b = t.pts.at(-1);
+  assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 0.5);
+  assert.ok(STAGES.includes('mercer') && !ROTATION.includes('mercer'));
+  assert.ok(TRACKS.mercer.par >= 55000 && TRACKS.mercer.par <= 65000);
+});
+
 ok('one circuit a week for everyone: weeks start on Monday at midnight in the Rankings\' zone, the pool in turn', () => {
   // Sunday 23:59 and Monday 00:01 in Chile (UTC-3 in November)
   const sun = Date.UTC(2026, 10, 30, 2, 59), mon = Date.UTC(2026, 10, 30, 3, 1);
@@ -358,8 +366,8 @@ ok('one circuit a week for everyone: weeks start on Monday at midnight in the Ra
   // Across a year's end the count goes on
   assert.equal(weekOf(Date.UTC(2027, 0, 4, 12)) - weekOf(Date.UTC(2026, 11, 28, 12)), 1);
   const seen = new Set();
-  for (let w = 0; w < STAGES.length; w++) seen.add(circuitFor(mon + w * 7 * 864e5));
-  assert.equal(seen.size, STAGES.length, 'every circuit once in as many weeks');
+  for (let w = 0; w < ROTATION.length; w++) seen.add(circuitFor(mon + w * 7 * 864e5));
+  assert.equal(seen.size, ROTATION.length, 'every circuit once in as many weeks');
   assert.equal(circuitFor(mon), circuitFor(mon + 3 * 864e5));
 });
 

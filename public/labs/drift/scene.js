@@ -24,11 +24,14 @@
  * arrives over about half a second and never snaps; it does not shake and does not zoom with speed.
  * With reduced motion it is damped twice as much, and there is half the dust.
  */
-import { SETTINGS, CROWD, scenery, near, settingOf, seeded } from './scenery.js';
+import { SETTINGS, CROWD, PIT, scenery, near, settingOf, seeded } from './scenery.js';
 import { cheer } from './cheer.js';
 import { tile, pattern } from './textures.js';
 import { carSprite, shadowSprite } from './car2d.js';
 import { ghostLabel } from './ghost-label.js';
+import { animalAt } from './animals.js';
+import { dirtMarks } from './junctions.js';
+import { SWING, SWING_M, left } from './finale.js';
 
 // The colours that are the same in every setting (DESIGN.md §4: what is drawn inside the canvas is the game's)
 /** The heading from (x, y) to the nearest point of the road: where a fan looks. */
@@ -87,6 +90,13 @@ const SUN = [-0.6, 0.8];
  * road's edge across a fork's mouth, a fork's lines over the main road. Worked out once per track.
  */
 const hiddenCache = new WeakMap();
+/** A fixed random number in [0, 1) for a piece of paint: its road, point, line and half (the same every frame). */
+function wear(r, i, off, u) {
+  let h = Math.imul((r + 1) * 73856093 ^ (i + 1) * 19349663 ^ Math.round((off + 9) * 1000) * 83492791 ^ (u ? 0x5bd1e995 : 0), 0x27d4eb2d);
+  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
 function hidden(track, r, off, edge) {
   let byKey = hiddenCache.get(track);
   if (!byKey) hiddenCache.set(track, byKey = new Map());
@@ -323,17 +333,30 @@ export function escena(canvas) {
 
     // The camera: the direction of travel, eased
     const travel = car.speed > 2 ? Math.atan2(car.vy, car.vx) : car.h;
-    const zoom = (H * CAR_AT) / ahead;
+    // After the finish (finale.js): as the car comes in to the pits the camera turns, slowly, to put
+    // the pits above the car, and comes closer (the fixed view only comes closer)
+    const pit = world.pit, fin = g.mode === 'done' && !g.wrecked && pit;
+    let u = 0;
+    if (fin) {
+      cam.fin ||= { u: 0 };
+      const want = Math.min(1, Math.max(0, 1 - left(g, pit) / SWING_M));
+      cam.fin.u = Math.min(want, cam.fin.u + dt / SWING);
+      u = cam.fin.u * cam.fin.u * (3 - 2 * cam.fin.u);
+    } else cam.fin = null;
+    const zoom = (H * CAR_AT) / ahead * (1 + 0.8 * u);
     const k = cam.ready ? 1 - Math.exp(-dt / (EASE * (quiet() ? 2 : 1))) : 1;
-    const targetA = mode === 'fixed' ? Math.PI / 2 : travel;
+    const follow = mode === 'fixed' ? Math.PI / 2 : travel;
+    const targetA = fin && mode !== 'fixed' ? follow + wrap(pit.h + pit.side * Math.PI / 2 - follow) * u : follow;
     cam.a = wrap(cam.a + wrap(targetA - cam.a) * k);
     // Fixed view: the camera looks a little ahead of where the car is going, eased the same way
     const lead = mode === 'fixed' ? (H * (CAR_AT - 0.5)) / zoom : 0;
     cam.ox += (Math.cos(travel) * lead - cam.ox) * k;
     cam.oy += (Math.sin(travel) * lead - cam.oy) * k;
     cam.ready = true;
-    cam.x = x + cam.ox; cam.y = y + cam.oy;
-    const anchorY = mode === 'fixed' ? H * 0.5 : H * CAR_AT;
+    // Toward the pits' crew as it turns, so the car and the crew share the screen
+    const toPit = fin ? 4 * u : 0, side = fin ? pit.side : 0;
+    cam.x = x + cam.ox * (1 - u) - Math.sin(pit?.h || 0) * side * toPit; cam.y = y + cam.oy * (1 - u) + Math.cos(pit?.h || 0) * side * toPit;
+    const anchorY = (mode === 'fixed' ? H * 0.5 : H * CAR_AT) * (1 - u) + H * 0.5 * u;
 
     // What the car leaves behind: tyre tracks and dust, only when it moved (not while paused)
     const moved = !lastCar || lastCar.x !== car.x || lastCar.y !== car.y;
@@ -458,6 +481,19 @@ export function escena(canvas) {
       } else ctx.drawImage(img, it.x - e, it.y - e, 2 * e, 2 * e);
     }
     for (const st of world.stands) if (Math.hypot(st.x - cam.x, st.y - cam.y) < reach + st.len) stand(st, S, x, y, now, still);
+    // The pits past the line and the flag marshal before it (scenery.js `people`, finale.js)
+    const done = g.mode === 'done' && !g.wrecked;
+    if (world.pit && Math.hypot(world.pit.x - cam.x, world.pit.y - cam.y) < reach + world.pit.len) pits(world.pit, S, done && Math.hypot(world.pit.stop.x - x, world.pit.stop.y - y) < 30 && car.speed < 12, now);
+    if (world.marshal && Math.hypot(world.marshal.x - cam.x, world.marshal.y - cam.y) < reach + 4) {
+      const last = g.gate >= g.track.gates.length - 1 && g.progress > g.track.length - 200;
+      marshal(world.marshal, S, done || last, now);
+    }
+    // The animals that cross the road (animals.js), seen from above
+    (g.track.animals || []).forEach((a, i) => {
+      const p = animalAt(a, g.critters?.[i], g.t);
+      if (Math.hypot(p.x - cam.x, p.y - cam.y) > reach) return;
+      animal(a.kind, p, S, now, i);
+    });
     // The ghost (ghost.js) under the real car: the record's body, see-through, where it was at this time
     // and over it the driver's name when it is a real player's run (ghost-label.js), on the screen above it
     let named = false;
@@ -605,10 +641,69 @@ export function escena(canvas) {
     for (const sf of surfaces) {
       const L = lookOf(sf);
       if (L.ruts) { ctx.strokeStyle = L.ruts; ctx.lineWidth = 0.7; along(1.25, false, sf); along(-1.25, false, sf); }
-      if (L.lines) { ctx.strokeStyle = L.lines; ctx.lineWidth = 0.18; along(0.45, true, sf); along(-0.45, true, sf); }
-      if (L.centre) { ctx.strokeStyle = L.centre; ctx.lineWidth = 0.2; ctx.setLineDash([3, 5]); along(0, false, sf); ctx.setLineDash([]); }
+      if (L.lines) { paint(track, runs, 0.5, true, sf, 0.3, L.lines, false); paint(track, runs, -0.5, true, sf, 0.3, L.lines, false); }
+      if (L.centre) paint(track, runs, 0, false, sf, 0.32, L.centre, true);
     }
+    // Where gravel meets asphalt, the dirt the cars carry onto it, over the paint (junctions.js)
+    if (surfaces.length > 1 || track.branches?.length) dirt(track, lookOf('gravel').road, cx, cy, r2);
     ctx.lineCap = 'round';
+  }
+
+  /** The dirt marks near the camera: soft patches and wheel tracks, each an ellipse along the road. */
+  function dirt(track, colour, cx, cy, r2) {
+    ctx.save();
+    ctx.fillStyle = colour;
+    for (const d of dirtMarks(track)) {
+      const dx = d.x - cx, dy = d.y - cy;
+      if (dx * dx + dy * dy > r2) continue;
+      ctx.globalAlpha = d.a;
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, d.rx, d.ry, d.h, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * A painted line, fixed to the road and worn (the owner, 2026-11-28: «pareciera que las marcas del
+   * pavimento se movieran. Déjalas estáticas, más gruesas y con un patrón aleatorio de desgaste»). Drawn
+   * as pieces a metre long between the road's own points, so nothing depends on where the camera is
+   * (a stroked dash pattern restarted at the first point in view, and slid as the car moved). Each
+   * piece's wear comes from where it is on the road: fainter or fresher, a little thinner or wider, now
+   * and then a piece worn away. The dashes are 4 m painted in every 10 m of the road's length.
+   */
+  function paint(track, runs, off, edge, sf, width, style, dash) {
+    const LEVELS = [0.6, 0.8, 0.95], paths = LEVELS.map(() => []);
+    for (const rn of runs) {
+      const hide = hidden(track, rn.r, off, edge), P = rn.pts;
+      for (let k = 0; k + 1 < P.length; k++) {
+        const p = P[k], q = P[k + 1], i = rn.at[k];
+        if (p.sf !== sf || q.sf !== sf || hide[i] || hide[rn.at[k + 1]]) continue;
+        if (dash && Math.floor(p.s / 2) % 5 >= 2) continue;
+        for (const [u0, u1] of [[0, 0.5], [0.5, 1]]) {
+          const h = wear(rn.r, i, off, u0);
+          if (h < 0.035) continue;                                 // worn away
+          const w = width * (0.78 + 0.4 * wear(rn.r, i, off + 7, u0)) / 2;
+          const at = u => {
+            const x = p.x + (q.x - p.x) * u, y = p.y + (q.y - p.y) * u, hh = p.h + Math.atan2(Math.sin(q.h - p.h), Math.cos(q.h - p.h)) * u, ww = p.w + (q.w - p.w) * u;
+            const o = edge ? Math.sign(off) * (ww / 2 - Math.abs(off)) : off;
+            return [x - Math.sin(hh) * o, y + Math.cos(hh) * o, hh];
+          };
+          const [ax, ay, ah] = at(u0), [bx, by, bh] = at(u1);
+          paths[h < 0.4 ? 0 : h < 0.75 ? 1 : 2].push([ax - Math.sin(ah) * w, ay + Math.cos(ah) * w, bx - Math.sin(bh) * w, by + Math.cos(bh) * w,
+            bx + Math.sin(bh) * w, by - Math.cos(bh) * w, ax + Math.sin(ah) * w, ay - Math.cos(ah) * w]);
+        }
+      }
+    }
+    ctx.fillStyle = style;
+    paths.forEach((list, n) => {
+      if (!list.length) return;
+      ctx.globalAlpha = LEVELS[n];
+      ctx.beginPath();
+      for (const v of list) { ctx.moveTo(v[0], v[1]); ctx.lineTo(v[2], v[3]); ctx.lineTo(v[4], v[5]); ctx.lineTo(v[6], v[7]); ctx.closePath(); }
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
   }
 
   /**
@@ -719,6 +814,62 @@ export function escena(canvas) {
     ctx.fillStyle = CROWD.roof; ctx.fillRect(-L - 0.3, D - st.dep * 0.28, st.len + 0.6, st.dep * 0.28 + 0.3);
     ctx.strokeStyle = CROWD.rail; ctx.lineWidth = 0.15;
     ctx.beginPath(); ctx.moveTo(-L, -D); ctx.lineTo(L, -D); ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * The pits from above: the apron with the box painted where the car stops, the hangar's roof with the
+   * team's stripe (its open front toward the road), tyre stacks at its corners, and the crew on the
+   * apron, hopping with their arms up once the car has come in (`home`).
+   */
+  function pits(pit, S, home, now) {
+    ctx.save();
+    // In the hangar's own frame: x along the road, y away from it
+    ctx.translate(pit.x, pit.y); ctx.rotate(pit.h); ctx.scale(1, pit.side);
+    const L = pit.len / 2, D = pit.dep / 2, A = pit.apron;
+    ctx.fillStyle = PIT.apron; ctx.fillRect(-L - 1, -D - A - 0.2, pit.len + 2, A + 0.2);
+    const st = (pit.stop.x - pit.x) * Math.cos(pit.h) + (pit.stop.y - pit.y) * Math.sin(pit.h);
+    ctx.fillStyle = PIT.line;
+    for (const a of [st - 2.8, st + 2.8]) ctx.fillRect(a - 0.1, -D - A - 0.1, 0.2, A - 0.7);
+    ctx.fillStyle = S.shadow; ctx.fillRect(-L - 0.4 + 1, -D - 0.6 + 1, pit.len + 0.8, pit.dep + 0.6);
+    ctx.fillStyle = PIT.roof; ctx.fillRect(-L - 0.4, -D - 0.6, pit.len + 0.8, pit.dep + 0.6);
+    ctx.fillStyle = PIT.wall; for (let a = -L + 1.5; a < L; a += 3) ctx.fillRect(a, -D - 0.4, 0.12, pit.dep + 0.2);
+    ctx.fillStyle = PIT.banner; ctx.fillRect(-L - 0.4, -D - 1.1, pit.len + 0.8, 0.7);
+    ctx.fillStyle = PIT.bannerText; ctx.fillRect(-L + 1.5, -D - 0.82, pit.len - 3, 0.14);
+    ctx.fillStyle = PIT.tyre;
+    for (const [a, o] of [[-L - 1.4, -D + 0.6], [-L - 1.4, -D + 1.5], [L + 1.4, -D + 0.6]]) { ctx.beginPath(); ctx.arc(a, o, 0.38, 0, Math.PI * 2); ctx.fill(); }
+    // The crew: a pink body and a yellow cap, the first one with the lollipop board out toward the road
+    pit.crew.forEach((cw, i) => {
+      const a = (cw.x - pit.x) * Math.cos(pit.h) + (cw.y - pit.y) * Math.sin(pit.h);
+      const o = ((cw.x - pit.x) * -Math.sin(pit.h) + (cw.y - pit.y) * Math.cos(pit.h)) * pit.side;
+      const up = home && i && !quiet(), r = 0.36 + (up ? 0.06 * Math.abs(Math.sin(now / 160 + i * 1.3)) : 0);
+      ctx.fillStyle = PIT.overalls; ctx.beginPath(); ctx.ellipse(a, o, r, r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+      if (up) { ctx.fillStyle = CROWD.skin[i % CROWD.skin.length]; for (const s2 of [-1, 1]) { ctx.beginPath(); ctx.arc(a + s2 * r * 0.9, o - r * 0.6, r * 0.2, 0, Math.PI * 2); ctx.fill(); } }
+      ctx.fillStyle = PIT.cap; ctx.beginPath(); ctx.arc(a, o, r * 0.42, 0, Math.PI * 2); ctx.fill();
+      if (!i) { ctx.fillStyle = PIT.board; ctx.beginPath(); ctx.arc(a, o - 0.9, 0.3, 0, Math.PI * 2); ctx.fill(); }
+    });
+    ctx.restore();
+  }
+
+  /** The flag marshal from above: the platform, the marshal, and the chequered flag swung to and fro (`waving`). */
+  function marshal(mk, S, waving, now) {
+    ctx.save();
+    // A little larger than life, so the flag reads from above at the race's zoom
+    ctx.translate(mk.x, mk.y); ctx.rotate(mk.h); ctx.scale(1.6, 1.6);
+    ctx.fillStyle = S.shadow; ctx.fillRect(-0.7 + 0.5, -0.7 - 0.5, 1.4, 1.4);
+    ctx.fillStyle = PIT.platform; ctx.fillRect(-0.7, -0.7, 1.4, 1.4);
+    ctx.fillStyle = PIT.marshal; ctx.beginPath(); ctx.ellipse(0, 0, 0.34, 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = PIT.marshal; ctx.beginPath(); ctx.arc(0, 0, 0.2, 0, Math.PI * 2); ctx.fill();
+    // The flag on its pole from the right hand, swinging across the front (still with reduced motion)
+    const ang = waving ? (quiet() ? 0.4 : Math.sin(now / 900 * Math.PI * 2) * 0.9) : -1.3;
+    ctx.translate(0, -0.4); ctx.rotate(ang);
+    ctx.strokeStyle = PIT.flagLight; ctx.lineWidth = 0.08;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(1.9, 0); ctx.stroke();
+    const n = 5, m = 4, w = 1.3 / n, h = 0.95 / m;
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      ctx.fillStyle = (i + j) % 2 ? PIT.flagLight : PIT.flagDark;
+      ctx.fillRect(1.9 - 1.3 + i * w, -j * h - h, w, h);
+    }
     ctx.restore();
   }
 
@@ -939,11 +1090,44 @@ export function escena(canvas) {
    * the screen and turning about its upright axis, over a glow, with its shadow on the ground (further
    * off for one up in the air). With reduced motion it stands still.
    */
+  /**
+   * An animal from above, facing its way (x forward): its shadow, its body, its head, and a step in its
+   * walk while it moves. A sheep is a woolly cloud with a dark face, a deer a long brown body with a pale
+   * rump and a neck, a fox a slim orange body with a white-tipped brush.
+   */
+  function animal(kind, p, S, now, i) {
+    const walk = p.moving && !quiet() ? Math.sin(now / 1000 * (p.bolt ? 18 : 9) + i) : 0;
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.rotate(p.h);
+    ctx.fillStyle = S.shadow;
+    ctx.beginPath(); ctx.ellipse(0.25, -0.25, kind === 'deer' ? 1.0 : 0.7, 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    const blob = (x, y, rx, ry, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); };
+    const legs = (xs, half, col) => { ctx.fillStyle = col; for (const [lx, k] of xs) for (const sd of [-1, 1]) ctx.fillRect(lx + walk * 0.12 * k * sd - 0.05, sd * half - 0.04, 0.1, 0.08); };
+    if (kind === 'sheep') {
+      legs([[0.35, 1], [-0.35, -1]], 0.32, '#2b2620');
+      for (const [x, y, r] of [[0.25, 0.15, 0.3], [0.25, -0.15, 0.3], [-0.2, 0.17, 0.3], [-0.2, -0.17, 0.3], [0, 0, 0.36]]) blob(x, y, r, r, '#f1ede2');
+      blob(0.62 + walk * 0.03, 0, 0.17, 0.13, '#2b2620');
+      blob(0.6, 0.13, 0.07, 0.04, '#2b2620'); blob(0.6, -0.13, 0.07, 0.04, '#2b2620');
+    } else if (kind === 'deer') {
+      legs([[0.5, 1], [-0.45, -1]], 0.22, '#5a3a22');
+      blob(0, 0, 0.75, 0.28, '#9a6436'); blob(-0.7, 0, 0.15, 0.17, '#efe3cf');
+      blob(0.78, 0, 0.2, 0.12, '#9a6436'); blob(1.02 + walk * 0.04, 0, 0.16, 0.1, '#7d4f2a');
+      ctx.strokeStyle = '#d9c7a6'; ctx.lineWidth = 0.05;
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0.98, sd * 0.06); ctx.lineTo(0.9, sd * 0.28); ctx.lineTo(1.02, sd * 0.38); ctx.moveTo(0.92, sd * 0.22); ctx.lineTo(0.8, sd * 0.3); ctx.stroke(); }
+    } else {
+      blob(-0.6, walk * 0.06, 0.32, 0.12, '#d9682a'); blob(-0.88, walk * 0.08, 0.08, 0.07, '#f4efe6');
+      blob(0, 0, 0.42, 0.16, '#e0732f');
+      blob(0.45 + walk * 0.03, 0, 0.16, 0.12, '#e0732f'); blob(0.6, 0, 0.08, 0.05, '#f4efe6');
+      blob(0.42, 0.1, 0.05, 0.04, '#3a2418'); blob(0.42, -0.1, 0.05, 0.04, '#3a2418');
+    }
+    ctx.restore();
+  }
+
   function tokens(g, zoom, now) {
     const taken = g.taken || [];
     (g.track.tokens || []).forEach((k, i) => {
       if (taken.includes(i) || Math.hypot(k.x - cam.x, k.y - cam.y) > Math.hypot(W, H) / zoom + 10) return;
-      const spin = quiet() ? 1 : Math.cos(now / 1000 * 3 + i), size = k.air ? 4.4 : 3.6;
+      const spin = quiet() ? 1 : Math.cos(now / 1000 * 3 + i), size = k.air ? 2.9 : 2.4;   // a third smaller than at first (the owner, 2026-11-28: «achica el tamaño de los tokens»)
       const lift = k.z * 0.35;
       // Its shadow on the ground, away from the sun
       ctx.fillStyle = COLOURS.tokenShadow;

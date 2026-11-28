@@ -53,10 +53,15 @@ ok('near() returns only the cells around a point', () => {
   for (const it of got) assert.ok(Math.abs(it.x - p.x) < 60 + 40 && Math.abs(it.y - p.y) < 60 + 40);
 });
 
-ok('people: a grandstand by the start and the finish, a crowd behind bales on the outside of every tight bend', () => {
+ok('people: grandstands round the finish line and halfway, a crowd behind bales on the outside of every tight bend', () => {
   for (const id of STAGES) {
     const t = buildTrack(TRACKS[id]), { stands, crowd } = people(t);
-    assert.equal(stands.length, 2, `${id}: two grandstands`);
+    // Round the line, before it and after it (the owner, 2026-11-28), and one halfway round
+    const L = t.length, along = st => { const p = t.pts.reduce((a, q) => (Math.hypot(q.x - st.x, q.y - st.y) < Math.hypot(a.x - st.x, a.y - st.y) ? q : a)); return p.s > L / 2 + 100 ? p.s - L : p.s; };
+    const by = stands.map(along);
+    assert.ok(by.filter(s => s < 0 && s > -80).length >= 2, `${id}: two grandstands before the line (${by.map(Math.round)})`);
+    assert.ok(by.filter(s => s > 0 && s < 80).length >= 2, `${id}: two grandstands after it`);
+    assert.ok(by.some(s => Math.abs(s - L / 2) < 30), `${id}: one halfway round`);
     const fans = crowd.filter(c => c.kind === 'fan'), bales = crowd.filter(c => c.kind === 'bale');
     assert.ok(fans.length >= 30 && bales.length >= 15, `${id}: ${fans.length} fans, ${bales.length} bales`);
     const road = [t.pts, ...t.branches.map(b => b.pts)].flat();
