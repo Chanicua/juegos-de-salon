@@ -46,6 +46,20 @@ body.jugando { overflow: hidden; }
   @keyframes dr-hit { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 0); } }
 }
 
+/* A lap's time, and the gap to the ghost at a gate: a pill over the road that rises and fades (the redesign A4) */
+.dr-flash {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, 0); pointer-events: none; white-space: nowrap;
+  padding: var(--s-4) var(--s-12); border-radius: var(--r-pill); background: var(--drift-shade); color: var(--ink);
+  font: 900 var(--fs-140) var(--font-body); font-variant-numeric: tabular-nums; text-shadow: var(--shadow-text);
+  animation: dr-flash 1.6s ease-out forwards;
+}
+.dr-flash--ahead { color: var(--lime); }
+.dr-flash--best { color: var(--yellow); }
+@keyframes dr-flash { 0%, 70% { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -24px); } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes dr-flash { 0%, 70% { opacity: 1; } to { opacity: 0; } }
+}
+
 /* The pace note: the next bend under the clock, centred, an arrow bent as far as the bend turns and
    its grade (6 nearly flat out … 1 a hairpin); «!» when it tightens; a chicane's second bend smaller */
 .dr-note {

@@ -651,7 +651,8 @@ export function escena3d(canvas) {
     if (world.marshal) {
       const mk = world.marshal, L = g.track.length;
       if (Math.hypot(mk.x - eye[0], mk.y - eye[1]) < FAN_REACH * 1.5) {
-        const last = g.gate >= g.track.gates.length - 1 && g.progress > L - 200;
+        // (the chequered flag only on the last lap)
+        const last = (g.lap || 0) >= (g.track.laps || 1) - 1 && g.gate >= g.track.gates.length - 1 && g.progress > L - 200;
         const waving = (done || last) && !quiet() ? 1 + Math.floor(((now % FLAG_MS) / FLAG_MS) * FLAG_STEPS) : done || last ? 1 : 0;
         mat4.pose(F, mk.x, mk.y, world.elev(mk.x, mk.y), mk.h);
         R.draw(flagBufs[waving], { m: F });

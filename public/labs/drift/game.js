@@ -26,7 +26,7 @@ import { result } from '../../assets/js/share-templates.js';
 import { cuentaRegresiva, CUENTA_SALE_MS } from '../../assets/js/cuenta-regresiva.js';
 import { labAccess } from '../../assets/js/lab-access.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, circuitFor } from './tracks.js';
+import { TRACKS, STAGES, circuitFor, loadDay } from './tracks.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
@@ -36,7 +36,7 @@ import { minimap } from './minimap.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
-import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, lapProgress } from './ghost.js';
+import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress } from './ghost.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, applyScene, schemeKey } from './tuning.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../../assets/js/manifests/labs/drift.js';
@@ -54,7 +54,10 @@ const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== und
 const TEST = new URLSearchParams(location.search).has('test');
 const view = loadTuning();
 /** The circuit a run plays: the test stage with `?test`, else the lab panel's pick, by default this week's. */
-const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) ? view.stage : circuitFor(Date.now())];
+/** The day's circuit, once its pool is loaded (`loadDay`: only when a run needs it). */
+let DAY = null;
+const dayPool = () => loadDay().then(id => { DAY = id; return id; });
+const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) ? view.stage : view.stage === 'day' && DAY ? DAY : circuitFor(Date.now())];
 
 /** The run on screen: the engine's state and the loop's own. */
 const S = { g: null, track: null, acc: 0, last: 0, live: false, paused: false, auto: false, frameMs: 0, raf: 0, tuned: false };
@@ -257,7 +260,16 @@ function frame(now) {
 function play(e) {
   if (e.type === 'gate') {
     SFX.reveal(); vibrate(15);
+    // The split against the ghost (not at a lap's end: the lap's time shows there)
+    const gap = G.ghost && e.gate < S.g.track.gates.length - 1 ? gapAt(G.ghost, raceProgress(S.g), S.g.t) : null;
+    if (gap !== null) { const d = Math.round(gap * 10) / 10 || 0; flash(fmt(T.ghostGap, { d: GAP.format(d) }), d < 0 ? 'ahead' : ''); }
     if (S.g.mode !== 'done') save();
+  }
+  // A lap's time; the best so far in gold, from the second lap on
+  else if (e.type === 'lap' && S.g.track.laps > 1) {
+    const best = e.best && e.lap > 0;
+    flash(fmt(best ? T.lapBest : T.lapTime, { n: e.lap + 1, clock: E.clock(e.ms) }), best ? 'best' : '');
+    if (best) SFX.pass();
   } else if (e.type === 'miss') { SFX.error(); vibrate(60); save(); }
   else if (e.type === 'reset') SFX.tap();
   else if (e.type === 'crash') crashed();
@@ -278,6 +290,14 @@ function crashed() {
   if (S.g.mode !== 'done') save();
 }
 
+/** A pill over the road for a moment: a lap's time, a split (`kind`: 'ahead' green, 'best' gold). */
+function flash(text, kind = '') {
+  $('#stage').querySelectorAll('.dr-flash').forEach(x => x.remove());
+  const tag = el('div', { class: 'dr-flash' + (kind ? ` dr-flash--${kind}` : ''), role: 'status' }, text);
+  $('#stage').append(tag);
+  setTimeout(() => tag.remove(), 1700);
+}
+
 let map = null;
 function paintHud(ghost = null) {
   const g = S.g;
@@ -286,10 +306,11 @@ function paintHud(ghost = null) {
   const pen = $('#penalty');
   pen.hidden = !g.penalty;
   if (g.penalty) pen.textContent = fmt(T.penalty, { s: Math.round(g.penalty / 1000) });
-  const total = g.track.gates.length;
-  $('#gate').textContent = fmt(T.gateOf, { n: Math.min(g.gate + 1, total), total });
+  // The lap on a circuit raced more than once (the redesign A4), else the gate
+  const total = g.track.gates.length, laps = g.track.laps;
+  $('#gate').textContent = laps > 1 ? fmt(T.lapOf, { n: Math.min(g.lap + 1, laps), total: laps }) : fmt(T.gateOf, { n: Math.min(g.gate + 1, total), total });
   // The gap to the ghost at this point of the lap: green ahead, plain behind
-  const gap = G.ghost && g.mode === 'play' ? gapAt(G.ghost, lapProgress(g), g.t) : null, gl = $('#ghost-gap');
+  const gap = G.ghost && g.mode === 'play' ? gapAt(G.ghost, raceProgress(g), g.t) : null, gl = $('#ghost-gap');
   gl.hidden = gap === null;
   if (gap !== null) {
     const d = Math.round(gap * 10) / 10 || 0;   // the tenth shown, and its colour, agree (no green «+0,0»)
@@ -466,7 +487,8 @@ function init() {
     S.paused = true; input?.release();
     openTuning({ T, view, frameMs: () => S.frameMs, onClose: () => {
       S.tuned = S.tuned || isTuned(view);
-      // Another stage picked in the panel: a new run on it
+      // Another stage picked in the panel: a new run on it (the day's, once its pool is here)
+      if (view.stage === 'day' && !DAY) { dayPool().then(() => { if (S.g) newRun(); if (!was) S.paused = false; }); return; }
       if (S.g && S.track.id !== stage().id) { newRun(); return; }
       // Another view: its scene on a fresh canvas, its own values already in TUNING
       if (S.g && (sc?.kind || '2d') !== view.scene) { sc = sceneFor(view.scene); sc.resize(); renderHow(); }
@@ -485,6 +507,8 @@ function init() {
   renderGhostPick();
   renderControlsPick();
   renderResumeSlot();
+  // The day's pool, when the panel chose it or a saved run is on it
+  if (view.stage === 'day' || /^d\d/.test(store.load()?.track || '')) dayPool().then(renderResumeSlot).catch(() => {});
 }
 
 // The hook for the end-to-end tests (C-14): the run, the autopilot, pause and reset

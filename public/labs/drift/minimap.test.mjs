@@ -17,13 +17,16 @@ assert.equal(doneShare(g), 0, 'near the line before the first gate: still the st
 
 // It only grows along the lap with the autopilot, and reaches 1 at the finish
 g.progress = 0;
-let last = 0, i = 0;
-while (g.mode !== 'done' && i++ < 120 * 300) {
+let last = 0, i = 0, lap = 0;
+while (g.mode !== 'done' && i++ < 120 * 400) {
   E.step(g, E.autopilot(g));
   const f = doneShare(g);
+  // (a new lap starts it again from the line: the redesign A4, three laps)
+  if (g.lap !== lap) { assert.ok(last > 0.95 && f < 0.05, `lap ${lap + 1} ended at ${last}, the next starts at ${f}`); lap = g.lap; last = f; continue; }
   assert.ok(f >= last - 0.02, `the share went back: ${last} → ${f}`);
   last = Math.max(last, f);
 }
 assert.equal(g.mode, 'done');
 assert.equal(doneShare(g), 1);
-console.log('minimap: the share starts at 0, grows along the lap and ends at 1');
+assert.equal(lap, track.laps - 1);
+console.log('minimap: the share starts at 0, grows along each lap and starts again at the line, and ends at 1');

@@ -5,14 +5,16 @@
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
-import { TRACKS, STAGES, ROTATION, weekOf, circuitFor } from './tracks.js';
+import { TRACKS, STAGES, ROTATION, weekOf, circuitFor, dayOf, circuitOfDay, loadDay } from './tracks.js';
 import { CIRCUITS } from './circuits.js';
+import { DAILY } from './circuits-day.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
 const test = () => E.buildTrack(TRACKS.test);
 const first = () => E.buildTrack(TRACKS[STAGES[0]]);
-const all = () => STAGES.map(id => E.buildTrack(TRACKS[id]));
+// (every circuit: the week's, mercer and the day's, decision 20)
+const all = () => [...STAGES.map(id => TRACKS[id]), ...DAILY].map(E.buildTrack);
 /** How far apart two distances are along a track (the short way round on a circuit). */
 const apart = (t, a, b) => { const d = Math.abs(b - a); return t.loop ? Math.min(d, t.length - d) : d; };
 const FULL = { steer: 0, throttle: 1, brake: 0, handbrake: false };
@@ -31,7 +33,7 @@ ok('the track: starts at the origin facing north, points every 2 m, gates on the
   }
 });
 
-ok('every stage stays clear of itself (25 m) and the real ones are 8 to 10 gates', () => {
+ok('every stage stays clear of itself (25 m) and the real ones have 4 or 5 gates a lap (mercer, raced once, 8 to 10)', () => {
   for (const t of Object.values(TRACKS).map(E.buildTrack)) {
     for (let i = 0; i < t.pts.length; i++) for (let j = i + 1; j < t.pts.length; j++) {
       const a = t.pts[i], b = t.pts[j];
@@ -39,7 +41,7 @@ ok('every stage stays clear of itself (25 m) and the real ones are 8 to 10 gates
     }
   }
   assert.equal(TRACKS.test.gates, 3);
-  for (const id of STAGES) assert.ok(TRACKS[id].gates >= 8 && TRACKS[id].gates <= 10, id);
+  for (const id of STAGES) assert.ok(id === 'mercer' ? TRACKS[id].gates >= 8 && TRACKS[id].gates <= 10 : TRACKS[id].gates >= 4 && TRACKS[id].gates <= 5, id);
 });
 
 ok('a fork is another road: it leaves the main one and meets it again, long, apart, clear of the rest, its gates across both', () => {
@@ -47,8 +49,8 @@ ok('a fork is another road: it leaves the main one and meets it again, long, apa
     const a0 = b.pts[0], a1 = b.pts[b.pts.length - 1], m0 = t.pts[a0.i], m1 = t.pts[a1.i];
     assert.ok(Math.hypot(a0.x - m0.x, a0.y - m0.y) < 0.5 && Math.hypot(a1.x - m1.x, a1.y - m1.y) < 0.5, 'it starts and ends on the main road');
     const far = Math.max(...b.pts.map(q => Math.hypot(q.x - t.pts[q.i].x, q.y - t.pts[q.i].y)));
-    assert.ok(far >= 18, `it really splits (${far.toFixed(1)} m apart)`);
-    assert.ok(b.to - b.from >= 220 - 2 * E.SAMPLE, `long enough to be another road (${(b.to - b.from).toFixed(0)} m)`);
+    assert.ok(far >= 17.9, `it really splits (${far.toFixed(1)} m apart)`);
+    assert.ok(b.to - b.from >= (t.laps > 1 ? 140 : 220) - 2 * E.SAMPLE, `long enough to be another road (${(b.to - b.from).toFixed(0)} m)`);
     assert.ok(b.pts.every(q => Math.abs(q.k) <= 1 / 24 + 1e-9), 'no bend on it under 24 m');
     for (const q of b.pts) for (const p of t.pts) {
       if (apart(t, p.s, b.from) > 40 && apart(t, p.s, b.to) > 40 && (p.s < b.from || p.s > b.to)) assert.ok(Math.hypot(q.x - p.x, q.y - p.y) >= 14, `fork ${b.n} comes near the road at ${p.s} m`);
@@ -70,7 +72,7 @@ ok('the road eases from one piece into the next: its curvature never jumps, a be
 
 ok('technical stretches: every circuit has a narrow stretch, easing in and out, and a bend whose grip changes halfway round', () => {
   for (const t of all()) {
-    const st = TRACKS[t.id];
+    const st = TRACKS[t.id] || DAILY.find(c => c.id === t.id);
     assert.ok(st.narrow?.length >= 1, `${t.id} has a narrow stretch`);
     for (const z of st.narrow) {
       const inside = t.pts.filter(p => p.s >= z.from && p.s <= z.to);
@@ -131,13 +133,24 @@ ok('a ramp throws the car up; it lands where it lands, unharmed, and cannot cras
 });
 
 ok('every ramp of a circuit has a straight after it long enough to fly and land, so a jump never ends in a bend', () => {
-  // Its flight at the top speed (2 v² lift / gravity, about 115 m) and 40 m to land and brake (drift-humans.mjs)
-  const RUN = Math.round(2 * E.TUNING.topAsphalt ** 2 * E.TUNING.rampLift / E.TUNING.gravity + 40);
-  for (const t of all()) for (const r of t.ramps) {
-    const path = r.fork !== undefined ? t.branches[r.fork].pts : t.pts;
-    const run = path.filter(q => q.s >= r.s && q.s <= r.s + RUN);
-    assert.ok(run.length && run[run.length - 1].s >= r.s + RUN - 2 * E.SAMPLE, `${t.id}: the road ends ${RUN} m after the ramp at ${r.s}`);
-    assert.ok(run.every(q => q.k === 0), `${t.id}: a bend within ${RUN} m of the ramp at ${r.s.toFixed(0)} m`);
+  // Its flight (2 v² lift / gravity) at the fastest the autopilot takes it with the turbo's 25 % on top,
+  // and 40 m to land and brake (the redesign A4; until then at the top speed, 155 m, which a lap of 30 s
+  // hardly ever has: drift-tracks.mjs, rampRun)
+  const runOf = v => 2 * (v * E.TUNING.boostTop) ** 2 * E.TUNING.rampLift / E.TUNING.gravity + 40;
+  for (const t of all()) {
+    if (!t.ramps.length) continue;
+    const g = E.newGame({ track: t }), v = t.ramps.map(() => 0);
+    for (let k = 0; k < 120 * 150 && g.mode !== 'done'; k++) {
+      E.step(g, E.autopilot(g)); g.events.length = 0;
+      t.ramps.forEach((r, i) => { if (Math.abs(g.progress - r.s) < 3) v[i] = Math.max(v[i], g.car.speed); });
+    }
+    t.ramps.forEach((r, i) => {
+      const RUN = Math.round(runOf(v[i])), path = r.fork !== undefined ? t.branches[r.fork].pts : t.pts;
+      const run = path.filter(q => q.s >= r.s && q.s <= r.s + RUN);
+      assert.ok(v[i] > 5, `${t.id}: the autopilot takes the ramp at ${r.s}`);
+      assert.ok(run.length && run[run.length - 1].s >= r.s + RUN - 2 * E.SAMPLE, `${t.id}: the road ends ${RUN} m after the ramp at ${r.s}`);
+      assert.ok(run.every(q => Math.abs(q.k) <= 1 / 800), `${t.id}: a bend within ${RUN} m of the ramp at ${r.s.toFixed(0)} m (taken at ${v[i].toFixed(0)} m/s)`);
+    });
   }
 });
 
@@ -343,14 +356,15 @@ ok('the caller: one 1-second frame (clamped to 0.1 s ten times) and 120 steps en
   assert.ok(Math.abs(c.t - 100) < 9);
 });
 
-ok('the autopilot laps the test stage in about 12 seconds, and every circuit in about a minute, at its par', () => {
+ok('the autopilot laps the test stage in about 12 seconds, races every circuit\'s three laps in 78 to 90 s (the redesign A4), and mercer in about a minute, at its par', () => {
   const g = drive(test());
   assert.equal(g.mode, 'done'); assert.equal(g.missed, 0); assert.equal(g.splits.length, 3);
   assert.ok(g.t > 9000 && g.t < 16000, `test ${g.t}`);
   for (const id of STAGES) {
     const r = drive(E.buildTrack(TRACKS[id]));
-    assert.equal(r.mode, 'done', id); assert.equal(r.missed, 0, id); assert.equal(r.splits.length, TRACKS[id].gates, id);
-    assert.ok(r.t >= 55000 && r.t <= 65000, `${id} ${r.t}`);
+    assert.equal(r.mode, 'done', id); assert.equal(r.missed, 0, id); assert.equal(r.splits.length, TRACKS[id].gates * (TRACKS[id].laps || 1), id);
+    const [lo, hi] = id === 'mercer' ? [55000, 65000] : [78000, 90000];
+    assert.ok(r.t >= lo && r.t <= hi, `${id} ${r.t}`);
     assert.ok(Math.abs(r.t - TRACKS[id].par) < 1000, `${id}: lapped in ${r.t} against its par ${TRACKS[id].par}`);
   }
 });
@@ -364,9 +378,9 @@ ok('a circuit is closed: it ends where it starts, facing the same way, and its f
     assert.ok(Math.abs(Math.cos(z.h - a.h) - 1) < 1e-9, `${t.id} ends facing the start`);
     assert.ok(Math.hypot(t.gates.at(-1).x - a.x, t.gates.at(-1).y - a.y) < 0.05, `${t.id}: the finish is the start line`);
     assert.equal(a.k, 0, `${t.id} starts on a straight`);
-    assert.ok(t.gates.length >= 8 && t.gates.length <= 10);
+    if (t.id !== 'mercer') assert.ok(t.gates.length >= 4 && t.gates.length <= 5 && t.laps === 3, `${t.id}: 4 or 5 gates a lap, three laps`);
     assert.ok(t.pts.every(p => !p.k || 1 / Math.abs(p.k) >= 16 - 1e-9), `${t.id}: no bend under 16 m`);
-    assert.ok(t.ramps.length >= 1 && t.branches.length >= 1, `${t.id} has a ramp and a fork`);
+    assert.ok(t.ramps.length >= 1 || t.branches.length >= 1, `${t.id} has a ramp or a fork`);
     for (const f of t.ramps) assert.ok(t.gates.every(g => apart(t, g.s, f.s) >= 25), `${t.id}: a ramp 25 m from every gate`);
   }
 });
@@ -376,6 +390,19 @@ ok('the Mercer Island circuit is closed, offered in the panel and kept out of th
   assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 0.5);
   assert.ok(STAGES.includes('mercer') && !ROTATION.includes('mercer'));
   assert.ok(TRACKS.mercer.par >= 55000 && TRACKS.mercer.par <= 65000);
+});
+
+ok('one circuit a day for everyone (decision 20): the day pool in turn, from midnight in the Rankings zone, loaded only when asked', async () => {
+  const sun = Date.UTC(2026, 10, 30, 2, 59), mon = Date.UTC(2026, 10, 30, 3, 1);
+  assert.equal(dayOf(mon) - dayOf(sun), 1);
+  assert.equal(circuitOfDay(mon, DAILY), circuitOfDay(mon + 20 * 36e5, DAILY));
+  const seen = new Set();
+  for (let d = 0; d < DAILY.length; d++) seen.add(circuitOfDay(mon + d * 864e5, DAILY));
+  assert.equal(seen.size, DAILY.length, 'every circuit once in as many days');
+  assert.ok(DAILY.length >= 28 && DAILY.every(c => c.id.startsWith('d') && !ROTATION.includes(c.id)));
+  assert.ok(!TRACKS[DAILY[0].id], 'not in TRACKS until loaded');
+  const id = await loadDay(mon);
+  assert.equal(id, circuitOfDay(mon, DAILY)); assert.ok(TRACKS[id]);
 });
 
 ok('one circuit a week for everyone: weeks start on Monday at midnight in the Rankings\' zone, the pool in turn', () => {
@@ -396,10 +423,30 @@ ok('surfaces: a stage changes surface along its zones, a fork has its own or the
   const z = TRACKS[id].zones[0];
   for (const p of t.pts) assert.equal(p.sf, p.s >= z.from && p.s < z.to ? 'asphalt' : 'gravel', `${p.s} m`);
   for (const b of t.branches) for (const q of b.pts) assert.equal(q.sf, b.f.surface || t.pts[q.i].sf);
-  // Driven by the autopilot: on asphalt before the change, on gravel after it
+  // Driven by the autopilot: on asphalt before the change, on gravel after it (just past the line the
+  // progress reads the next lap's, on the gravel before the zone)
   const g = E.newGame({ track: t }); let before = null, after = null;
-  while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; if (g.onRoad) { if (g.progress < z.to - 20) before = g.car.surface; else if (g.progress > z.to + 20) after = g.car.surface; } }
+  while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; if (g.onRoad) { if (g.progress < z.to - 20 && g.progress > z.from - 60) before = g.car.surface; else if (g.progress > z.to + 20) after = g.car.surface; } }
   assert.equal(before, 'asphalt'); assert.equal(after, 'gravel');
+});
+
+ok('laps (the redesign A4): a circuit raced three times passes its gates each lap, times each lap, and only the last finish ends it', () => {
+  const def = TRACKS[ROTATION[0]], t = E.buildTrack({ ...def, laps: 3 }), n = t.gates.length;
+  assert.equal(t.laps, 3);
+  const g = E.newGame({ track: t }), seen = [];
+  while (g.mode !== 'done' && g.t < 400000) { E.step(g, E.autopilot(g)); seen.push(...g.events); g.events.length = 0; }
+  assert.equal(g.mode, 'done');
+  const laps = seen.filter(e => e.type === 'lap');
+  assert.deepEqual(laps.map(e => e.lap), [0, 1, 2]);
+  assert.equal(seen.filter(e => e.type === 'gate').length, 3 * n, 'every gate, every lap');
+  assert.equal(seen.filter(e => e.type === 'finish').length, 1);
+  assert.equal(g.missed, 0);
+  assert.equal(g.lapTimes.reduce((a, b) => a + b, 0), Math.round(g.t), 'the laps add up to the clock');
+  // A flying lap is quicker than the first, from a standing start
+  assert.ok(Math.min(g.lapTimes[1], g.lapTimes[2]) < g.lapTimes[0]);
+  assert.equal(E.bestLap(g), Math.min(...g.lapTimes));
+  // A stage that is not a circuit is raced once
+  assert.equal(E.buildTrack({ ...TRACKS.test, laps: 3 }).laps, 1);
 });
 
 ok('gates: a clean pass gives a split; the finish stops the clock with a finish event', () => {

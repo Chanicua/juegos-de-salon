@@ -6,7 +6,8 @@
  * made 1 % faster, come with the ranking (they need the runs uploaded).
  *
  * A run is recorded as the car's pose every SAMPLE_MS of the race clock (`g.t`, which leaves out the
- * penalty seconds): x, y, heading, height and progress along the lap. Poses, not the thumb's inputs, so
+ * penalty seconds): x, y, heading, height and progress along the race (v 2, the redesign A4: over its
+ * laps; v 1, along one lap, is dropped). Poses, not the thumb's inputs, so
  * a ghost stays right when the car's handling is tuned. It is kept per circuit, with the circuit's
  * length, so a circuit drawn again drops its old ghost. A real player's run keeps their profile's name
  * (`name`), drawn over the ghost (ghost-label.js); a simulated driver's ghost (`sim`) has no name.
@@ -18,6 +19,7 @@
  *                                           with the name to show over it (`ghostName`: none for a simulated driver)
  *   gapAt(ghost, progress, tMs, pace = 1)   seconds behind the ghost (negative: ahead) at this progress
  *   lapProgress(g)                          the car's progress (m), 0 on the start line until the first gate
+ *   raceProgress(g)                         the same over the race: the laps done and this one's (the redesign A4)
  */
 import { doneShare } from './minimap.js';
 import { leerYo } from '../../assets/js/jugador.js';
@@ -25,6 +27,8 @@ import { leerYo } from '../../assets/js/jugador.js';
 export const SAMPLE_MS = 100;
 /** How far along the lap the car is (m), the start line counted as 0 until the first gate (as the minimap). */
 export const lapProgress = g => doneShare(g) * g.track.length;
+/** How far along the race (m): the laps behind the car and this one's progress. */
+export const raceProgress = g => (g.mode === 'done' ? g.track.laps - 1 : g.lap || 0) * g.track.length + lapProgress(g);
 const KEY = id => `juegos-de-salon:drift:ghost:${id}`;
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 
@@ -36,7 +40,7 @@ export function recorder() {
       if (g.mode !== 'play' && g.mode !== 'done') return;
       while (g.t >= next) {
         const c = g.car;
-        s.push(r1(c.x), r1(c.y), r2(c.h), r1((c.e || 0) + Math.max(0, c.z || 0)), r1(lapProgress(g)));
+        s.push(r1(c.x), r1(c.y), r2(c.h), r1((c.e || 0) + Math.max(0, c.z || 0)), r1(raceProgress(g)));
         next += SAMPLE_MS;
       }
     },
@@ -44,7 +48,7 @@ export function recorder() {
     ghost(g) {
       if (g.mode !== 'done') return null;
       const name = playerName();
-      return { v: 1, track: g.track.id, len: Math.round(g.track.length), time: Math.max(0, Math.round(g.t) + g.penalty - (g.bonus || 0)), clock: Math.round(g.t), s: s.slice(), ...(name ? { name } : {}) };
+      return { v: 2, track: g.track.id, len: Math.round(g.track.length), time: Math.max(0, Math.round(g.t) + g.penalty - (g.bonus || 0)), clock: Math.round(g.t), s: s.slice(), ...(name ? { name } : {}) };
     },
     reset() { s = []; next = 0; },
   };
@@ -71,7 +75,7 @@ const nameOf = ghost => { if (!names.has(ghost)) names.set(ghost, ghostName(ghos
 export function load(trackId, length, storage = globalThis.localStorage) {
   try {
     const o = JSON.parse(storage?.getItem(KEY(trackId)) || 'null');
-    return o && o.v === 1 && o.len === Math.round(length) && Array.isArray(o.s) && o.s.length >= 10 ? o : null;
+    return o && o.v === 2 && o.len === Math.round(length) && Array.isArray(o.s) && o.s.length >= 10 ? o : null;
   } catch (_) { return null; }
 }
 

@@ -172,6 +172,8 @@ function ease(pts, loop) {
  * Expands a stage's pieces (tracks.js) into its centreline: points every SAMPLE metres, each
  * `{ x, y, h, s, k, w }` (position, heading, distance from the start, curvature, road width).
  * The stage starts at (0, 0) facing north. The gates sit at even distances; the last is the finish.
+ * A circuit is raced `laps` times (the redesign A4: three laps of about 30 s): the gates are a lap's,
+ * passed again each lap, and only the last lap's finish ends the run.
  */
 export function buildTrack(stage) {
   const pts = [];
@@ -269,7 +271,7 @@ export function buildTrack(stage) {
     return { x: p.x, y: p.y, h: p.h, s: p.s, half, len, fork: where.fork };
   };
   const ramps = (stage.ramps || []).map(r => place(r, ROAD_WIDTH / 2 - 0.4, 5));
-  const track = { id: stage.id, loop: !!stage.loop, surface: base, setting: stage.setting || 'meadow', pts, length, gates, branches, ramps };
+  const track = { id: stage.id, loop: !!stage.loop, laps: stage.loop ? Math.max(1, stage.laps || 1) : 1, surface: base, setting: stage.setting || 'meadow', pts, length, gates, branches, ramps };
   // The relief last: it keeps its jumps away from the forks and the ramps
   if (stage.relief !== false) relief(track); else track.relief = [];
   // Two animals that cross the road on a closed circuit (animals.js)
@@ -319,7 +321,7 @@ export function newGame({ track, mode = 'ready' }) {
   const car = { x: p.x, y: p.y, h: p.h, vx: 0, vy: 0, steer: 0, throttle: 0, brake: 0, surface: p.sf, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, hits: [], z: 0, vz: 0, air: false, e: heightAt(track, 0), w: 0, drifting: 0 };
   return {
     track, car, mode,
-    t: 0, gate: 0, splits: [], penalty: 0, missed: 0, resets: 0,
+    t: 0, gate: 0, lap: 0, lapTimes: [], splits: [], penalty: 0, missed: 0, resets: 0,
     idx: 0, progress: 0, side: 0, onRoad: true, lastRoad: 0,
     off: 0, back: 0, wrongWay: false, events: [],
     hitCool: 0, boost: 0, boostLevel: 0, drift: 0, driftLevel: 0, branch: -1,
@@ -611,7 +613,8 @@ function collide(g) {
 /** Finds the car on the track: progress, on or off the road, the wrong way. */
 function locate(g, dt) {
   const car = g.car, track = g.track;
-  g.idx = nearest(track, car.x, car.y, g.idx, track.loop && g.mode === 'done');
+  // (round the loop on a circuit: its laps go on past the line)
+  g.idx = nearest(track, car.x, car.y, g.idx, track.loop);
   let p = track.pts[g.idx], f = frame(p, car.x, car.y);
   // On a fork, whichever road the car is nearer to: the main one or the branch
   g.branch = -1;
@@ -623,6 +626,8 @@ function locate(g, dt) {
     if (Math.abs(fb.side) < Math.abs(f.side)) { p = q; f = fb; g.branch = b.n; }
   }
   g.progress = p.s + f.along;
+  // (the start line's two ends are one point: a lap's progress runs from 0 to its length)
+  if (track.loop && g.progress >= track.length) g.progress -= track.length;
   g.side = f.side;
   const onRoad = Math.abs(f.side) <= p.w / 2;
   if (!onRoad && g.onRoad && g.mode === 'play') g.events.push({ type: 'offroad' });
@@ -647,24 +652,41 @@ function gates(g) {
   if (crossed(gate) || (gate.alt && crossed(gate.alt))) {
     const split = Math.round(g.t);
     g.splits.push(split);
-    const last = g.gate === g.track.gates.length - 1;
-    g.events.push({ type: 'gate', gate: g.gate, split });
-    g.gate++;
-    if (last) finish(g);
+    g.events.push({ type: 'gate', gate: g.gate, lap: g.lap, split });
+    next(g);
     return;
   }
   // Gone past it by more than a car without crossing it: a miss, and the run goes on
-  if (g.progress > gate.s + CAR_LENGTH && Math.abs(g.progress - gate.s) < 60) {
+  // (the finish is the start line: just past it the progress reads a new lap's)
+  let ahead = g.progress - gate.s;
+  if (g.track.loop && ahead < -g.track.length / 2) ahead += g.track.length;
+  if (ahead > CAR_LENGTH && ahead < 60) {
     g.missed++;
     g.penalty += TUNING.missPenalty;
     g.splits.push(null);
     g.events.push({ type: 'miss', gate: g.gate });
     g.events.push({ type: 'penalty', ms: TUNING.missPenalty });
-    const last = g.gate === g.track.gates.length - 1;
-    g.gate++;
-    if (last) finish(g);
+    next(g);
   }
 }
+
+/** On to the next gate: past a lap's last one (its finish), the next lap, or the end of the run. */
+function next(g) {
+  g.gate++;
+  if (g.gate < g.track.gates.length) return;
+  // The lap's time, on the race clock (the penalties are the run's, not a lap's)
+  const t = Math.round(g.t), lap = t - (g.lapStart || 0);
+  g.lapTimes.push(lap);
+  g.events.push({ type: 'lap', lap: g.lap, ms: lap, best: lap === Math.min(...g.lapTimes) });
+  if (g.lap + 1 >= g.track.laps) { finish(g); return; }
+  g.lap++; g.gate = 0; g.lapStart = t;
+}
+
+/** Whether the run is on its last lap (where the finish ends it). */
+export const finalLap = g => g.lap >= g.track.laps - 1;
+
+/** The best lap so far (ms), or null. */
+export const bestLap = g => (g.lapTimes?.length ? Math.min(...g.lapTimes) : null);
 
 function finish(g) {
   g.mode = 'done';
@@ -755,6 +777,8 @@ export function restore(json, track) {
   const g = { ...JSON.parse(JSON.stringify(rest)), track, events: [] };
   // A run saved before the redesign: its lives, tokens and bonus are dropped (nothing counts them now)
   delete g.lives; delete g.wrecked; delete g.taken;
+  // A run saved before laps (the redesign A4): its first lap
+  g.lap ??= 0; g.lapTimes ??= [];
   if (g.bonus) { g.penalty = Math.max(0, g.penalty - g.bonus); } delete g.bonus;
   // A run saved before the relief: on a ramp's flight if it was in the air, on the ground's height
   if (g.car.air === undefined) Object.assign(g.car, { air: g.car.z > 0 || g.car.vz > 0, e: heightAt(track, g.progress || 0), w: 0 });

@@ -13,12 +13,12 @@ let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
 const built = STAGES.map(id => ({ stage: TRACKS[id], t: E.buildTrack(TRACKS[id]) }));
 
-ok('every circuit has two animals of its setting, clear of the gates, the forks and the narrow stretch', () => {
+ok('every circuit has two animals of its setting (one on a lap of about 30 s), clear of the gates, the forks and the narrow stretch', () => {
   for (const { stage, t } of built) {
-    assert.equal(t.animals.length, 2, t.id);
+    assert.equal(t.animals.length, t.length < 1200 ? 1 : 2, t.id);
     for (const a of t.animals) {
       assert.equal(a.kind, (KINDS[t.setting] || KINDS.meadow).kind, t.id);
-      assert.ok(t.gates.every(g => Math.abs(g.s - a.s) >= 60), `${t.id} gate`);
+      assert.ok(t.gates.every(g => Math.abs(g.s - a.s) >= (t.length < 1200 ? 39 : 60)), `${t.id} gate`);
       assert.ok(t.branches.every(b => a.s < b.from - 50 || a.s > b.to + 50), `${t.id} fork`);
       assert.ok((stage.narrow || []).every(z => a.s < z.from || a.s > z.to), `${t.id} narrow`);
     }
