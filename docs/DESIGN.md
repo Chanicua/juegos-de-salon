@@ -273,6 +273,16 @@ its copy wins the cascade meanwhile, so nothing changes for it. Ahorcado was the
      floating alone at one side, the column's air even top and bottom.
    - **Said in the PR.** The PR lists the screens measured, at which widths, and any number that
      changed (as "lead → first mode: 44 → 32 px"). A visual PR without that line is not ready.
+11. **Easy or hard is picked with the lever** (D-626, the owner, 2026-11-28). A game whose levels
+   are an easier and a harder one (Pintaminas, Sudoku, Croc, Zip's Hard) picks between them in the
+   waiting room with the lab's electric lever, never with buttons, a switch or a new control: the
+   same plate, arc groove, arm and knob (down and green the easy one, up and red the hard one), the
+   same flip animation (the arm swings, a ring of electricity, the plate jolts, sparks while hard),
+   the full-view flash on the way to hard and the glow that flickers while hard, all still with
+   reduced motion. Its texts say the level and a line under it. The game brings it as its
+   `selector` (D-331); its colours are the lever's metal and knobs in its own tokens (§4). Today
+   each game carries its own copy (`paint-mines`, `sudoku`, `croc`, `zip/lever.js`); per R-6 the
+   next game with a lever moves it to one shared module instead of a fifth copy.
 
 
 ## 4. Escapes
