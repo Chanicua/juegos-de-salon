@@ -7,7 +7,7 @@
 // one finger at 320 (in 3D, the default view). Then: the page hidden pauses, a reload offers to continue,
 // a crash dents the car and the run goes on (no lives since the redesign), ⏸ pauses and leads back to the
 // cover, the stage fills the screen. Last, on this week's circuit: a kept record races the run as a ghost,
-// and the pace notes read the bends ahead.
+// the pace notes read the bends ahead, and the turbo's gauge shows the drift's charge.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { doubleTap } from '../double-tap.mjs';
@@ -70,6 +70,11 @@ for (const width of [375, 320]) {
     ok(b1.h > a.h + 0.05, `${width}: one finger: sliding left turns left (${a.h.toFixed(2)} → ${b1.h.toFixed(2)})`);
     await move(9, lx, y + 60); await sleep(500);
     ok((await car()).v < b1.v - 1, `${width}: one finger: sliding down brakes`);
+    // A second finger is the handbrake (the drift's way in), while it is held
+    await finger(10, rx, y);
+    ok(await b.evaluate('window.__drift.input.handbrake === true'), `${width}: a second finger pulls the handbrake`);
+    await lift(10);
+    ok(await b.evaluate('window.__drift.input.handbrake === false'), `${width}: lifting it lets the handbrake go`);
     await lift(9);
   }
   // Back to the start line for a clean autopilot run
@@ -170,6 +175,14 @@ for (const width of [375, 320]) {
   ok(await b.until("!document.getElementById('ghost-gap').hidden", 8000), `${width}: ghost: the HUD shows the gap to it`);
   ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), `${width}: ghost: the gap reads «👻 ±n,n s»`);
   await b.shot(`ghost-${width}`);
+  // The drift's charge (the redesign, A2): the gauge shows how far it has gone, and lights with the turbo
+  // (the run held still meanwhile, so the engine does not fire or drop the charge set here)
+  await b.evaluate('(g => { window.__drift.S.paused = true; g.drift = 1.2; g.driftLevel = 2; return 1 })(window.__drift.g)'); await sleep(200);
+  ok(await b.evaluate("!document.getElementById('turbo').hidden && document.getElementById('turbo').classList.contains('dr-turbo--ready')"), `${width}: drifting, the turbo gauge shows its charge`);
+  await b.shot(`turbo-${width}`);
+  await b.evaluate('(g => { g.drift = 0; g.driftLevel = 0; g.boost = 0.8; g.boostLevel = 2; return 1 })(window.__drift.g)');
+  ok(await b.until("document.getElementById('turbo').classList.contains('dr-turbo--on')", 2000), `${width}: the turbo lights the gauge while it burns (${await b.evaluate("JSON.stringify({ mode: window.__drift.g.mode, boost: window.__drift.g.boost, cls: document.getElementById('turbo').className, hidden: document.getElementById('turbo').hidden })")})`);
+  await b.evaluate('window.__drift.S.paused = false; 1');
   // The pace notes (the redesign, A1): the next bend's direction and grade, before it comes
   ok(await b.until("!document.getElementById('note').hidden && /izquierda|derecha/.test(document.getElementById('note').getAttribute('aria-label'))", 12000), `${width}: a pace note reads the next bend («${await b.evaluate("document.getElementById('note').getAttribute('aria-label')")}»)`);
   ok(await b.evaluate("document.querySelectorAll('#note svg path').length >= 2"), `${width}: the note draws its arrow`);

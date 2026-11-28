@@ -60,7 +60,7 @@ const SLIDERS = [
   ['topAsphalt', 15, 250, 0.5], ['accel', 3, 20, 0.25], ['brake', 6, 30, 0.5],
   ['gripGravel', 4, 20, 0.25], ['overSteer', 1, 4, 0.05], ['align', 0, 8, 0.1], ['gravelAlign', 0.2, 1, 0.05],
   ['handbrake', 0.15, 1, 0.05], ['gripOff', 2, 12, 0.25], ['topOff', 6, 30, 0.5], ['boostTop', 1, 2.5, 0.05],
-  ['topReverse', 3, 15, 0.5],
+  ['boostAccel', 0, 40, 1], ['driftGrip', 1, 1.6, 0.05], ['driftAngle', 6, 35, 1], ['topReverse', 3, 15, 0.5],
 ];
 
 /** The saved values, put into TUNING and returned with the view; an unreadable save is ignored. */

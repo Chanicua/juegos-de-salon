@@ -251,6 +251,73 @@ ok('easing the steering ends a slide within about two thirds of a second', () =>
   assert.ok(g.car.slip < 0.2, `slip ${g.car.slip}`);
 });
 
+// The drift and its turbo (the redesign A2, docs/rally/redesign.md decision 15)
+const bendTrack = () => E.buildTrack({ id: 'bend', gates: 1, relief: false, surface: 'gravel', pieces: [['S', 120], ['L', 50, 300], ['S', 400]] });
+/** Into the bend at a drifting pace: a flick of the handbrake as it starts, then the wheel the autopilot's and the throttle held under 26 m/s; `until(g)` stops it. */
+const driftInto = (until, { flick = 0.15, after = null } = {}) => {
+  const g = E.newGame({ track: bendTrack() }), ev = [];
+  g.mode = 'play'; Object.assign(g.car, { vx: Math.cos(g.car.h) * 24, vy: Math.sin(g.car.h) * 24 });
+  let hb = 0;
+  for (let i = 0; i < 120 * 12 && !until(g); i++) {
+    const a = E.autopilot(g), k = Math.abs(g.track.pts[Math.min(g.track.pts.length - 1, g.idx + 3)].k);
+    if (flick && k > 1 / 80 && !hb) hb = g.t + flick * 1000;
+    const pulling = hb && g.t < hb;
+    E.step(g, g.car.drifting || pulling ? { steer: a.steer, throttle: g.car.speed > 26 ? 0 : 1, brake: g.car.speed > 26 ? 0.5 : 0, handbrake: pulling } : a);
+    ev.push(...g.events); g.events.length = 0;
+  }
+  return { g, ev, types: ev.map(e => e.type) };
+};
+
+ok('the drift: a flick of the handbrake in a bend starts one, and it charges through three levels', () => {
+  const { g, ev } = driftInto(g => g.driftLevel === 3);
+  assert.ok(ev.some(e => e.type === 'drift' && e.dir === 1), 'a drift to the left starts');
+  assert.deepEqual(ev.filter(e => e.type === 'charge').map(e => e.level), [1, 2, 3]);
+  assert.ok(g.car.drifting && g.onRoad, 'still drifting, on the road');
+  const deg = Math.abs(E.slideAngle(g.car)) / (Math.PI / 180);
+  assert.ok(deg > 8 && deg <= E.TUNING.driftAngle + 1, `its nose leads the path (${deg.toFixed(0)}°)`);
+});
+
+ok('a drift corners tighter than the grip alone could', () => {
+  const { g } = driftInto(g => g.driftLevel === 2);
+  // The travel turns at up to driftGrip × the grip: over 0.3 s it turns more than gripping could at this speed
+  const v = g.car.speed, th0 = Math.atan2(g.car.vy, g.car.vx), a = E.autopilot(g);
+  for (let i = 0; i < 36; i++) { E.step(g, { steer: Math.min(-0.5, a.steer), throttle: 1, brake: 0, handbrake: false }); g.events.length = 0; }
+  const turned = Math.atan2(g.car.vy, g.car.vx) - th0, grip = E.gripOf('gravel') / v * 0.3;
+  assert.ok(turned > grip * 1.1, `turned ${turned.toFixed(3)} rad, the grip alone ${grip.toFixed(3)}`);
+});
+
+ok('the turbo: out of the drift on the throttle, the level reached fires, past the top speed; braking ends it', () => {
+  const { g } = driftInto(g => g.driftLevel === 2);
+  const fired = [];
+  for (let i = 0; i < 120 * 1.5 && !fired.length; i++) { E.step(g, { steer: 0, throttle: 1, brake: 0, handbrake: false }); fired.push(...g.events.filter(e => e.type === 'turbo')); g.events.length = 0; }
+  assert.equal(fired[0]?.level, 2, 'the second level fires');
+  assert.ok(g.boost > 0 && g.boostLevel === 2 && !g.car.drifting && g.drift === 0);
+  E.step(g, { steer: 0, throttle: 0, brake: 1, handbrake: false });
+  assert.equal(g.boost, 0, 'braking ends it');
+  // Past the top speed while it burns: on a straight, from the top speed
+  const s = E.newGame({ track: straight() });
+  s.mode = 'play'; s.car.vy = E.TUNING.topGravel; s.boost = 1.25; s.boostLevel = 3;
+  steps(s, FULL, 120);
+  assert.ok(s.car.speed > E.TUNING.topGravel * 1.1, `${s.car.speed.toFixed(1)} m/s past ${E.TUNING.topGravel}`);
+});
+
+ok('off the throttle out of the drift, the charge is lost; a crash or the reset loses it too', () => {
+  const { g } = driftInto(g => g.driftLevel === 1);
+  const seen = [];
+  for (let i = 0; i < 120 * 1.5 && !seen.includes('lost'); i++) { E.step(g, { steer: 0, throttle: 0, brake: 0, handbrake: false }); seen.push(...g.events.map(e => e.type)); g.events.length = 0; }
+  assert.ok(seen.includes('lost') && !seen.includes('turbo') && g.drift === 0);
+  const r = driftInto(g => g.driftLevel === 1).g;
+  E.reset(r);
+  assert.ok(!r.car.drifting && r.drift === 0 && r.driftLevel === 0 && r.boost === 0);
+});
+
+ok('a gentle line never drifts: the autopilot laps a circuit with no drift', () => {
+  const g = E.newGame({ track: E.buildTrack({ id: 'bend', gates: 1, relief: false, pieces: [['S', 100], ['L', 120, 90], ['S', 100], ['R', 90, 90], ['S', 200]] }) });
+  const seen = [];
+  steps(g, g => { const a = E.autopilot(g); seen.push(...g.events.map(e => e.type)); g.events.length = 0; return a; }, 120 * 30);
+  assert.ok(!seen.includes('drift'), 'no drift');
+});
+
 ok('off the road the car is slower', () => {
   const g = E.newGame({ track: straight() });
   g.car.x = 20; g.lastRoad = 0;

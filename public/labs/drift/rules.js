@@ -17,7 +17,7 @@ const ES = {
     hint: '👈 👉 Mantén un lado para girar y los dos para frenar',
     hintSteer: '👈 👉 Desliza para girar', hintPedal: '👆 Mantén: aceleras\n👇 Bájalo: frenas y retrocedes',
     hintStick: '🕹️ Desliza: a los lados giras, arriba aceleras, abajo frenas y retrocedes',
-    howStick: '🕹️ Un dedo: deslízalo a los lados para girar, arriba para acelerar y abajo para frenar y retroceder.',
+    howStick: '🕹️ Un dedo: deslízalo a los lados para girar, arriba para acelerar y abajo para frenar.',
     gateOf: 'Puerta {n} de {total}', penalty: '+{s} s', resetLabel: 'Volver al camino',
     noteL: '{g} izquierda', noteR: '{g} derecha', noteTight: 'se cierra', noteThen: 'y luego', pauseLabel: 'Pausa', paused: 'En pausa', tapToGo: 'Toca para seguir',
     resumeTitle: '⏯ Hay una partida a medias', resume: 'Continuar', delete: 'Borrar',
@@ -39,9 +39,9 @@ const ES = {
     tuneStage: 'Circuito (empieza de nuevo)', stageWeek: '📅 El de la semana',
   },
   como: [
-    '🏁 Cruza todas las puertas hasta la meta en el menor tiempo.',
-    '🕹️ Pulgar izquierdo: desliza para girar. Pulgar derecho: mantén para acelerar y bájalo para frenar y retroceder.',
-    '⏱️ Saltarte una puerta suma 10 segundos y ↺ suma 5.',
+    '🏁 Pasa todas las puertas hasta la meta en el menor tiempo; saltarte una o usar ↺ suma tiempo.',
+    '🕹️ Pulgar izquierdo: desliza para girar. Derecho: mantén para acelerar y bájalo para frenar.',
+    '💨 En una curva, apoya otro dedo para derrapar y cargar turbo: sale al enderezar acelerando.',
   ],
 };
 
@@ -54,7 +54,7 @@ const EN = {
     hint: '👈 👉 Hold one side to steer, both to brake',
     hintSteer: '👈 👉 Slide to steer', hintPedal: '👆 Hold: speed up\n👇 Slide down: brake, then reverse',
     hintStick: '🕹️ Slide: sideways to steer, up to speed up, down to brake, then reverse',
-    howStick: '🕹️ One finger: slide it sideways to steer, up to speed up, and down to brake, then reverse.',
+    howStick: '🕹️ One finger: slide it sideways to steer, up to speed up and down to brake.',
     gateOf: 'Gate {n} of {total}', penalty: '+{s} s', resetLabel: 'Back on the road',
     noteL: '{g} left', noteR: '{g} right', noteTight: 'tightens', noteThen: 'then', pauseLabel: 'Pause', paused: 'Paused', tapToGo: 'Tap to go on',
     resumeTitle: '⏯ There is a game in progress', resume: 'Continue', delete: 'Delete',
@@ -76,9 +76,9 @@ const EN = {
     tuneStage: 'Circuit (starts again)', stageWeek: '📅 This week’s',
   },
   como: [
-    '🏁 Drive through every gate to the finish in the shortest time.',
-    '🕹️ Left thumb: slide to steer. Right thumb: hold to speed up, slide it down to brake, then reverse.',
-    '⏱️ Missing a gate adds 10 seconds and ↺ adds 5.',
+    '🏁 Get through every gate to the finish in the shortest time; missing one or using ↺ adds time.',
+    '🕹️ Left thumb: slide to steer. Right thumb: hold to speed up, slide it down to brake.',
+    '💨 In a bend, put another finger down to drift and charge the turbo: it fires as you straighten up.',
   ],
 };
 
@@ -91,7 +91,7 @@ const PT = {
     hint: '👈 👉 Segure um lado para virar e os dois para frear',
     hintSteer: '👈 👉 Deslize para virar', hintPedal: '👆 Segure: acelera\n👇 Desça: freia e dá ré',
     hintStick: '🕹️ Deslize: para os lados vira, para cima acelera, para baixo freia e dá ré',
-    howStick: '🕹️ Um dedo: deslize para os lados para virar, para cima para acelerar e para baixo para frear e dar ré.',
+    howStick: '🕹️ Um dedo: deslize para os lados para virar, para cima para acelerar e para baixo para frear.',
     gateOf: 'Portão {n} de {total}', penalty: '+{s} s', resetLabel: 'Voltar à estrada',
     noteL: '{g} esquerda', noteR: '{g} direita', noteTight: 'fecha', noteThen: 'e depois', pauseLabel: 'Pausa', paused: 'Em pausa', tapToGo: 'Toque para seguir',
     resumeTitle: '⏯ Há uma partida pela metade', resume: 'Continuar', delete: 'Apagar',
@@ -113,9 +113,9 @@ const PT = {
     tuneStage: 'Circuito (começa de novo)', stageWeek: '📅 O da semana',
   },
   como: [
-    '🏁 Passe por todos os portões até a chegada no menor tempo.',
-    '🕹️ Polegar esquerdo: deslize para virar. Polegar direito: segure para acelerar e desça para frear e dar ré.',
-    '⏱️ Pular um portão soma 10 segundos e ↺ soma 5.',
+    '🏁 Passe por todos os portões até a chegada no menor tempo; pular um ou usar ↺ soma tempo.',
+    '🕹️ Polegar esquerdo: deslize para virar. Direito: segure para acelerar e desça para frear.',
+    '💨 Numa curva, apoie outro dedo para derrapar e carregar o turbo: ele dispara ao endireitar acelerando.',
   ],
 };
 

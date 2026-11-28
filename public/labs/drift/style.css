@@ -60,6 +60,22 @@ body.jugando { overflow: hidden; }
 .dr-note-bend + .dr-note-bend { font-size: var(--fs-120); opacity: 0.85; }
 .dr-note-bend + .dr-note-bend svg { width: 28px; height: 28px; }
 
+/* The drift's charge (engine.js, the redesign A2): three segments under the note, filling as the car
+   drifts, each its level's colour (blue, orange, purple, as its sparks); lit while the turbo burns */
+.dr-turbo {
+  position: absolute; top: calc(var(--s-32) * 3 + 64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; gap: var(--s-4); padding: var(--s-4); border-radius: var(--r-pill); background: var(--drift-shade); pointer-events: none;
+}
+.dr-turbo i { width: 34px; height: 8px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--seg) var(--fill, 0%), rgb(var(--ink-rgb) / 0.18) var(--fill, 0%)); }
+.dr-turbo i:nth-child(1) { --seg: var(--cyan); }
+.dr-turbo i:nth-child(2) { --seg: var(--orange); }
+.dr-turbo i:nth-child(3) { --seg: var(--purple); }
+.dr-turbo--on i { box-shadow: 0 0 var(--s-8) var(--seg); }
+@media (prefers-reduced-motion: no-preference) {
+  .dr-turbo--ready { animation: dr-ready 0.5s ease-in-out infinite alternate; }
+}
+@keyframes dr-ready { to { transform: translateX(-50%) scale(1.08); } }
+
 /* The edge: ⏸ and ↺ always, 🔧 with a lab key; clear of the bottom bar */
 .dr-edge { position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); right: calc(var(--s-10) + env(safe-area-inset-right)); display: grid; justify-items: end; gap: var(--s-8); }
 .dr-edge .icon-btn { background: var(--drift-shade); }

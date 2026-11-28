@@ -34,6 +34,17 @@ and no boost pads, lives, tokens or rain (phase A0, built).
 - Off the road the car is slower and slides more; there are no walls.
 - Trees, rocks, stumps and bales are solid: the car bounces off them and loses most of its speed, and a
   hard hit dents it (only a look). There are no lives: a crash costs the time it costs.
+- **The drift and its turbo** (`engine.js`, the redesign A2, decision 15): one finger more than the
+  controls use (a second with «Un dedo», a third with the wheel and pedal; space on a keyboard) is the
+  handbrake. Pulled going into a bend at speed with the wheel turned (or a slide of 7° already), it
+  starts a drift: the car follows the path the wheel asks for, up to 1.25 × the grip, with the nose
+  leading it by up to 18°; the throttle carries it, braking slows it and keeps it. It ends when the wheel
+  straightens or turns out of it for 0.25 s, both pedals are let go, the car leaves the road or slows;
+  the nose then swings most of the way back to the travel. Drifting charges a gauge under the pace
+  note through three levels (0.45, 1 and 1.7 s: blue, orange, purple, as the sparks from the rear
+  wheels); out of the slide on the throttle the level reached fires the turbo (0.5, 0.85 or 1.25 s of a
+  push to 1.25 × the top speed, its flame the level's colour); braking ends it. Off the throttle, off the
+  road or in a crash the charge is lost. The 🔧 panel tunes `driftGrip`, `driftAngle`, `boostTop`, `boostAccel`.
 - **Pace notes** (`notes.js`, the redesign A1): about 2.5 s before each bend (at least 60 m), a note
   under the clock reads its direction and grade, from 6 (nearly flat out, a radius of 150 m or more) to
   1 (a hairpin, under 24 m), with an arrow bent as far as the bend turns; «!» when it tightens, and the
@@ -121,6 +132,7 @@ before phase 1.5). The result calls `finDePartida` as a game played alone, which
 
 ## Archivos
 
+- The simulated drivers (`pacer.js`) drift too: the expert flicks the handbrake into every bend under 60 m from a fair place on the road (`FLICK`) and dares a little more of the grip there, so gold needs the drift; the intermediate and the novice lap on the grip. The paces were solved again with the drift (`PACES`).
 - `public/labs/drift/`: the files above, `game.json`, `rules.js` (LOCALES), `engine.test.mjs`, `notes.js` and `notes.test.mjs` (the pace notes and the chevrons' places), `style.css`.
 - `tools/e2e/drift/game.mjs`: the test stage driven to the result by the autopilot through the page's
   real loop, at 375 and 320 px; before it, real touch: wheel and pedal at 375 (accelerate, steer, brake

@@ -19,7 +19,7 @@
  * about half a second, never rolling, never shaking; its field of view opens a little with speed, eased
  * over almost a second. With reduced motion it is eased twice as much and opens half as far.
  */
-import { SETTINGS, scenery, settingOf, seeded } from './scenery.js';
+import { SETTINGS, DRIFT_COLOURS, scenery, settingOf, seeded } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { carMeshes } from './car3d.js';
 import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh } from './props3d.js';
@@ -398,7 +398,7 @@ export function escena3d(canvas) {
   const puffs = Array.from({ length: DUST }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 1, life: 1, r: 1, col: null }));
   const bits = Array.from({ length: BITS }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 1, life: 1, r: 0.15, col: null }));
   const smoke = Array.from({ length: SMOKE }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 1, life: 1, r: 1, col: null }));
-  let nextPuff = 0, nextBit = 0, nextSmoke = 0;
+  let nextPuff = 0, nextBit = 0, nextSmoke = 0, sparkOwed = 0;
 
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -562,6 +562,18 @@ export function escena3d(canvas) {
         const p = puffs[nextPuff]; nextPuff = (nextPuff + 1) % DUST;
         const [wx, wy] = rear[nextPuff % 2];
         Object.assign(p, { x: wx, y: wy, z: 0.3 + ge, vx: car.vx * 0.15 + (Math.random() - 0.5) * 2, vy: car.vy * 0.15 + (Math.random() - 0.5) * 2, vz: 0.6 + Math.random() * 0.8, age: 0, life: 0.8 + Math.random() * 0.8, r: 0.3 + Math.random() * 0.25, col: dustCol, grow: 1.6, alpha: 0.24 });
+      }
+    }
+    // The drift's sparks from the rear wheels, the colour of the level its charge has reached (white
+    // until the first): the charge read on the car itself (fewer with reduced motion)
+    if (car.drifting && !(z > 0) && dt > 0) {
+      sparkOwed += (g.driftLevel ? 26 : 10) * dt * (quiet() ? 0.4 : 1);
+      const col = rgb(DRIFT_COLOURS[g.driftLevel]);
+      while (sparkOwed >= 1) {
+        sparkOwed -= 1;
+        const b = bits[nextBit]; nextBit = (nextBit + 1) % BITS;
+        const [wx, wy] = rear[nextBit % 2], a = Math.random() * Math.PI * 2;
+        Object.assign(b, { x: wx, y: wy, z: ge + 0.15, floor: ge, vx: car.vx * 0.2 + Math.cos(a) * 2.5, vy: car.vy * 0.2 + Math.sin(a) * 2.5, vz: 1.5 + Math.random() * 2.5, age: 0, life: 0.25 + Math.random() * 0.25, r: 0.09, col, grow: 0, alpha: 1, fall: true });
       }
     }
     // A new crash: sparks and bits where it struck
@@ -738,7 +750,7 @@ export function escena3d(canvas) {
       square(p.x, p.y, p.z, r, [...p.col, (p.alpha ?? 1) * (1 - u)]);
     }
     if (g.boost > 0) {
-      const fl = rgb(COLOURS.boost), bx = x - c * (CAR_L / 2 + 0.4), by = y - s * (CAR_L / 2 + 0.4);
+      const fl = rgb(DRIFT_COLOURS[g.boostLevel] || COLOURS.boost), bx = x - c * (CAR_L / 2 + 0.4), by = y - s * (CAR_L / 2 + 0.4);
       for (let i = 0; i < 4; i++) square(bx - c * i * 0.45, by - s * i * 0.45, ge + z + 0.6, 0.35 - i * 0.06 + Math.random() * 0.08, [...fl, 0.8 - i * 0.18]);
     }
     if (m.count) { R.upload(dyn.parts, m); R.draw(dyn.parts, { lit: 0, depth: false }); }
