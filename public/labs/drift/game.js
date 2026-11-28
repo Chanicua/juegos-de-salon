@@ -34,6 +34,8 @@ import { scenery, solids, settingOf, people } from './scenery.js';
 import { controls } from './input.js';
 import { minimap } from './minimap.js';
 import { raceAudio } from './audio.js';
+import { COLOURS, NUMBER, current as livery, choose as chooseLivery } from './livery.js';
+import { carSprite } from './car2d.js';
 import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
@@ -172,6 +174,34 @@ function renderGhostPick() {
     type: 'button', class: view.ghost === k ? 'on' : '', 'aria-pressed': String(view.ghost === k), 'data-ghost': k,
     onClick: () => { SFX.tap(); view.ghost = k; saveView(view); paint(); },
   }, name[k])));
+  paint();
+}
+
+/** The cover's car (the redesign B1): its colour and its number, kept on this phone, the car drawn as it will race. */
+function renderLivery() {
+  $('#livery-title').textContent = T.liveryTitle;
+  const colours = $('#livery-colours'), num = $('#livery-number'), car = $('#livery-car');
+  colours.setAttribute('aria-label', T.liveryColour);
+  const set = change => { chooseLivery({ ...livery(), ...change }); paint(); };
+  const paint = () => {
+    const lv = livery();
+    colours.replaceChildren(...Object.entries(COLOURS).map(([k, c]) => el('button', {
+      type: 'button', class: lv.colour === k ? 'on' : '', 'aria-pressed': String(lv.colour === k), 'aria-label': T.colours[k], 'data-colour': k,
+      onClick: () => { SFX.tap(); set({ colour: k }); },
+    }, el('span', { class: 'dr-dot', style: `--c: ${c}` }))));
+    if (document.activeElement !== num) num.value = lv.number;
+    // The car itself, pointing up as it races, from the race's own sprite (drawn y up, as the scenes do)
+    const dpr = Math.min(3, window.devicePixelRatio || 1), h = car.clientHeight || 104, art = carSprite(h * dpr / 4.9, lv);
+    car.width = art.img.height; car.height = art.img.width;
+    const x = car.getContext('2d');
+    x.setTransform(1, 0, 0, 1, car.width / 2, car.height / 2); x.rotate(-Math.PI / 2); x.scale(1, -1);
+    x.clearRect(-car.height, -car.width, 2 * car.height, 2 * car.width); x.drawImage(art.img, -art.img.width / 2, -art.img.height / 2);
+  };
+  const step = d => { SFX.tap(); set({ number: Math.min(NUMBER.max, Math.max(NUMBER.min, livery().number + d)) }); };
+  $('#livery-less').setAttribute('aria-label', T.liveryLess); $('#livery-less').onclick = () => step(-1);
+  $('#livery-more').setAttribute('aria-label', T.liveryMore); $('#livery-more').onclick = () => step(1);
+  num.setAttribute('aria-label', T.liveryNumber); num.min = NUMBER.min; num.max = NUMBER.max;
+  num.onchange = () => { set({ number: num.value }); num.value = livery().number; };
   paint();
 }
 
@@ -528,6 +558,7 @@ function init() {
   addEventListener('pagehide', pause);
   addEventListener('resize', () => sc?.resize());
   renderGhostPick();
+  renderLivery();
   renderControlsPick();
   renderResumeSlot();
   // The day's pool, when the panel chose it or a saved run is on it

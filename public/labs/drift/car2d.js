@@ -9,15 +9,17 @@
  * laid out where car3d.js has them (windscreen, roof and hatch glass at the same lengths). The scene draws on top, every frame, what changes: the
  * wheels (under the body), the lights, the dents, the flame.
  *
- *   carSprite(ppm) → { img, hx, hy }   the sprite and the half sizes it covers, m (car frame: x forward)
+ *   carSprite(ppm, livery) → { img, hx, hy }   the sprite and the half sizes it covers, m (car frame: x forward),
+ *                                       painted in the player's colour with their number on the roof (livery.js)
  *   shadowSprite(ppm) → { img, hx, hy } a soft shadow, darker under the middle
  */
-export const CAR = {
-  body: '#ff2e88', light: '#ff8fc0', dark: '#b0175c', deep: '#7a0d3e', roof: '#e0206f',
+import { COLOURS, DEFAULT, shades } from './livery.js';
+
+/** The car's paint and fittings (the body's shades are the livery's: livery.js). */
+export const BASE = {
   stripe: '#ffffff', stripeEdge: 'rgba(0, 0, 0, 0.22)', glass: '#1d0a16', glassLight: '#5a3550',
-  reflect: 'rgba(255, 255, 255, 0.38)', seam: 'rgba(60, 0, 25, 0.45)', outline: 'rgba(40, 0, 18, 0.85)',
-  vent: '#2a0a1c', spoiler: '#c81a66', mirror: '#d81f70',
-  plastic: '#1c1c22', spot: '#fff3b0', spotRim: '#2a2a30', hook: '#e8302a', plate: '#ffffff',
+  reflect: 'rgba(255, 255, 255, 0.38)', vent: '#2a0a1c',
+  plastic: '#1c1c22', spot: '#fff3b0', spotRim: '#2a2a30', hook: '#e8302a', plate: '#ffffff', number: '#15151a',
 };
 const L = 4.2, W = 1.8;
 const PAD = 0.35;
@@ -47,7 +49,8 @@ function bodyPath(x) {
 const rrect = (x, bx, by, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(bx, by, w, h, r); else x.rect(bx, by, w, h); };
 
 /** The sprite of the body, at `ppm` pixels a metre. Drawn in the car frame, x forward and y to its left. */
-export function carSprite(ppm) {
+export function carSprite(ppm, livery = DEFAULT) {
+  const CAR = { ...BASE, ...shades(COLOURS[livery.colour] || COLOURS[DEFAULT.colour]) };
   const hx = L / 2 + PAD, hy = W / 2 + PAD;
   const c = canvasOf(2 * hx * ppm, 2 * hy * ppm), x = c.getContext('2d');
   // Row 0 is the car's −y: the scene draws the sprite from (−hx, −hy) in the car's frame, so it lands right
@@ -68,8 +71,8 @@ export function carSprite(ppm) {
   bodyPath(x); x.fillStyle = side; x.fill();
   // Nose and tail a touch darker, where the body curves down
   const ends = x.createLinearGradient(-L / 2, 0, L / 2, 0);
-  ends.addColorStop(0, 'rgba(60, 0, 25, 0.25)'); ends.addColorStop(0.1, 'rgba(60, 0, 25, 0)');
-  ends.addColorStop(0.9, 'rgba(60, 0, 25, 0)'); ends.addColorStop(1, 'rgba(60, 0, 25, 0.3)');
+  ends.addColorStop(0, `rgba(${CAR.shade}, 0.25)`); ends.addColorStop(0.1, `rgba(${CAR.shade}, 0)`);
+  ends.addColorStop(0.9, `rgba(${CAR.shade}, 0)`); ends.addColorStop(1, `rgba(${CAR.shade}, 0.3)`);
   bodyPath(x); x.fillStyle = ends; x.fill();
 
   // The rally stripes over the bonnet, with a hairline shadow so they sit on the paint
@@ -122,6 +125,16 @@ export function carSprite(ppm) {
   wing.addColorStop(0, CAR.deep); wing.addColorStop(1, CAR.spoiler);
   x.fillStyle = wing; rrect(x, -1.94, -0.79, 0.44, 1.58, 0.05); x.fill();
   x.fillStyle = CAR.plate; for (const s of [-1, 1]) x.fillRect(-1.97, s * 0.79 - 0.03, 0.5, 0.06);
+
+  // The number on a white roundel on the roof, read with the car pointing up the screen
+  x.fillStyle = CAR.stripeEdge; x.beginPath(); x.arc(-0.98, 0, 0.42, 0, Math.PI * 2); x.fill();
+  x.fillStyle = CAR.plate; x.beginPath(); x.arc(-0.98, 0, 0.39, 0, Math.PI * 2); x.fill();
+  // (the scenes draw the world y up, which mirrors the sprite: the glyph is mirrored here to read right there)
+  x.save(); x.translate(-0.98, 0); x.rotate(Math.PI / 2); x.scale(-1, 1);
+  x.fillStyle = CAR.number; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `900 ${livery.number > 9 ? 0.46 : 0.56}px system-ui, sans-serif`;
+  x.fillText(String(livery.number), 0, 0.03);
+  x.restore();
 
   // The roof's aerial, at the back of the roof
   x.fillStyle = CAR.plastic; x.beginPath(); x.arc(-1.25, 0.33, 0.05, 0, Math.PI * 2); x.fill();

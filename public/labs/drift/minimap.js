@@ -7,6 +7,7 @@
  *   minimap(canvas) → { draw(g, ghost) }   draws the run `g` (its track, its progress, its gate) and the ghost's pose, if any
  *   doneShare(g) → 0…1               the share of the lap behind the car
  */
+import { COLOURS, current as livery } from './livery.js';
 const SIZE = 76, PAD = 7, STEP = 3;
 
 /** The share of the lap already driven: the car's progress along the main road over its length. */
@@ -66,7 +67,7 @@ export function minimap(canvas) {
       // The car, where it really is (off the road or on a fork too)
       const c = fit.at({ x: g.car.x, y: g.car.y });
       x.fillStyle = ink.ring; x.beginPath(); x.arc(c.x, c.y, 4.5, 0, Math.PI * 2); x.fill();
-      x.fillStyle = ink.car; x.beginPath(); x.arc(c.x, c.y, 3, 0, Math.PI * 2); x.fill();
+      x.fillStyle = COLOURS[livery().colour] || ink.car; x.beginPath(); x.arc(c.x, c.y, 3, 0, Math.PI * 2); x.fill();
     },
   };
 }
