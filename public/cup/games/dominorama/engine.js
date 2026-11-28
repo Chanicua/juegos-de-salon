@@ -340,7 +340,7 @@ export function generar(semilla, nivel = 'facil') {
         const i = w.celdas.find(i => otra[i] !== valores[i] && unida(t.celdas, w.celdas.filter(j => j !== i)));
         w.celdas = w.celdas.filter(j => j !== i);
         const resto = w.celdas.map(j => valores[j]);
-        if (cumple(w, resto) !== true || w.tipo === 'suma' || !puedeFallar(w, mitades)) Object.assign(w, { tipo: 'suma', n: resto.reduce((a, b) => a + b, 0) });
+        if (cumple(w, resto) !== true || w.tipo === 'suma' || (resto.length < 2 && (w.tipo === 'igual' || w.tipo === 'distinto')) || !puedeFallar(w, mitades)) Object.assign(w, { tipo: 'suma', n: resto.reduce((a, b) => a + b, 0) });
         const cerca = t.zonas.filter(u => u !== w && u.celdas.length < 4 && u.celdas.some(j => Math.abs(celdas[j].r - celdas[i].r) + Math.abs(celdas[j].c - celdas[i].c) === 1)
           && !u.celdas.some(j => pareja[i] === j && valores[j] !== valores[i]));
         if (cerca.length) {
