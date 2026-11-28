@@ -1899,6 +1899,7 @@
     "tools/e2e/visual-refs.test.mjs",
     "tools/firebase/archive.test.mjs",
     "tools/firebase/launch.test.mjs",
+    "tools/firebase/memory-points-x10.test.mjs",
     "tools/firebase/rankings-history.test.mjs",
     "tools/firebase/rename-player.test.mjs",
     "tools/firebase/room-sweep.test.mjs",
