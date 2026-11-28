@@ -20,7 +20,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js';
 import { firebaseConfig } from '../assets/js/firebase-config.js';
 import { watchRooms, shallowCodes } from './rooms-watch.js';
-import { GAMES, SUELTOS, gameById, gameLabel as etiquetaRegistro, isTorneo, MODES, MODE_IDS, ROOM_MODE, modeIcon, isIndividualMode } from '../assets/js/games.js';
+import { ALL_GAMES, GAMES, SUELTOS, gameById, gameLabel as etiquetaRegistro, isTorneo, MODES, MODE_IDS, ROOM_MODE, modeIcon, isIndividualMode } from '../assets/js/games.js';
 import { juegosCopa } from '../cup/rules.js';
 import { LANGS } from '../assets/js/i18n.js';
 import { ENVS, notCounted, setNotCounted } from '../assets/js/transport/stats.js';
@@ -54,6 +54,10 @@ import {
   rangoAnterior, variacion, partidasDominio, finales, embudoSalas, dificultad, versiones, versionesEn, usuarios, cohortes,
   senales, SHARES_APP_NOTE, ordenTramos, embudoCopas, aCsv,
 } from './dominios.js';
+import {
+  RANGE_HIDDEN, MOBILE_TABS, DESKTOP_GROUPS, MOBILE_MORE_GROUPS,
+  shouldDeferRender, countNeedsReply, filterFeedbackRows, attentionItems, jumpResults,
+} from './ux.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -78,11 +82,15 @@ const S = {
   // The timeline (D-408): feedback messages, and what is picked in that view
   feedback: {}, unsubFeedback: null,
   // 💬 Feedback: every message (not only the range's) and where each one stands, read on first visit
-  fbTodo: null, fbEstado: {}, fbFiltro: 'open', fbCanal: 'all',
+  fbTodo: null, fbEstado: {}, fbFiltro: 'open', fbCanal: 'all', fbStage: null, fbNeedsReply: false, fbQuery: '',
+  unsubFbTodo: null, unsubFbEstado: null,
   // 📣 Campaigns (D-454): Firebase `splash/` (undefined until it answers, null if never saved) and the last save's outcome
   splash: undefined, unsubSplash: null, splashMsg: '',
   // 🧩 Site features and 🎨 skins (D-477): Firebase `controls/` (undefined until it answers), the tab shown and the last save
-  controls: undefined, unsubControls: null, flags: undefined, unsubFlags: null, controlsMsg: '', campTab: 'splash', campOpen: new Set(), campFoco: null, campPeek: new Set(), campStats: null, tlGrain: null, tlKinds: null, tlPeriod: null, tlAll: false,
+  controls: undefined, unsubControls: null, flags: undefined, unsubFlags: null, flagsReady: {}, unsubFlagsReady: null,
+  controlsMsg: '', campTab: 'splash', campOpen: new Set(), campFoco: null, campPeek: new Set(), campStats: null, tlGrain: null, tlKinds: null, tlPeriod: null, tlAll: false,
+  // 📊 Panel UX (lab: #seccion-panel-ux): smart live updates, grouped nav, quick jump, Summary alerts and Feedback inbox
+  panelUx: false, pendingUpdate: false, seeded: false,
 
   unsubRooms: null, unsubDays: null, unsubTorneos: null, unsubPush: null, unsubUad: [], tick: null,
   // Desde qué día está bajado `days`: un rango más largo obliga a pedir de nuevo, uno más corto no
@@ -167,7 +175,7 @@ function renderUser() {
 onAuthStateChanged(auth, user => {
   S.user = user;
   renderUser();
-  if (!user) { stopListening(); showScreen('screen-login'); $('#uid-help').hidden = true; $('#avisos-dueno').hidden = true; return; }
+  if (!user) { stopListening(); showScreen('screen-login'); $('#uid-help').hidden = true; $('#avisos-dueno').hidden = true; syncTopbarTools(); return; }
   $('#uid').textContent = user.uid;
   showScreen('screen-panel');
   listen();
@@ -200,9 +208,12 @@ function stopListening() {
   if (S.unsubTorneos) { S.unsubTorneos(); S.unsubTorneos = null; }
   if (S.unsubPush) { S.unsubPush(); S.unsubPush = null; }
   if (S.unsubFeedback) { S.unsubFeedback(); S.unsubFeedback = null; }
+  if (S.unsubFbTodo) { S.unsubFbTodo(); S.unsubFbTodo = null; S.fbTodo = null; }
+  if (S.unsubFbEstado) { S.unsubFbEstado(); S.unsubFbEstado = null; }
   if (S.unsubSplash) { S.unsubSplash(); S.unsubSplash = null; }
   if (S.unsubControls) { S.unsubControls(); S.unsubControls = null; }
   if (S.unsubFlags) { S.unsubFlags(); S.unsubFlags = null; }
+  if (S.unsubFlagsReady) { S.unsubFlagsReady(); S.unsubFlagsReady = null; }
   if (S.unsubKeys) { S.unsubKeys(); S.unsubKeys = null; }
   for (const f of S.unsubUad) f();
   S.unsubUad = [];
@@ -228,16 +239,16 @@ function listen() {
   // One UTC day more: a Pacific date's evening is in the next UTC bucket, its night before in the one before
   const desde = Math.min(rangoAnterior(rangeOf(S.range)).from - 1, S.desdeDia ?? Infinity, S.ruta?.sec === 'wbr' ? trendStart(weekOf(S.ruta.args[0])) - 1 : Infinity, S.ruta?.sec === 'reporte' ? reportStart(weekOf(S.ruta.args[0])) - 1 : Infinity, S.ruta?.sec === 'perfil' ? LAUNCH_DAY - PERFIL_ANTES - 1 : Infinity);
   S.desdeDia = desde;
-  S.unsubDays = onValue(query(ref(db, `stats/${S.env}/days`), orderByKey(), startAt(String(desde))), snap => { S.days = snap.val() || {}; S.daysLoaded = true; render(); }, denied);
+  S.unsubDays = onValue(query(ref(db, `stats/${S.env}/days`), orderByKey(), startAt(String(desde))), snap => { const first = !S.daysLoaded; S.days = snap.val() || {}; S.daysLoaded = true; first ? render() : renderLive(); }, denied);
   // The cups that were still alive on the first day loaded (D-473): every number of a period
   // (and of the one before it) only looks at cups that ended on or after its first day, so the
   // older ones, which only grow in number, are not downloaded. Two days of margin for the
   // Pacific-time timeline. A cup opened by its code or link is read on its own (`copaSuelta`).
   // Each result still arrives as a delta, so "playing now" and the table move on their own.
   const desdeMs = (desde - 2) * DAY_MS;
-  S.unsubTorneos = onValue(query(ref(db, 'torneos'), orderByChild('meta/end'), startAt(desdeMs)), snap => { S.torneos = { ...S.torneosSueltos, ...(snap.val() || {}) }; S.torneosLoaded = true; render(); }, denied);
+  S.unsubTorneos = onValue(query(ref(db, 'torneos'), orderByChild('meta/end'), startAt(desdeMs)), snap => { const first = !S.torneosLoaded; S.torneos = { ...S.torneosSueltos, ...(snap.val() || {}) }; S.torneosLoaded = true; first ? render() : renderLive(); }, denied);
   // Lo que deja notify.mjs en cada vuelta: la hora y las suscripciones vivas (D-233)
-  S.unsubPush = onValue(ref(db, `stats/${S.env}/push`), snap => { S.push = snap.val() || {}; render(); }, denied);
+  S.unsubPush = onValue(ref(db, `stats/${S.env}/push`), snap => { const first = S.push === null; S.push = snap.val() || {}; first ? render() : renderLive(); }, denied);
   // Uno al día (D-230): son de todos los entornos (la historia vive fuera de stats/). Sin permiso
   // (reglas viejas), queda vacío y el resto del panel sigue
   // The history comes from the index by day (D-475), from the first day loaded on, once the migration
@@ -246,21 +257,21 @@ function listen() {
   get(ref(db, UAD_INDICE)).then(m => {
     if (S.listenGen !== vuelta) return; // a newer listen() took over
     const h = m.exists()
-      ? onValue(query(ref(db, UAD_DIAS), orderByKey(), startAt(String(desde))), snap => { S.uad = { ...S.uad, historia: historiaDeDias(snap.val() || {}) }; render(); }, () => {})
-      : onValue(ref(db, 'unoAlDia'), snap => { S.uad = { ...S.uad, historia: snap.val() || {} }; render(); }, () => {});
+      ? onValue(query(ref(db, UAD_DIAS), orderByKey(), startAt(String(desde))), snap => { S.uad = { ...S.uad, historia: historiaDeDias(snap.val() || {}) }; renderLive(); }, () => {})
+      : onValue(ref(db, 'unoAlDia'), snap => { S.uad = { ...S.uad, historia: snap.val() || {} }; renderLive(); }, () => {});
     S.unsubUad.push(h);
   }).catch(() => {});
   for (const [clave, ruta] of [['invitados', 'invitados'], ['rachas', 'records/uno-al-dia-racha/siempre']]) {
-    S.unsubUad.push(onValue(ref(db, ruta), snap => { S.uad = { ...S.uad, [clave]: snap.val() || {} }; render(); }, () => {}));
+    S.unsubUad.push(onValue(ref(db, ruta), snap => { S.uad = { ...S.uad, [clave]: snap.val() || {} }; renderLive(); }, () => {}));
   }
   // Feedback for the timeline (D-408): the 🐞 reports and the inbox at the end of every game
   // Only the messages from the first day loaded on (D-473): the timeline is the only one that reads them
-  S.unsubFeedback = onValue(query(ref(db, 'feedback'), orderByChild('at'), startAt(desdeMs)), snap => { S.feedback = snap.val() || {}; render(); }, () => {});
+  S.unsubFeedback = onValue(query(ref(db, 'feedback'), orderByChild('at'), startAt(desdeMs)), snap => { S.feedback = snap.val() || {}; renderLive(); }, () => {});
   // 📣 Campaigns (D-454): the switches the home page reads
-  S.unsubSplash = onValue(ref(db, 'splash'), snap => { S.splash = snap.val(); render(); }, () => { S.splash = null; });
-  S.unsubControls = onValue(ref(db, 'controls'), snap => { S.controls = snap.val() || {}; render(); }, () => { S.controls = {}; });
-  S.unsubFlags = onValue(ref(db, 'flags'), snap => { S.flags = snap.val() || {}; render(); }, () => { S.flags = {}; });
-  S.tick = setInterval(render, 30000); // "hace 3 min" se actualiza solo
+  S.unsubSplash = onValue(ref(db, 'splash'), snap => { const first = S.splash === undefined; S.splash = snap.val(); first ? render() : renderLive(); }, () => { S.splash = null; });
+  S.unsubControls = onValue(ref(db, 'controls'), snap => { const first = S.controls === undefined; S.controls = snap.val() || {}; first ? render() : renderLive(); }, () => { S.controls = {}; });
+  S.unsubFlags = onValue(ref(db, 'flags'), snap => { const first = S.flags === undefined; S.flags = snap.val() || {}; first ? render() : renderLive(); }, () => { S.flags = {}; });
+  S.tick = setInterval(renderLive, 30000); // "hace 3 min" se actualiza solo
 }
 
 /* ------------------------------------------------------------------ */
@@ -1452,6 +1463,7 @@ const idCompartido = () => btoa(String.fromCharCode(...crypto.getRandomValues(ne
 const urlCompartido = id => new URL(`../wbr/?id=${id}`, location.href).href;
 
 async function leerCompartidos() {
+  if (!S.user) { S.wbrCompartidos = {}; return; }
   try { S.wbrCompartidos = (await get(ref(db, 'wbrShared'))).val() || {}; } catch { S.wbrCompartidos = {}; }
   render();
 }
@@ -1670,8 +1682,41 @@ function vistaResumen(now) {
     return tile(cifra, `${ico} ${nombre} · ${label}`, { href: ir(sec), cambio, info: extra, menosEsMejor });
   };
   const porDia = pd.grupo.byDay.map((d, i) => ({ day: d.day, grupo: d.total, individual: pd.individual.byDay[i].total, torneo: rc.porDia[i]?.total || 0 }));
+  let atencion = null;
+  if (S.panelUx) {
+    if (S.user) { escucharFeedback(); escucharFlagsListas(); }
+    const fbAll = S.fbTodo ? feedbackRows(S.fbTodo, S.fbEstado, 'all', 'all') : [];
+    const splashRows = S.splash !== undefined ? switches({ remote: S.splash, active: SPLASH_ACTIVE, campaigns: CAMPAIGNS }).filter(x => !x.archived) : [];
+    const cruces = splashRows.length ? overlaps(splashRows, todayOf(now)) : [];
+    const p = S.push || {};
+    const atrasada = S.push !== null && p.vuelta ? vueltaAtrasada(p.vuelta, now) : false;
+    const lat = latidoDelRango(p.dias, r);
+    const items = attentionItems({
+      feedbackRows: fbAll, flags: S.flags || {}, flagsReady: S.flagsReady || {}, flagState,
+      splashOverlaps: cruces, pushBehind: atrasada, heartbeatMaxGap: lat.dias ? lat.maxHueco : 0,
+    });
+    if (items.length) {
+      atencion = el('section', { class: 'panel atencion', 'aria-label': 'Needs attention' },
+        el('div', { class: 'atencion-cabeza' }, el('strong', {}, '⚡ Needs attention'), el('span', { class: 'muted small' }, `${items.length} item${items.length === 1 ? '' : 's'}`)),
+        el('div', { class: 'atencion-lista' }, ...items.map(it => (it.href
+          ? el('a', { class: `atencion-item atencion--${it.tone}`, href: it.href }, el('span', { 'aria-hidden': 'true' }, it.icon), el('span', {}, it.label))
+          : el('button', {
+            type: 'button', class: `atencion-item atencion--${it.tone}`,
+            onClick: () => {
+              if (it.action.sec === 'feedback') {
+                S.fbStage = it.action.fbStage ?? null;
+                S.fbNeedsReply = Boolean(it.action.fbNeedsReply);
+                S.fbFiltro = 'open';
+              }
+              if (it.action.campTab) S.campTab = it.action.campTab;
+              location.hash = ir(it.action.sec);
+            },
+          }, el('span', { 'aria-hidden': 'true' }, it.icon), el('span', {}, it.label))))));
+    }
+  }
   return [
     ...titulo(`📊 Summary · ${tituloRango()}`, 'Each card vs. the previous period of the same length. Pacific days.'),
+    atencion,
     franja('pulso'),
     el('div', { class: 'tiles' },
       tile(norte, '⭐ games finished', { cambio: vs(norte, norteA), info: 'main metric: rooms with an ending, offline games finished and The Cup games' }),
@@ -1986,10 +2031,16 @@ const FB_CANALES = [['all', 'App and email'], ['app', '🐞 App'], ['email', '�
 
 /** Every message, not only the range's, and where each stands: read the first time the section opens. */
 function escucharFeedback() {
-  if (S.fbTodo !== null) return;
+  if (S.fbTodo !== null || !S.user) return;
   S.fbTodo = {};
-  onValue(ref(db, 'feedback'), snap => { S.fbTodo = snap.val() || {}; render(); }, () => {});
-  onValue(ref(db, 'feedbackEstado'), snap => { S.fbEstado = snap.val() || {}; render(); }, () => {});
+  S.unsubFbTodo = onValue(ref(db, 'feedback'), snap => { const first = !Object.keys(S.fbTodo || {}).length; S.fbTodo = snap.val() || {}; first ? render() : renderLive(); }, () => {});
+  S.unsubFbEstado = onValue(ref(db, 'feedbackEstado'), snap => { S.fbEstado = snap.val() || {}; renderLive(); }, () => {});
+}
+
+/** Lab readiness verdicts (`flagsListas/`, owner-only), read once for Summary's attention bar (panel-ux). */
+function escucharFlagsListas() {
+  if (S.unsubFlagsReady || !S.user) return;
+  S.unsubFlagsReady = onValue(ref(db, 'flagsListas'), snap => { S.flagsReady = snap.val() || {}; renderLive(); }, () => { S.flagsReady = {}; });
 }
 
 function filaFeedback(f) {
@@ -2011,14 +2062,45 @@ function vistaFeedback() {
   escucharFeedback();
   const todas = feedbackRows(S.fbTodo || {}, S.fbEstado, 'all', S.fbCanal);
   const cuenta = countStages(todas);
-  const filas = todas.filter(r => FILTERS[S.fbFiltro](r.stage));
+  const sinResp = countNeedsReply(todas);
+  const filas = S.panelUx
+    ? filterFeedbackRows(todas, { bucket: S.fbFiltro, stage: S.fbStage, onlyNeedsReply: S.fbNeedsReply, query: S.fbQuery, gameName: id => (id ? gameLabel(id) : '') })
+    : todas.filter(r => FILTERS[S.fbFiltro](r.stage));
   const csv = () => filas.map(f => ({ date: fechaLabel(f.at), time: horaLabel(f.at), channel: f.channel, who: f.name, kind: f.tipo, game: f.game, stage: f.stage,
     issue: f.issue || '', prs: f.prs.map(p => `#${p.n} ${p.state}`).join(' '), replied: f.replied ? 'yes' : '', text: f.text }));
+  const stageTiles = STAGES.map(s => (S.panelUx
+    ? tile(cuenta[s], `${FB_STAGE[s][0]} ${FB_STAGE[s][1]}`, {
+      info: FB_STAGE[s][2],
+      pressed: S.fbStage === s,
+      onClick: () => { S.fbStage = S.fbStage === s ? null : s; render(); },
+    })
+    : tile(cuenta[s], `${FB_STAGE[s][0]} ${FB_STAGE[s][1]}`, { info: FB_STAGE[s][2] })));
+  const barraInbox = S.panelUx ? el('div', { class: 'fb-inbox' },
+    el('button', {
+      type: 'button', class: 'fb-reply-chip', 'aria-pressed': String(S.fbNeedsReply),
+      onClick: () => { S.fbNeedsReply = !S.fbNeedsReply; render(); },
+    }, `📧 Needs reply (${n(sinResp)})`),
+    el('input', {
+      id: 'fb-search', type: 'search', class: 'fb-buscar', value: S.fbQuery,
+      placeholder: 'Search text, player, game or #issue…', 'aria-label': 'Search feedback', autocomplete: 'off',
+      onInput: e => {
+        S.fbQuery = e.target.value;
+        S.fbSearchPos = [e.target.selectionStart, e.target.selectionEnd];
+        render();
+      },
+    }),
+    S.fbStage || S.fbNeedsReply || S.fbQuery ? el('button', {
+      type: 'button', class: 'btn btn--ghost btn--sm',
+      onClick: () => { S.fbStage = null; S.fbNeedsReply = false; S.fbQuery = ''; render(); },
+    }, 'Clear') : null,
+  ) : null;
   return [
     ...titulo('💬 Feedback', `Every message, from the app and hola@. Status follows its GitHub issue. ${ZONA_NOMBRE}.`),
-    el('div', { class: 'tiles' }, ...STAGES.map(s => tile(cuenta[s], `${FB_STAGE[s][0]} ${FB_STAGE[s][1]}`, { info: FB_STAGE[s][2] }))),
-    filtros(FB_FILTROS, S.fbFiltro, v => { S.fbFiltro = v; render(); }, 'Show'),
+    el('div', { class: 'tiles' }, ...stageTiles),
+    S.panelUx ? el('p', { class: 'muted small' }, 'Tap any stage tile above to filter by it.') : null,
+    filtros(FB_FILTROS, S.fbFiltro, v => { S.fbFiltro = v; S.fbStage = null; render(); }, 'Show'),
     filtros(FB_CANALES, S.fbCanal, v => { S.fbCanal = v; render(); }, 'From'),
+    barraInbox,
     conCsv(bloque(`Messages · ${n(filas.length)}`, 'Newest first. Tap an issue or a PR to open it on GitHub.',
       filas.length ? el('div', { class: 'historia' }, ...filas.map(filaFeedback)) : el('p', { class: 'empty' }, S.fbTodo && Object.keys(S.fbTodo).length ? 'Nothing here.' : 'Loading…')),
     'feedback', csv),
@@ -2599,12 +2681,15 @@ function vistaPerfil(now) {
 /*
  * On a phone, five tabs and ☰ More (lab: #seccion-panel-nav-more): the rest open in a sheet, in groups.
  * A computer keeps the whole column.
+ * Behind `panel-ux` (lab: #seccion-panel-ux), desktop groups the sidebar with its own scroll and mobile
+ * separates Controls (Campaigns, Lab keys, Labs) from Diagnostics.
  */
 const NAV_TABS = ['resumen', 'wbr', 'timeline', 'feedback'];
 const NAV_GROUPS = [['Players', ['grupo', 'individuales', 'usuarios', 'perfil']], ['Games', ['reporte', 'torneo', 'unoaldia']], ['Owner', ['trafico', 'pantallas', 'salud', 'campanas', 'llaves', 'labs']]];
 // Every section is on the bar or under ☰ More: one left out of both could not be reached on a phone
 for (const sec of SECCIONES) if (!NAV_TABS.includes(sec) && !NAV_GROUPS.some(([, secs]) => secs.includes(sec))) console.error(`panel: ${sec} is neither a tab nor under More`);
-flag('panel-nav-more').then(on => { S.navMore = on; if (S.user) render(); }).catch(() => {});
+flag('panel-nav-more').then(on => { S.navMore = on; if (S.user || S.seeded) render(); }).catch(() => {});
+flag('panel-ux').then(on => { S.panelUx = on; if (S.user || S.seeded) render(); else syncTopbarTools(); }).catch(() => {});
 
 function abrirMas(open) {
   const sheet = $('#nav-mas');
@@ -2633,27 +2718,82 @@ function renderNav(now) {
   const labs = (extra = {}) => el('a', { href: '../labs/', ...extra },
     el('span', { class: 'ico', 'aria-hidden': 'true' }, '🧪'), el('span', { class: 'nombre' }, 'Labs'),
     S.flags ? el('span', { class: 'campanas-tab-hoy', title: 'Lab flags live for everyone; switch them on their /labs/ cards' }, ` ${Object.keys(FLAGS).filter(id => flagState(S.flags, id) === 'all').length}/${Object.keys(FLAGS).length} 🚀`) : null);
-  nav.classList.toggle('nav--mas', !!S.navMore);
-  if (!S.navMore) { nav.replaceChildren(...SECCIONES.map(sec => tab(sec)), labs()); return; }
+  const useMore = Boolean(S.navMore || S.panelUx);
+  nav.classList.toggle('nav--mas', useMore);
+  nav.classList.toggle('nav--ux', Boolean(S.panelUx));
+  if (!useMore) { nav.replaceChildren(...SECCIONES.map(sec => tab(sec)), labs()); return; }
   // ☰ More stands for the section it holds when that one is open
-  const enMas = !NAV_TABS.includes(actual);
+  const tabs = S.panelUx ? MOBILE_TABS : NAV_TABS;
+  const groups = S.panelUx ? MOBILE_MORE_GROUPS : NAV_GROUPS;
+  const enMas = !tabs.includes(actual);
   const [icoMas, nombreMas] = enMas && SECCION[actual] ? SECCION[actual] : ['☰', 'More'];
   const sheet = el('dialog', { class: 'nav-mas', id: 'nav-mas', 'aria-label': 'More sections', onClick: ev => { if (ev.target === ev.currentTarget || ev.target.closest('a')) abrirMas(false); } },
     el('div', { class: 'nav-mas-hoja' },
-      ...NAV_GROUPS.map(([titulo, secs]) => el('section', {}, el('h3', {}, titulo),
+      ...groups.map(([titulo, secs]) => el('section', {}, el('h3', {}, titulo),
         el('div', { class: 'nav-mas-lista' }, ...secs.map(sec => (sec === 'labs' ? labs() : tab(sec)))))),
       el('button', { class: 'btn', type: 'button', onClick: () => abrirMas(false) }, 'Close')));
+  const moreBtn = el('button', { class: 'nav-mas-btn', type: 'button', 'aria-haspopup': 'dialog', 'aria-current': enMas ? 'page' : null, onClick: () => abrirMas(true) },
+    el('span', { class: 'ico', 'aria-hidden': 'true' }, icoMas), el('span', { class: 'nombre' }, enMas ? nombreMas : 'More'));
+  if (S.panelUx) {
+    // Desktop gets grouped scrollable sections; mobile keeps the 5-slot bottom bar + grouped More sheet
+    const deskGroups = DESKTOP_GROUPS.map(([titulo, secs]) => el('div', { class: 'nav-group' },
+      el('span', { class: 'nav-group-title' }, titulo),
+      ...secs.map(sec => (sec === 'labs' ? labs({ class: 'nav-extra' }) : tab(sec, tabs.includes(sec) ? {} : { class: 'nav-extra' })))));
+    nav.replaceChildren(...deskGroups, moreBtn, sheet);
+    return;
+  }
   nav.replaceChildren(
-    ...SECCIONES.map(sec => tab(sec, NAV_TABS.includes(sec) ? {} : { class: 'nav-extra' })), labs({ class: 'nav-extra' }),
-    el('button', { class: 'nav-mas-btn', type: 'button', 'aria-haspopup': 'dialog', 'aria-current': enMas ? 'page' : null, onClick: () => abrirMas(true) },
-      el('span', { class: 'ico', 'aria-hidden': 'true' }, icoMas), el('span', { class: 'nombre' }, enMas ? nombreMas : 'More')),
+    ...SECCIONES.map(sec => tab(sec, tabs.includes(sec) ? {} : { class: 'nav-extra' })), labs({ class: 'nav-extra' }),
+    moreBtn,
     sheet);
+}
+
+/** Syncs topbar tools (Quick jump, compact Excluded pill, body class) with `panel-ux` state. */
+function syncTopbarTools() {
+  const on = Boolean(S.panelUx);
+  const active = Boolean(S.user || S.seeded);
+  document.body.classList.toggle('panel-ux', on);
+  const jumpBtn = $('#panel-jump-btn');
+  if (jumpBtn) jumpBtn.hidden = !(on && active);
+  const pill = $('#no-contar-pill');
+  const label = $('#no-contar-label');
+  if (label) label.hidden = on;
+  if (pill) {
+    pill.hidden = !(on && active);
+    const ignored = notCounted();
+    pill.setAttribute('aria-pressed', String(ignored));
+    pill.replaceChildren(
+      el('span', { 'aria-hidden': 'true' }, ignored ? '🙈' : '👁'),
+      el('span', { class: 'excluir-txt' }, ignored ? ' Excluded' : ' Counting'),
+    );
+  }
+  syncRefreshPill();
+}
+
+function syncRefreshPill() {
+  const btn = $('#panel-refresh');
+  if (btn) btn.hidden = !(S.panelUx && S.pendingUpdate);
+}
+
+/** Live background update (30 s tick or Firebase push): deferred when reading analytical views or selecting text. */
+function renderLive() {
+  if (!S.panelUx) { render(); return; }
+  const sel = globalThis.getSelection?.();
+  const hasSelection = Boolean(sel && !sel.isCollapsed && sel.toString().trim());
+  const dialogOpen = Boolean($('#nav-mas')?.open || $('#panel-jump')?.open);
+  const inputFocused = Boolean(document.activeElement?.closest?.('#vista input, #vista textarea, #panel-jump input'));
+  if (shouldDeferRender({ sec: S.ruta.sec, source: 'live', hasSelection, dialogOpen, inputFocused, loaded: S.daysLoaded })) {
+    S.pendingUpdate = true;
+    syncRefreshPill();
+    return;
+  }
+  render();
 }
 
 /** A redraw within the second, not one per message: a live room sends many (D-473). */
 function renderSoon() {
   if (S.renderTimer) return;
-  S.renderTimer = setTimeout(() => { S.renderTimer = null; render(); }, 1000);
+  S.renderTimer = setTimeout(() => { S.renderTimer = null; renderLive(); }, 1000);
 }
 
 /**
@@ -2679,14 +2819,17 @@ async function copaSuelta(q) {
 
 function render() {
   const now = Date.now();
-  // "Today" is the Pacific date (D-561): say how much of it has gone by
-  $('#range-note').textContent = S.range === 'today' ? hoyUtcLabel(now) : '';
+  S.pendingUpdate = false;
+  syncTopbarTools();
   // A date being picked is not redrawn under the finger: it saves on change, and that redraws
   if ((S.ruta.sec === 'campanas' || S.ruta.sec === 'llaves') && document.activeElement?.closest?.('#vista input')) return;
   MARCAS = versiones(S.days);
   const { sec, args } = S.ruta;
-  // The WBR has its own weeks: the range picker would only mislead there
-  const rangoLabel = $('#range')?.closest('label'); if (rangoLabel) rangoLabel.hidden = sec === 'wbr' || sec === 'reporte';
+  // Hide Range on views that ignore it: under panel-ux, Feedback, Lab keys and Now join WBR and Games
+  const hideRange = S.panelUx ? RANGE_HIDDEN.has(sec) : (sec === 'wbr' || sec === 'reporte');
+  const rangoLabel = $('#range')?.closest('label'); if (rangoLabel) rangoLabel.hidden = hideRange;
+  // "Today" is the Pacific date (D-561): say how much of it has gone by (only when Range applies)
+  $('#range-note').textContent = !hideRange && S.range === 'today' ? hoyUtcLabel(now) : '';
   let nodos;
   if (sec === 'torneo' && args[0]) nodos = vistaFichaCopa(args[0].toUpperCase(), now);
   else if (sec === 'torneo') nodos = vistaCopa(now);
@@ -2709,6 +2852,11 @@ function render() {
   else if (sec === 'llaves') nodos = vistaLlaves(now);
   else nodos = vistaResumen(now);
   pintarVista(nodos.flat().filter(Boolean));
+  if (S.fbSearchPos && sec === 'feedback') {
+    const inp = $('#fb-search');
+    if (inp) { inp.focus(); try { inp.setSelectionRange(S.fbSearchPos[0], S.fbSearchPos[1]); } catch (_) {} }
+    S.fbSearchPos = null;
+  }
   renderNav(now);
   $('#updated').textContent = `Updated ${horaLabel(now)} · ${ZONA_NOMBRE}`;
 }
@@ -2718,16 +2866,24 @@ function render() {
  * with a redraw every 30 s and on each Firebase update, the splash restarted mid-loop and flashed.
  * So a card whose Quick look is open stays in the page: its other parts are swapped around the
  * preview, and the rest of the view is laid around the card.
+ * Under `panel-ux`, horizontal scroll positions of wide tables (`.wbr-scroll`, `.grilla`, `.pant-scroll`)
+ * are also preserved across redraws.
  */
 function pintarVista(nodos) {
   const vista = $('#vista');
+  const SCROLL_SEL = '.wbr-scroll, .grilla, .pant-scroll';
+  const savedScroll = S.panelUx ? [...vista.querySelectorAll(SCROLL_SEL)].map(n => n.scrollLeft) : null;
+  const restoreScroll = () => {
+    if (!savedScroll?.length) return;
+    vista.querySelectorAll(SCROLL_SEL).forEach((n, i) => { if (savedScroll[i]) n.scrollLeft = savedScroll[i]; });
+  };
   // The preview is the card's `.vistazo` (the frame and its health line); its play state is on the frame
   const VISTA = ':scope > .vistazo', juega = a => a.querySelector(`${VISTA} > .vistazo-marco`)?.dataset.play;
   const viejos = new Map([...vista.querySelectorAll(':scope > article.campana')].filter(a => a.querySelector(VISTA)).map(a => [a.id, a]));
   // A card is kept only if its preview did not change from still to playing
   const quedan = nodos.filter(n => n.id && viejos.has(n.id) && n.querySelector?.(VISTA) && juega(n) === juega(viejos.get(n.id)));
   const enOrden = quedan.map(n => n.id).join() === [...viejos.keys()].filter(id => quedan.some(n => n.id === id)).join();
-  if (!quedan.length || !enOrden) { vista.replaceChildren(...nodos); return; }
+  if (!quedan.length || !enOrden) { vista.replaceChildren(...nodos); restoreScroll(); return; }
   const fijos = new Set();
   const lista = nodos.map(n => {
     const viejo = quedan.includes(n) ? viejos.get(n.id) : null;
@@ -2748,6 +2904,7 @@ function pintarVista(nodos) {
     if (!fijos.has(n)) { if (antes) antes.after(n); else vista.prepend(n); }
     antes = n;
   }
+  restoreScroll();
 }
 
 /** La URL cambió (un enlace, Atrás, una dirección pegada): se dibuja esa vista desde arriba. */
@@ -2832,15 +2989,108 @@ $('#range').addEventListener('change', e => cambiarRango(e.target.value));
 {
   const box = $('#no-contar');
   box.checked = notCounted();
-  box.addEventListener('change', () => setNotCounted(box.checked));
+  box.addEventListener('change', () => { setNotCounted(box.checked); syncTopbarTools(); });
+  $('#no-contar-pill')?.addEventListener('click', () => {
+    const next = !notCounted();
+    setNotCounted(next);
+    box.checked = next;
+    syncTopbarTools();
+  });
 }
+
+// 🔄 Deferred live-update refresh pill (panel-ux)
+$('#panel-refresh')?.addEventListener('click', () => render());
+
+// ⌘K / 🔍 Quick Jump dialog (panel-ux), mounted once on body so redraws never disturb it
+let jumpDialog = null;
+function ensureJumpDialog() {
+  if (jumpDialog) return jumpDialog;
+  let active = 0;
+  let items = [];
+  const input = el('input', { type: 'search', class: 'jump-input', placeholder: 'Jump to section, game, cup or room code…', 'aria-label': 'Quick jump', autocomplete: 'off' });
+  const status = el('p', { class: 'muted small jump-msg', role: 'status', hidden: true });
+  const list = el('div', { class: 'jump-list', role: 'listbox', 'aria-label': 'Jump results' });
+  const close = () => { dlg.close?.(); dlg.removeAttribute('open'); };
+  const pick = async item => {
+    if (!item) return;
+    if (item.lookupCup) {
+      status.hidden = false; status.textContent = `Looking up ${item.lookupCup}…`;
+      const code = await copaSuelta(item.lookupCup);
+      if (!code) { status.textContent = `No cup found for "${item.lookupCup}".`; return; }
+      close();
+      location.hash = ir('torneo', [code]);
+      return;
+    }
+    close();
+    if (item.href) { location.href = item.href; return; }
+    location.hash = ir(item.sec, item.args || []);
+  };
+  const buildData = () => {
+    const groupOf = sec => DESKTOP_GROUPS.find(([, secs]) => secs.includes(sec))?.[0] || '';
+    const sections = [
+      ...SECCIONES.map(id => ({ id, icon: SECCION[id]?.[0] || '·', label: SECCION[id]?.[1] || id, group: groupOf(id) })),
+      { id: 'labs', icon: '🧪', label: 'Labs', group: 'Controls', href: '../labs/' },
+    ];
+    const games = ALL_GAMES.filter(g => !g.torneo).map(g => ({
+      id: g.id, slug: g.slug || g.path?.replace(/\/$/, '') || g.id, emoji: g.emoji || '🎮',
+      label: g.name?.[PANEL_LANG] || g.name?.es || g.id, es: g.name?.es || '',
+    }));
+    const cups = Object.entries(S.torneos || {}).map(([code, c]) => ({ code, name: c?.meta?.name || code, alias: c?.meta?.alias || '' }));
+    const rooms = Object.entries(S.rooms || {}).map(([code, r]) => ({
+      code, game: r?.game || '', gameLabel: r?.game ? gameLabel(r.game) : '',
+      players: Object.values(r?.players || {}).map(p => p?.name).filter(Boolean),
+    }));
+    return { sections, games, cups, rooms };
+  };
+  const draw = () => {
+    status.hidden = true;
+    items = jumpResults(input.value, buildData());
+    if (active >= items.length) active = 0;
+    list.replaceChildren(...(items.length
+      ? items.map((it, i) => el('button', {
+        type: 'button', role: 'option', class: `jump-item${i === active ? ' on' : ''}`, 'aria-selected': String(i === active),
+        onMouseenter: () => { active = i; list.querySelectorAll('.jump-item').forEach((b, k) => { b.classList.toggle('on', k === active); b.setAttribute('aria-selected', String(k === active)); }); },
+        onClick: () => pick(it),
+      }, el('span', { class: 'jump-ico', 'aria-hidden': 'true' }, it.icon),
+      el('span', { class: 'jump-main' }, el('strong', {}, it.title), el('small', {}, it.sub))))
+      : [el('p', { class: 'empty jump-empty' }, 'No matches.')]));
+  };
+  input.addEventListener('input', () => { active = 0; draw(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (items.length) { active = (active + 1) % items.length; draw(); } }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (items.length) { active = (active - 1 + items.length) % items.length; draw(); } }
+    else if (e.key === 'Enter') { e.preventDefault(); pick(items[active]); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  const dlg = el('dialog', { class: 'panel-jump', id: 'panel-jump', 'aria-label': 'Quick jump', onClick: ev => { if (ev.target === dlg) close(); } },
+    el('div', { class: 'jump-box' },
+      el('div', { class: 'jump-head' }, input, el('button', { type: 'button', class: 'icono-btn', 'aria-label': 'Close', onClick: close }, '✕')),
+      status, list));
+  document.body.append(dlg);
+  jumpDialog = {
+    open() {
+      input.value = ''; active = 0; draw();
+      dlg.showModal?.() ?? dlg.setAttribute('open', '');
+      input.focus();
+    },
+    close,
+  };
+  return jumpDialog;
+}
+$('#panel-jump-btn')?.addEventListener('click', () => { if (S.panelUx) ensureJumpDialog().open(); });
+window.addEventListener('keydown', e => {
+  if (!S.panelUx || (!S.user && !S.seeded)) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); ensureJumpDialog().open(); }
+});
 
 // Gancho de solo lectura para pruebas (C-14): permite dibujar con datos sembrados sin entrar.
 // `vista` es una ruta (`/torneo/OFICI`) o, como antes, el nombre de una vista (`torneo`).
 window.__panel = {
   get state() { return S; },
-  seed({ rooms = {}, days = {}, torneos = {}, push = null, uad = null, feedback = {}, feedbackEstado = {}, splash = null, controls = {}, flags = {}, campTab = null, daysLoaded = true, perfilUso = {}, jugadores = {}, vista }) {
+  tick() { renderLive(); },
+  seed({ rooms = {}, days = {}, torneos = {}, push = null, uad = null, feedback = {}, feedbackEstado = {}, splash = null, controls = {}, flags = {}, flagsReady = {}, campTab = null, daysLoaded = true, perfilUso = {}, jugadores = {}, vista }) {
     stopListening();
+    S.seeded = true;
     // 🎖️ Profile (D-615): the named use and the players created, with their names
     S.perfilUso = perfilUso; S.perfilJugadores = jugadores;
     S.perfilNombres = Object.fromEntries(Object.entries(jugadores).filter(([, p]) => p?.n).map(([jid, p]) => [jid, p.n]));
@@ -2849,6 +3099,7 @@ window.__panel = {
     S.splash = splash;
     S.controls = controls;
     S.flags = flags;
+    S.flagsReady = flagsReady;
     if (campTab) S.campTab = campTab;
     S.rooms = rooms; S.days = days; S.daysLoaded = daysLoaded; S.torneos = torneos; S.torneosLoaded = true; S.push = push;
     if (uad) S.uad = { historia: {}, invitados: {}, rachas: {}, ...uad };

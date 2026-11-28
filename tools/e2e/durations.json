@@ -172,6 +172,7 @@
  "offline.mjs": 18,
  "pages-footer-bottom.mjs": 40,
  "paint-mines/game.mjs": 35,
+ "panel/ux.mjs": 18,
  "panel/views.mjs": 55,
  "play-fold.mjs": 30,
  "plots/numbers.mjs": 46,
