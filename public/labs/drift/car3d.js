@@ -3,7 +3,7 @@
  * de auto de rally»; then «pule más el diseño … más realista»). Built in its own frame (x forward, y
  * left, z up, the ground at z 0) as the parts scene3d.js draws with the car's pose:
  *
- *   carMeshes() → { body, glass, trim, wheelFront, wheelBack, lights, brake, shadow }
+ *   carMeshes(livery) → { body, glass, trim, wheelFront, wheelBack, lights, brake, shadow }
  *
  * How it is made, so it reads as a car and not as boxes:
  * - The lower body is lofted through sixty cross-sections from the nose to the tail. Each section's
@@ -26,6 +26,7 @@
  * y ±0.85, z 0.36.
  */
 import { Mesh, rgb } from './gl3d.js';
+import { COLOURS, DEFAULT, shades } from './livery.js';
 
 export const CAR3D = {
   body: '#ff2e88', roof: '#e8237a', stripe: '#ffffff', band: '#ffd23f', glass: '#1e2433',
@@ -87,9 +88,18 @@ const bodyRef = (...pts) => [Math.max(-1.7, Math.min(1.7, pts.reduce((s, p) => s
 
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
-export function carMeshes() {
+/** A digit's seven segments in a cell 0.11 m wide and 0.22 m high (u across, v up), and the ones each digit lights. */
+const DW = 0.055, DH = 0.11, DT = 0.034;
+const SEGMENTS = {
+  a: [-DW, DH - DT, DW, DH], b: [DW - DT, 0, DW, DH], c: [DW - DT, -DH, DW, 0], d: [-DW, -DH, DW, -DH + DT],
+  e: [-DW, -DH, -DW + DT, 0], f: [-DW, 0, -DW + DT, DH], g: [-DW, -DT / 2, DW, DT / 2],
+};
+const DIGITS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'].map(s => s.split(''));
+
+export function carMeshes(livery = DEFAULT) {
   const body = new Mesh(), glass = new Mesh(), trim = new Mesh(), wheelFront = new Mesh(), wheelBack = new Mesh(), lights = new Mesh(), brake = new Mesh(), shadow = new Mesh();
-  const C = Object.fromEntries(Object.entries(CAR3D).map(([k, v]) => [k, rgb(v)]));
+  const paint = shades(COLOURS[livery.colour] || COLOURS[DEFAULT.colour]);
+  const C = Object.fromEntries(Object.entries({ ...CAR3D, body: paint.body, roof: paint.roof }).map(([k, v]) => [k, rgb(v)]));
   const B = C.body, DUST = mix(C.body, C.mud, 0.45), ROOF = C.roof;
 
   /* ---- The lower body: sections from the nose to the tail ---- */
@@ -201,7 +211,7 @@ export function carMeshes() {
     }
     for (const xl of [0.8, -0.78]) quadOut(trim, [xl, y(xl), 0.44], [xl - 0.012, y(xl), 0.44], [xl - 0.012, y(xl), 0.96], [xl, y(xl), 0.96], C.plastic, ref);
     trim.box(-0.62, y(-0.62) * 1.01, 0.88, 0.07, 0.01, 0.015, 0, [C.plastic, C.plastic]);
-    // The number «17» on a white rounded plate, set out from the flank so it never sinks into the paint
+    // The number on a white rounded plate, set out from the flank so it never sinks into the paint
     const nx = 0.0, nz = 0.75, ex = 0.22, ez = 0.15, yy = side * (halfW(nx) + 0.03), n = 24;
     const plate = a => { const c = Math.cos(a), s = Math.sin(a), k = 4;   // a superellipse: a plate with round corners
       return [nx + ex * Math.sign(c) * Math.pow(Math.abs(c), 2 / k), yy, nz + ez * Math.sign(s) * Math.pow(Math.abs(s), 2 / k)]; };
@@ -209,13 +219,12 @@ export function carMeshes() {
     // Drawn the right way round from its own side: on the left flank the viewer's right is −x
     const sr = side > 0 ? -1 : 1, y2 = side * (halfW(nx) + 0.036), P = (u, v) => [nx + sr * u, y2, nz + v];
     const digit = (...q) => quadOut(trim, ...q.map(([u, v]) => P(u, v)), C.number, [nx, 0, nz]);
-    // «1»: a stem, its flag and its foot
-    digit([-0.105, 0.11], [-0.065, 0.11], [-0.065, -0.11], [-0.105, -0.11]);
-    digit([-0.105, 0.11], [-0.105, 0.072], [-0.15, 0.05], [-0.15, 0.085]);
-    digit([-0.145, -0.11], [-0.025, -0.11], [-0.025, -0.08], [-0.145, -0.08]);
-    // «7»: its top bar and its leg
-    digit([0.0, 0.11], [0.15, 0.11], [0.15, 0.075], [0.0, 0.075]);
-    digit([0.15, 0.11], [0.11, 0.11], [0.03, -0.11], [0.07, -0.11]);
+    // The player's number (livery.js), its digits drawn as segments, one or two side by side
+    const ds = String(livery.number).split('').map(Number);
+    ds.forEach((d, i) => {
+      const cu = ds.length > 1 ? (i ? 0.075 : -0.075) : 0;
+      for (const seg of DIGITS[d]) { const [u0, v0, u1, v1] = SEGMENTS[seg]; digit([cu + u0, v1], [cu + u1, v1], [cu + u1, v0], [cu + u0, v0]); }
+    });
   }
 
   /* ---- The nose: headlights, grille, intake, skid plate, tow hook, the spotlight pod ---- */

@@ -12,6 +12,8 @@ const ES = {
   ui: {
     docTitle: 'Derrape 🏁 · Juegos de Salón', gameChip: '🏁 Derrape', menu: '‹ Laboratorio',
     title: 'Derrape', lead: 'Derrapa contra el reloj por un camino de tierra, puerta por puerta.',
+    liveryTitle: '🎨 Tu auto', liveryColour: 'Color', liveryNumber: 'Número', liveryLess: 'Bajar el número', liveryMore: 'Subir el número',
+    colours: { pink: 'Rosado', red: 'Rojo', orange: 'Naranjo', green: 'Verde', blue: 'Azul', black: 'Negro' },
     controlsLabel: 'Controles', ctlSimple: '👆 Simple', ctlPro: '🎮 Pro', howSimple: '👆 Simple: mantén un dedo para avanzar y deslízalo para girar; mantén otro dedo para frenar.', hintSimple: '👆 Mantén y desliza para girar\n✌️ Otro dedo: mantén para frenar, toca para derrapar',
     howTitle: '🏁 Cómo se juega', play: '🏁 Jugar', go: '¡A correr!',
     sceneLabel: 'Cómo ves la carrera', scene2d: '🗺️ Vista 2D', scene3d: '🚗 Vista 3D',
@@ -51,6 +53,8 @@ const EN = {
   ui: {
     docTitle: 'Drift 🏁 · Parlor Games', gameChip: '🏁 Drift', menu: '‹ Lab',
     title: 'Drift', lead: 'Slide against the clock down a dirt road, gate by gate.',
+    liveryTitle: '🎨 Your car', liveryColour: 'Colour', liveryNumber: 'Number', liveryLess: 'Lower the number', liveryMore: 'Raise the number',
+    colours: { pink: 'Pink', red: 'Red', orange: 'Orange', green: 'Green', blue: 'Blue', black: 'Black' },
     controlsLabel: 'Controls', ctlSimple: '👆 Simple', ctlPro: '🎮 Pro', howSimple: '👆 Simple: hold a finger down to go and slide it to steer; hold another finger to brake.', hintSimple: '👆 Hold and slide to steer\n✌️ Another finger: hold to brake, tap to drift',
     howTitle: '🏁 How to play', play: '🏁 Play', go: 'Go!',
     sceneLabel: 'How you see the race', scene2d: '🗺️ 2D view', scene3d: '🚗 3D view',
@@ -90,6 +94,8 @@ const PT = {
   ui: {
     docTitle: 'Derrapagem 🏁 · Jogos de Salão', gameChip: '🏁 Derrapagem', menu: '‹ Laboratório',
     title: 'Derrapagem', lead: 'Derrape contra o relógio numa estrada de terra, portão por portão.',
+    liveryTitle: '🎨 Seu carro', liveryColour: 'Cor', liveryNumber: 'Número', liveryLess: 'Diminuir o número', liveryMore: 'Aumentar o número',
+    colours: { pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', green: 'Verde', blue: 'Azul', black: 'Preto' },
     controlsLabel: 'Controles', ctlSimple: '👆 Simples', ctlPro: '🎮 Pro', howSimple: '👆 Simples: segure um dedo para andar e deslize para virar; segure outro dedo para frear.', hintSimple: '👆 Segure e deslize para virar\n✌️ Outro dedo: segure para frear, toque para derrapar',
     howTitle: '🏁 Como se joga', play: '🏁 Jogar', go: 'Já!',
     sceneLabel: 'Como você vê a corrida', scene2d: '🗺️ Visão 2D', scene3d: '🚗 Visão 3D',

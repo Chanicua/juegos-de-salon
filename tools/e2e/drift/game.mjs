@@ -33,6 +33,14 @@ for (const width of [375, 320]) {
     await b.evaluate("document.querySelector('#controls-pick [data-controls=wheel]').click(); 1");
     ok(await b.evaluate("document.querySelector('#controls-pick [data-controls=wheel]').getAttribute('aria-pressed') === 'true' && JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning')).view.scheme === 'wheel'"), `${width}: tapping Pro chooses it and keeps it`);
   }
+  // The car (the redesign B1): the car's own colour and number, a colour and a number chosen and kept
+  ok(await b.evaluate("document.querySelectorAll('#livery-colours button').length === 6 && document.querySelector('#livery-colours [data-colour=pink]').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === '17'"), `${width}: the cover's car: six colours, pink and 17 to start`);
+  await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').click(); const n = document.getElementById('livery-number'); n.value = '41'; n.dispatchEvent(new Event('change')); document.getElementById('livery-more').click(); 1");
+  ok(await b.evaluate("(l => l.colour === 'green' && l.number === 42)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')))") && await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === '42'"), `${width}: the cover's car: green, 41 typed and + makes 42, kept on the phone`);
+  ok(await b.evaluate("(c => c.width > 0 && c.height > c.width)(document.getElementById('livery-car'))"), `${width}: the cover's car is drawn, pointing up`);
+  await b.evaluate("document.querySelector('.dr-livery').scrollIntoView({ block: 'center' }); 1");
+  await b.shot(`cover-car-${width}`);
+  await b.evaluate("scrollTo(0, 0); 1");
   await doubleTap(b, '#btn-play');
   ok(await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 2000), `${width}: «Jugar» opens the stage`);
   ok(await b.evaluate("!document.getElementById('cuenta')"), `${width}: no countdown in the lab`);
