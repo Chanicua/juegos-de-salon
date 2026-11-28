@@ -63,11 +63,12 @@ let sc = null, input = null;
 const G = { rec: recorder(), ghost: null, own: null, recording: false, newRecord: false };
 /**
  * The pace driver's ghost (pacer.js): until a circuit has a record on this phone, the run races the
- * intermediate driver's lap of it (the owner, 2026-11-27). Driven once per circuit, view and controls.
+ * intermediate driver's lap of it (the owner, 2026-11-27). Driven once per circuit and view, on Simple.
  */
 const pacers = new Map();
 function pacerFor(track, level = 'intermediate') {
-  const scheme = view[schemeKey(view)] === 'stick' ? 'stick' : 'wheel', key = `${track.id}:${level}:${view.scene}:${scheme}:${view.reach}`;
+  // On Simple whatever the player drives with: one bar for Simple and Pro (decision 17, one ranking)
+  const scheme = 'simple', key = `${track.id}:${level}:${view.scene}:${scheme}:${view.reach}`;
   if (!pacers.has(key)) pacers.set(key, pacerGhost(track, { view: view.scene === '3d' ? '3d' : '2d', reach: view.reach || 75, scheme, level }));
   return pacers.get(key);
 }
@@ -138,7 +139,19 @@ function sceneFor(want) {
 
 /** The rules, with step 2 in the words of the chosen view's controls (one finger is 3D's default). */
 function renderHow() {
-  $('#how').replaceChildren(...L.como.map((s, i) => el('li', {}, i === 1 && view[schemeKey(view)] === 'stick' ? T.howStick : s)));
+  const second = { simple: T.howSimple, stick: T.howStick }[view[schemeKey(view)]];
+  $('#how').replaceChildren(...L.como.map((s, i) => el('li', {}, i === 1 && second ? second : s)));
+}
+
+/** The cover's choice of controls (decision 17): Simple or Pro (the wheel and pedal), for both views. */
+function renderControlsPick() {
+  const pick = $('#controls-pick');
+  pick.setAttribute('aria-label', T.controlsLabel);
+  const paint = () => pick.replaceChildren(...[['simple', T.ctlSimple], ['wheel', T.ctlPro]].map(([k, label]) => el('button', {
+    type: 'button', class: view[schemeKey(view)] === k ? 'on' : '', 'aria-pressed': String(view[schemeKey(view)] === k), 'data-controls': k,
+    onClick: () => { SFX.tap(); view.scheme = view.scheme3d = k; saveView(view); paint(); renderHow(); },
+  }, label)));
+  paint();
 }
 
 /** The cover's choice of ghost: my record, the intermediate driver or the expert, kept on this phone. */
@@ -195,7 +208,7 @@ function setControls() {
   input = controls($('#stage'), { scheme: view[schemeKey(view)], reach: view.reach, onFirst: () => $('#hint').classList.add('fuera') });
   const hint = $('#hint');
   hint.dataset.scheme = input.scheme;
-  hint.replaceChildren(...(input.scheme === 'wheel' ? [T.hintSteer, T.hintPedal] : [input.scheme === 'stick' ? T.hintStick : T.hint]).map(x => el('span', {}, x)));
+  hint.replaceChildren(...(input.scheme === 'wheel' ? [T.hintSteer, T.hintPedal] : [{ simple: T.hintSimple, stick: T.hintStick }[input.scheme] || T.hint]).map(x => el('span', {}, x)));
 }
 
 /**
@@ -457,6 +470,7 @@ function init() {
       if (S.g && S.track.id !== stage().id) { newRun(); return; }
       // Another view: its scene on a fresh canvas, its own values already in TUNING
       if (S.g && (sc?.kind || '2d') !== view.scene) { sc = sceneFor(view.scene); sc.resize(); renderHow(); }
+      renderControlsPick(); renderHow();
       // Another setting grows other trees: the car hits what it sees
       if (S.g) arm(S.g.track);
       // The controls are rebuilt with the panel's scheme and thumb travel; a new scheme shows its hint again
@@ -469,6 +483,7 @@ function init() {
   addEventListener('pagehide', pause);
   addEventListener('resize', () => sc?.resize());
   renderGhostPick();
+  renderControlsPick();
   renderResumeSlot();
 }
 

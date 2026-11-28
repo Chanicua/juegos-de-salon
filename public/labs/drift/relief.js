@@ -31,6 +31,12 @@ const KINDS = {
   whoops: { a: [0.45, 0.45], len: [36, 36], jumps: true },
 };
 const FLAT_START = 70, FLAT_END = 50, STRAIGHT_BEFORE = 20, STRAIGHT_AFTER = 90, STRAIGHT_K = 1 / 90;
+/**
+ * Over the flight itself (from the jump to FLIGHT m past its end) the road must be truly straight: with
+ * the turbo (the redesign A2) a car hops whoops at 50 m/s and flies some 56 m, and a road bending
+ * gently under it (a 280 m radius) landed it 3 m off its line, into a bend, off the road.
+ */
+const FLIGHT = 40, FLIGHT_K = 1 / 600;
 /** Room between two jumps, m (and up to twice that). */
 const JUMP_GAP = 160;
 /**
@@ -92,7 +98,7 @@ export function relief(track) {
   ];
   // Whether the road runs nearly straight from `from` to `to` m (round the start line on a circuit)
   const inside = (x, from, to) => (x >= from && x <= to) || (track.loop && (x + L <= to || x - L >= from));
-  const straight = (from, to) => P.every(p => !inside(p.s, from, to) || Math.abs(p.k) <= STRAIGHT_K);
+  const straight = (from, to, most = STRAIGHT_K) => P.every(p => !inside(p.s, from, to) || Math.abs(p.k) <= most);
   const free = (from, to) => busy.every(([a, b]) => to < a || from > b);
   const features = [];
   const add = (kind, from, len, a) => features.push({ kind, from: Math.round(from * 10) / 10, len: Math.round(len * 10) / 10, a: Math.round(a * 100) / 100 });
@@ -103,7 +109,7 @@ export function relief(track) {
     const kind = jumps % 2 ? 'whoops' : 'crest', K = KINDS[kind], len = Math.round(between(K.len) * 10) / 10, to = s + len;
     // …and no gate on it or just past it: a car hopping cannot steer through the posts
     const gateFree = (track.gates || []).every(g => g.s < s - 10 || g.s > to + 25);
-    if (to <= L - FLAT_END && gateFree && straight(s - STRAIGHT_BEFORE, to + STRAIGHT_AFTER) && free(s, to + STRAIGHT_AFTER)) {
+    if (to <= L - FLAT_END && gateFree && straight(s - STRAIGHT_BEFORE, to + STRAIGHT_AFTER) && straight(s, to + FLIGHT, FLIGHT_K) && free(s, to + STRAIGHT_AFTER)) {
       add(kind, s, len, between(K.a));
       jumps++;
       s = to + JUMP_GAP + rnd() * JUMP_GAP;
