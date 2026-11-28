@@ -77,6 +77,12 @@ lugar; el rango y el entorno van detrás solo si no son los de siempre (`#/cup?r
 Los enlaces de antes (`#torneo`, `#resumen`, `#juegos`) siguen sirviendo.
 On a phone the bar holds 📊 Summary, WBR, 🕑 Timeline, Feedback and ☰ More; the rest, 🩺 Health included, is under More.
 
+**Panel UX improvements (lab flag `panel-ux`, `#seccion-panel-ux`, `public/panel/ux.js`):** instant runtime rollback by flipping `flags/panel-ux` to `off` on `/labs/` (zero PR). When on:
+- **Calm live updates:** background 30 s ticks and Firebase updates on analytical views (or while selecting text, typing or holding a dialog open) defer to a clickable **🔄 New data · Refresh** pill instead of wiping the DOM; horizontal scroll positions of wide tables (`.wbr-scroll`, `.grilla`, `.pant-scroll`) survive redraws.
+- **Grouped navigation:** desktop (`≥ 960 px`) groups the sticky sidebar into **Daily · Games · Players · Diagnostics · Controls** with its own scroll so the bottom controls never clip on a laptop; mobile separates **Controls** (`Campaigns`, `Lab keys`, `Labs`) from **Diagnostics** inside ☰ More.
+- **Cleaner toolbar & Quick Jump:** `Range` hides on views that ignore it (`Feedback`, `Lab keys`, `Now`, `WBR`, `Games`) and carries a dropdown arrow; `Don't count this browser` moves to a compact `🙈 Excluded` pill in the top bar; `⌘K` / `🔍` opens a Quick Jump dialog for sections, games, cups (including 5-letter code lookup) and rooms.
+- **Actionable Summary & Feedback inbox:** Summary opens with a compact **⚡ Needs attention** bar only when there is unhandled/unanswered feedback, a lab flag marked ready in `flagsListas/`, overlapping splash campaigns or a push heartbeat delay; Feedback's 5 stage tiles toggle exact-stage filters alongside a **📧 Needs reply** chip and live search. Tests: `public/panel/ux.test.mjs`, `tools/e2e/panel/ux.mjs`.
+
 | Dirección | Qué muestra |
 |---|---|
 | `#/now` | Lo que está en juego, sin depender del rango: salas en juego, partidas sin red, copas en curso y celulares conectados. Cada cifra filtra la lista de abajo, que junta copas, salas y partidas sin red de lo más reciente a lo más quieto. Debajo, las copas por empezar. |

@@ -19,7 +19,7 @@
   <main class="app app--panel" id="app">
     <div class="topbar">
       <a class="back" href="../">‹ Menu</a>
-      <div class="tools"><span class="chip" title="Panel" aria-label="Panel">📊</span><!-- The owner's release notifications (D-504): release-push.js wires it; hidden until signed in --><button type="button" class="btn-avisos-dueno" id="avisos-dueno" hidden aria-label="Notify me when something goes live" title="Notify me when something goes live">🔔</button><span id="user-slot"></span></div>
+      <div class="tools"><span class="chip" title="Panel" aria-label="Panel">📊</span><button type="button" class="btn-avisos-dueno" id="panel-jump-btn" hidden aria-label="Quick jump (⌘K)" title="Quick jump (⌘K)">🔍</button><button type="button" class="btn-excluir" id="no-contar-pill" hidden aria-pressed="false" title="This browser's play and visits on the live site go to My devices, not Live"></button><!-- The owner's release notifications (D-504): release-push.js wires it; hidden until signed in --><button type="button" class="btn-avisos-dueno" id="avisos-dueno" hidden aria-label="Notify me when something goes live" title="Notify me when something goes live">🔔</button><span id="user-slot"></span></div>
     </div>
 
     <!-- SIGN IN -->
@@ -54,9 +54,10 @@
         </label>
         <!-- panel.js fills the ranges from the list in aggregate.js (C-16) -->
         <label>Range
-          <select id="range"></select>
+          <span class="range-wrap"><select id="range"></select></span>
         </label>
         <span class="muted" id="range-note"></span>
+        <button type="button" class="btn-refrescar" id="panel-refresh" hidden>🔄 New data · Refresh</button>
         <span class="muted" id="updated"></span>
       </div>
       <p class="buscar-msg" id="avisos-dueno-msg" role="status" hidden></p>

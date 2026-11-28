@@ -52,5 +52,8 @@
   },
   "zip-hard": {
     "state": "off"
+  },
+  "panel-ux": {
+    "state": "off"
   }
 }
