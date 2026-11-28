@@ -111,6 +111,7 @@ vez», Share through `compartir.js`, the exit to the lab from `fin.js`, C-19).
   before takes it once, `VIEW_VERSION`); the panel's «Gira con el auto» turns toward the direction of
   travel, eased over about half a second, never shakes, never zooms with speed; twice as damped with
   reduced motion (decision 4).
+- Sound (`audio.js`, the redesign A5): all synthesised with Web Audio, no file. The engine is a saw and a square an octave down through a low-pass; its pitch follows the revs (`revs(speed, top)`: six gears, `GEARS`, as shares of the top speed; a change drops the revs to a third, not to idle), the throttle opens the filter. Noise loops for the skid (`car.slip`, louder drifting), gravel and grass under the tyres, and the crowd (the nearest stand or fans, `track.crowds`, within 70 m). The engine's events add a whoosh for the turbo, a blip per drift level (higher each level), a thump on a landing and a crunch on a crash. It has its own AudioContext, made at the first touch on the stage or the cover's buttons (a phone starts audio only from a gesture), reads the site's switch (`isMuted`) every frame and goes quiet while paused or off the stage. `audio.test.mjs` checks the gears.
 - `tuning.js`: the lab's tuning panel (only with a lab key): the controls and the thumb's travel, the car's values, the camera, the road in
   view, the frame time, «Copiar valores». It saves only on this phone.
 - `game.js`: screens, the fixed-step loop, the countdown, the HUD, pause, memory, the result.
@@ -146,7 +147,7 @@ before phase 1.5). The result calls `finDePartida` as a game played alone, which
 - `public/labs/drift/`: the files above, `game.json`, `rules.js` (LOCALES), `engine.test.mjs`, `notes.js` and `notes.test.mjs` (the pace notes and the chevrons' places), `style.css`.
 - `tools/e2e/drift/game.mjs`: the test stage driven to the result by the autopilot through the page's
   real loop, at 375 and 320 px; before it, real touch: the cover's controls (Simple chosen, Pro chosen and kept at 375), wheel and pedal at 375 (accelerate, steer, brake
-  while turning), Simple at 320 (drive, steer, a second finger held brakes, a tap is the handbrake); then ⏸, the pause's way back to the cover, and resume; the stage filling the screen; the pace note on this week's circuit; at 375 the cover's 3D choice, a 3D run with a crash to
+  while turning), Simple at 320 (drive, steer, a second finger held brakes, a tap is the handbrake, the engine's sound running); then ⏸, the pause's way back to the cover, and resume; the stage filling the screen; the pace note on this week's circuit; at 375 the cover's 3D choice, a 3D run with a crash to
   the result, and back to 2D.
   `node tools/e2e/conformance.mjs labs/drift` checks the canons; `look.mjs drift intro|stage|result`.
 

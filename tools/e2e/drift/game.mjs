@@ -72,6 +72,8 @@ for (const width of [375, 320]) {
     await finger(9, lx, y); await sleep(900);
     const a = await car();
     ok(a.mode === 'play' && a.v > 3, `${width}: Simple: holding a finger drives the car on (${a.v.toFixed(1)} m/s)`);
+    // The race's own sound (the redesign A5): the engine's pitch follows the revs
+    ok(await b.evaluate('(s => s.hz > 55 && s.hz <= 150)(window.__drift.audio)'), `${width}: sound: the engine runs at ${await b.evaluate('Math.round(window.__drift.audio.hz)')} Hz in gear ${await b.evaluate('window.__drift.audio.gear + 1')}`);
     ok(await b.evaluate("document.querySelectorAll('.dr-touch--steer').length === 1"), `${width}: Simple: the finger's steering gauge shows`);
     await move(9, lx - 50, y); await sleep(500);
     const b1 = await car();
