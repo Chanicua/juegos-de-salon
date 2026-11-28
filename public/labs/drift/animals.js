@@ -3,7 +3,7 @@
  * cruzándose, pero que no sean un tremendo problema para el piloto»).
  *
  * Each circuit has two, placed once from its id: on a fairly straight stretch, where the driver sees
- * them coming, well away from the start, the gates, the forks, the ramps, the pads, the tokens and the
+ * them coming, well away from the start, the gates, the forks, the ramps and the
  * narrow stretch. The setting chooses the animal: sheep in the meadow, deer in the forest, a fox on the
  * plain. One stands at the verge until the car comes within its `trigger` m, then walks across at its own
  * pace (in the middle of the road as a car at MEET_SPEED arrives) and stands on the far side. A car that meets it on the road loses a fifth of its speed and
@@ -37,8 +37,7 @@ export function placeAnimals(track) {
   const K = KINDS[track.setting] || KINDS.meadow;
   const near = (s, list, d) => list.some(x => Math.abs(s - x) < d || Math.abs(s - x) > L - d);
   const avoid = [
-    ...track.gates.map(g => [g.s, 60]), ...track.ramps.map(r => [r.s, 120]), ...track.pads.map(p => [p.s, 70]),
-    ...(track.tokens || []).map(k => [k.s, 50]), [0, 160],
+    ...track.gates.map(g => [g.s, 60]), ...track.ramps.map(r => [r.s, 120]), [0, 160],
   ];
   let bend = 1 / 80, apart = L / 5;   // the sharpest curve around it, the least gap between the two: eased once if a winding circuit has no room
   const clear = s => {

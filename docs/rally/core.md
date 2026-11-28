@@ -102,8 +102,8 @@ and, for arcs, a radius and a side. Sampled every 2 m into points `{ x, y, h, s,
 heading, distance from the start, curvature). Width 7 m (*starting value*), wider at hairpins. Each
 stage also carries a surface (`gravel` or `asphalt`), a setting (a palette name), and, for path 2,
 an elevation profile over `s` that the flat physics ignores. A stage may change surface along its
-length (`zones: [{ from, to, surface }]`, each point carries its `sf`) and may be wet (`weather: 'wet'`:
-grip × 0.85 on gravel, × 0.6 on asphalt), both added from the owner's track ideas (2026-11-27).
+length (`zones: [{ from, to, surface }]`, each point carries its `sf`), from the owner's track ideas
+(2026-11-27). Wet stages left with the redesign ([redesign.md](redesign.md), decision 19).
 
 **Stages are generated at build time and committed as data**, not generated on the phone:
 
@@ -131,11 +131,11 @@ The start and the finish are one line, on a straight: the car starts on it, and 
 the same line a lap later. `tools/generators/drift-tracks.mjs` writes the pool to `circuits.js`
 (12 circuits; `--check` and `drift-tracks.test.mjs` keep the file what the generator writes), and
 every circuit meets the standards at the top of that file: a par of 55 to 65 s, 8 to 10 gates,
-30 m clear of itself, bends of 16 m or more and two hairpins at most, one or two pads each with
-130 m of straight after it, one or two ramps on straights with room to fly and land after them
+30 m clear of itself, bends of 16 m or more and two hairpins at most, one or two ramps on straights with room to fly and land after them
 (about 155 m: a ramp at top speed throws the car some 115 m), most long straights bending gently on the way (sweepers of 300 to 500 m), one or two forks of 220 to 400 m round a bend (a gravel cut inside it or an asphalt sweep outside it), technical stretches for skilled players (the owner, 2026-11-28: chicanes, bends that tighten halfway round, a narrow stretch of 5.2 m and a bend whose grip drops at its apex),
-two grandstands and at least two crowds, the settings in turn (one in four wet, some gravel ones
-with an asphalt stretch), and a clean lap by the autopilot with the setting's own scenery. A
+two grandstands and at least two crowds, the settings in turn (some gravel ones
+with an asphalt stretch), a clean lap by the autopilot with the setting's own scenery, and the car
+parked in the pits after the finish. A
 standard is changed in the generator and in `engine.test.mjs` together. The owner can veto a
 circuit after driving it: it is dropped and the pool regenerated.
 
@@ -156,13 +156,14 @@ centre (on or off the road), and the direction of travel (the wrong way).
 
 ## 5. Gates, the clock, penalties
 
-- **Crashes and lives** (the owner, 2026-11-26): trees' trunks, dead trees, stumps, rocks and hay
-  bales are solid circles beside the road (`track.solids`); bushes are soft. The car, two circles
-  along its length, bounces off them; a hit faster than `crashSpeed` (3 m/s) costs one of 10 `lives`
-  and records a dent where it struck (`car.hits`, in the car's frame). The tenth crash wrecks the
-  car: the run ends with no time (`g.wrecked`), and the result says at which gate. The scene shows
-  each crash as a ring, sparks and debris, with no camera shake, and the damage grows on the car.
-- **Forks, ramps and boost pads** (the owner, 2026-11-27, in `tracks.js` on top of the pieces):
+- **Crashes** (the owner, 2026-11-26; lives dropped by the redesign, 2026-11-28): trees' trunks, dead
+  trees, stumps, rocks and hay bales are solid circles beside the road (`track.solids`); bushes are
+  soft. The car, two circles along its length, bounces off them and loses most of its speed; a hit
+  faster than `crashSpeed` (3 m/s) records a dent where it struck (`car.hits`, in the car's frame,
+  the last twelve). The run goes on: a crash costs the time it costs. The scene shows each crash as
+  a ring, sparks and debris, with no camera shake, and the damage grows on the car.
+- **Forks and ramps** (the owner, 2026-11-27, in `tracks.js` on top of the pieces; boost pads and
+  tokens until the redesign of 2026-11-28, decision 19):
   - A **fork** is a second road from `from` to `to` m, bulging `offset` m to one side with a
     sin² profile so it leaves and meets the main road tangentially (a Y at each end). Its points
     carry the main road's distance, so progress, misses and gates read the same on both; a gate
@@ -171,25 +172,15 @@ centre (on or off the road), and the direction of travel (the wrong way).
     «la bifurcación no sirve de mucho porque es muy breve»): a fork is 220 to 400 m round a bend,
     a cut inside it on gravel (shorter, tighter) or a sweep outside it on asphalt (longer, wider,
     grippier), with its own `surface`.
-  - A **token** (the owner, 2026-11-27: «premiar al usuario que toma la bifurcación … −10 en 3
-    dimensiones y que gire, y que al momento de capturarla explote»): a «−10» halfway along each
-    fork's other road and a «−5» in the air 45 m past each ramp, 4.2 m up, where only a car leaving the
-    ramp from about 45 m/s up to the top speed flies through it. Caught (3.2 m), it takes its seconds off the time
-    that counts (`g.bonus`, `total` = clock + penalties − bonus) once a run, with a gold burst, a chime
-    and «−10 s» rising; the HUD shows the penalties less the bonus. In 2D the number turns on its
-    upright axis over a glow; in 3D it is a solid seven-segment number rocking to and fro toward the
-    camera (a full turn showed it edge-on and backwards).
   - A **ramp** throws the car up at `rampLift` (0.18) of its forward speed under `gravity` 12 m/s²
     (about a second in the air at speed, 2 m high): no steering, no grip, no throttle and no
     crash in the air, and the landing costs nothing (`car.z`, `car.vz`; the scene grows the car a
     little and pushes its shadow away).
-  - A **boost pad** (8 × 3.4 m, narrower than the road, so it has to be aimed at) gives
-    `boostTime` 1.2 s of `boostTop` × 1.7 the top speed and `boostAccel` 26 m/s²; past the top
-    speed with the boost spent, a drag proportional to the excess brings the car back in a second or two.
-    Past the top speed the grip grows in proportion to the speed (as if the air pressed the car
-    down), so a boosted car turns as well as at its top speed (the owner, 2026-11-27: boosted, it
-    could not be steered). **A pad needs a long straight after it**: no more than 7° of turn in the
-    130 m that follow (`engine.test.mjs`), or the player is thrown at a bend.
+  - **The boost** (`g.boost`, kept for the drift's turbo, redesign A2): `boostTop` × 1.7 the top
+    speed and `boostAccel` 26 m/s² while it lasts; past the top speed with the boost spent, a drag
+    proportional to the excess brings the car back in a second or two. Past the top speed the grip
+    grows in proportion to the speed (as if the air pressed the car down), so a boosted car turns as
+    well as at its top speed (the owner, 2026-11-27).
 - **The solids must be the same on every phone** for a ranking to be fair: today the scene's seeded
   generator places them on the phone (fine in the lab). In 1.3 the stage generator commits them
   with each stage, like the pieces (section 4).

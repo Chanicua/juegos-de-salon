@@ -3,7 +3,7 @@
  * Island», with a map of its shore as reference). The shore, traced by hand from that map as points
  * (pixels, y down), is smoothed, scaled to a lap of about a minute, cut into the engine's pieces
  * (straights and arcs, 16 m radius or more), closed, and given the generator's features and checks
- * (drift-tracks.mjs: pads, ramps, a fork, a narrow stretch, people, the autopilot's clean lap at a par
+ * (drift-tracks.mjs: ramps, a fork, a narrow stretch, people, the autopilot's clean lap at a par
  * of 55 to 65 s). It starts on the east shore heading north and runs round anticlockwise, so the map
  * and the minimap show the island the right way up.
  *
@@ -14,7 +14,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../../public/labs/drift/engine.js';
 import { scenery, solids, seeded, people } from '../../public/labs/drift/scenery.js';
-import { end, clear, features, technical } from './drift-tracks.mjs';
+import { end, clear, features, technical, intoPits } from './drift-tracks.mjs';
 
 const OUT = fileURLToPath(new URL('../../public/labs/drift/mercer.js', import.meta.url));
 const DEG = Math.PI / 180;
@@ -133,7 +133,7 @@ function circuit(scale, n) {
   let t = E.buildTrack(stage);
   if (!clear(t)) return null;
   Object.assign(stage, features(stage, rnd));
-  if (!stage.pads.length || !stage.ramps.length || !stage.forks.length) return null;
+  if (!stage.ramps.length || !stage.forks.length) return null;
   const tech = technical(stage, rnd);
   if (!tech.narrow.length || !tech.mid) return null;
   stage.narrow = tech.narrow;
@@ -141,12 +141,15 @@ function circuit(scale, n) {
   t = E.buildTrack(stage);
   const { stands, crowd } = people(t);
   if (stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30) return null;
-  t.solids = solids(scenery(t, stage.setting));
+  const land = scenery(t, stage.setting);
+  t.solids = solids(land);
   const g = E.newGame({ track: t });
   let worstOff = 0;
   for (let i = 0; i < 120 * 120 && g.mode !== 'done'; i++) { E.step(g, E.autopilot(g)); g.events.length = 0; worstOff = Math.max(worstOff, g.off); }
-  if (g.mode !== 'done' || g.missed || g.lives < E.TUNING.lives || worstOff > 1.5 || g.t < 55000 || g.t > 65000) return { fail: { scale, t: g.t, missed: g.missed, lives: g.lives, worstOff, len: Math.round(t.length) } };
-  return { ...stage, par: Math.round(g.t) };
+  if (g.mode !== 'done' || g.missed || g.car.hits.length || worstOff > 1.5 || g.t < 55000 || g.t > 65000) return { fail: { scale, t: g.t, missed: g.missed, hits: g.car.hits.length, worstOff, len: Math.round(t.length) } };
+  const par = Math.round(g.t);
+  if (!intoPits(g, land.pit)) return { fail: { scale, pits: false } };
+  return { ...stage, par };
 }
 
 function find() {

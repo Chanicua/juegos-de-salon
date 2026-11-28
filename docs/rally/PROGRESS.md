@@ -6,8 +6,8 @@ in the other files.
 
 ## Now
 
-- **Path**: 1 · Top-down ([path-1-top-down.md](path-1-top-down.md)), and path 2's 3D view beside it on the cover ([path-2-3d.md](path-2-3d.md), the owner, 2026-11-27)
-- **Next phase**: 1.4 · The look first (the owner, 2026-11-26: «Mejoremos las gráficas primero»), then 1.3 · Stages. In progress: the settings, scenery, car, tyre tracks and dust.
+- **The redesign** ([redesign.md](redesign.md), the owner, 2026-11-28): the review, decisions 15 to 22 and the plan in phases A0 to C4. Layers A and B are built one PR per phase, in one go.
+- **Next phase**: A1 · Read the road (after A0 · Record and clean).
 - **Code**: `public/labs/drift/` (spec: [docs/games/drift.md](../games/drift.md)), from [#1928](https://github.com/ellokojavi/juegos-de-salon/pull/1928).
 - **Name**: Derrape / Drift / Derrapagem 🏁, id `drift` (decision 1)
 
@@ -29,6 +29,7 @@ in the other files.
 | 2.4 | Effects and the safety net | | |
 | 2.5 | The verdict | | |
 | 3.x | Increments, one at a time ([path-3-full.md](path-3-full.md)) | waits for 2.5 and the owner's pick | |
+| A0–C4 | The redesign ([redesign.md](redesign.md)): its phases and their status are kept there | A0 built | |
 
 Status is one of: not started, in progress, done, dropped (with the reason in the log).
 
@@ -53,6 +54,14 @@ answer and its date here; a decision that sets a policy someone could undo also 
 | 12 | After 2.5: is 3D the default, an option, or parked. | at 2.5 | Depends on the number. | |
 | 13 | The ghost raced by default. | before 1.5 | The next one up the ranking. | **The next one up the ranking**; the leader races their own record made faster. 2026-11-27 |
 | 14 | How much faster the leader's ghost is than their record. | before 1.5 | 2 %. | **1 %**. 2026-11-27 |
+| 15 | What the game rewards (the redesign). | at the review | The drift charges a turbo. | **The drift charges a turbo**, the time still ranks. 2026-11-28 |
+| 16 | The main view. | at the review | 3D; 2D frozen as the fallback. | **3D**; 2D the fallback, in 🔧 to compare. 2026-11-28 |
+| 17 | The controls for a first-time player. | at the review | Simple (one finger steers, auto-throttle, a second finger brakes and drifts) + Pro (wheel and pedal). | **Simple + Pro**, picked on the cover, one ranking. 2026-11-28 |
+| 18 | The race's shape. | at the review | 3 laps of about 20 s. | **3 laps of about 30 s**. 2026-11-28 |
+| 19 | Which mechanics stay. | at the review | Ramps, relief, forks without tokens. | **Ramps, relief and forks**; pads, lives, tokens and rain dropped. 2026-11-28 |
+| 20 | How often the circuit changes. | at the review | Weekly for the ranking + a circuit of the day for La Copa, Uno al día and Duels. | **The recommended**. 2026-11-28 |
+| 21 | The player's car. | at the review | Colour and number. | **Colour and number**. 2026-11-28 |
+| 22 | Where it lives on the site. | at the review | Ranking with ghosts, Duels, La Copa, Uno al día. | **All four**. 2026-11-28 |
 
 ## Later (ideas that came up and are not in the current phase)
 
@@ -66,6 +75,8 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 ## Log
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
+
+- **2026-11-28** · The redesign ([redesign.md](redesign.md)): a review of the game for the site, decisions 15 to 22, the plan A0 to C4. A0 built: boost pads, lives, tokens and rain gone (a crash only dents the car), 3D the default view with 2D in 🔧, the circuits regenerated (and checked to reach the pits).
 
 - **2026-11-28** · The finish: past the line the car drives itself into the pits (a hangar with its crew) while the camera swings round to look at it; a flag marshal waves the chequered flag before the line, and grandstands line both sides before and after it. The result follows once the car stands still; a tap skips.
 - **2026-11-28** · Dirt, paint and animals (the owner's list): the asphalt's lines stay put and look worn; gravel tops out 15 % under asphalt and slides more (grip 10, slower to straighten); smaller time tokens; dirt patches and tracks wherever gravel meets asphalt; two animals per circuit cross the road, a meeting costs a fifth of the speed and no life. Circuits regenerated, paces recalibrated.

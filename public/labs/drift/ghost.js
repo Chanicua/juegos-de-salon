@@ -40,9 +40,9 @@ export function recorder() {
         next += SAMPLE_MS;
       }
     },
-    /** The finished run as a ghost: null for a wreck or a run that did not finish. */
+    /** The finished run as a ghost: null for a run that did not finish. */
     ghost(g) {
-      if (g.mode !== 'done' || g.wrecked) return null;
+      if (g.mode !== 'done') return null;
       const name = playerName();
       return { v: 1, track: g.track.id, len: Math.round(g.track.length), time: Math.max(0, Math.round(g.t) + g.penalty - (g.bonus || 0)), clock: Math.round(g.t), s: s.slice(), ...(name ? { name } : {}) };
     },

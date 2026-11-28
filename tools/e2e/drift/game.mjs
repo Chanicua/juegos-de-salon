@@ -4,8 +4,9 @@
 // gates, the result shows the time and the exits back to the lab, at 375 and 320 px with no sideways
 // scroll. It asserts on __drift.g, never on pixels or frame rate (CI's Chrome draws in software).
 // Touch through the real controls: wheel and pedal at 375 (accelerate, steer, brake while turning),
-// one finger at 320. Then: the page hidden pauses, a reload offers to continue, a crash costs a life and
-// the last one wrecks the car. Last, on this week's circuit: a kept record races the run as a ghost.
+// one finger at 320 (in 3D, the default view). Then: the page hidden pauses, a reload offers to continue,
+// a crash dents the car and the run goes on (no lives since the redesign). Last, on this week's circuit:
+// a kept record races the run as a ghost.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { doubleTap } from '../double-tap.mjs';
@@ -19,8 +20,9 @@ const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!co
 for (const width of [375, 320]) {
   const b = await launch({ port: 0, dir: OUT + '/p' + width, out: OUT, width, height: 700 });
   await b.go(URL); await b.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
-  // The 320 run plays the one-finger scheme, as the tuning panel saves it
-  if (width === 320) await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ tuning: {}, view: { scheme: 'stick' } })); 1`);
+  // The 375 run plays the 2D fallback with the wheel and pedal, as the lab's panel saves it; the 320 run
+  // plays the default: 3D (2D where this Chrome has no WebGL) with one finger
+  if (width === 375) await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 3, tuning: {}, view: { scene: '2d' } })); 1`);
   await b.go(URL);
   await b.shot(`cover-${width}`);
   await doubleTap(b, '#btn-play');
@@ -100,29 +102,20 @@ for (const width of [375, 320]) {
     ok(await b.until("document.querySelector('#resume-slot .btn')", 2500), `${width}: after a reload the cover offers to continue`);
     await b.evaluate("document.getElementById('btn-resume').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active')", 2000), `${width}: «Continuar» goes back to the stage`);
-    // Crashes: a tree put just ahead and the car sent into it; the last life wrecks the car
+    // Crashes: a tree put just ahead and the car sent into it; it dents the car and the run goes on
     ok(await b.until("!document.getElementById('cuenta') && window.__drift.S.live", 7000), `${width}: the resumed run is live`);
     const into = `(() => { const g = window.__drift.g, c = g.car, k = Math.cos(c.h), s = Math.sin(c.h);
-      g.mode = 'play'; g.track.solids = [{ x: c.x + k * 3.2, y: c.y + s * 3.2, r: 0.8 }]; c.vx = k * 14; c.vy = s * 14; return 1 })()`;
-    const lives0 = await b.evaluate('window.__drift.g.lives');
+      g.mode = 'play'; g.hitCool = 0; g.track.solids = [{ x: c.x + k * 3.2, y: c.y + s * 3.2, r: 0.8 }]; c.vx = k * 14; c.vy = s * 14; return 1 })()`;
     await b.evaluate(into); await sleep(300);
-    ok(await b.evaluate(`window.__drift.g.lives === ${lives0} - 1 && window.__drift.g.car.hits.length >= 1`), `${width}: a crash into a tree costs one life and leaves a dent`);
-    ok(await b.evaluate(`document.getElementById('lives').textContent.includes('${lives0 - 1}') && !!document.querySelector('.dr-hit')`), `${width}: the HUD shows the lives left and «−1 ❤️» rises`);
+    ok(await b.evaluate('window.__drift.g.car.hits.length >= 1 && !!document.querySelector(".dr-hit")'), `${width}: a crash into a tree leaves a dent and «💥» rises`);
+    ok(await b.evaluate("window.__drift.g.mode === 'play' && !document.getElementById('lives')"), `${width}: the run goes on, and there are no lives to count`);
     await b.shot(`crash-${width}`);
-    await sleep(800);
-    await b.evaluate('window.__drift.g.lives = 1; window.__drift.g.hitCool = 0; 1');
-    await b.evaluate(into);
-    ok(await b.until("document.querySelector('#screen-result.active')", 4000), `${width}: the last life wrecks the car and ends the run`);
-    ok(await b.evaluate("document.getElementById('result-trophy').textContent === '💥' && document.getElementById('result-time').hidden"), `${width}: the result says the car was wrecked, with no time`);
-    await b.shot(`wrecked-${width}`);
 
-    // The cover's choice of view (the owner, 2026-11-27): 3D from behind the car, then 2D again
+    // The default view (the redesign, 2026-11-28): 3D from behind the car, with no choice on the cover
     await b.go(URL);
-    await b.evaluate("localStorage.removeItem('juegos-de-salon:drift:session'); 1");
+    await b.evaluate("localStorage.clear(); 1");
     await b.go(URL);
-    ok(await b.evaluate("document.querySelector('#scene-pick [data-scene=\"2d\"]').classList.contains('on')"), `${width}: the cover offers 2D and 3D, 2D chosen at first`);
-    await b.evaluate("document.querySelector('#scene-pick [data-scene=\"3d\"]').click(); 1");
-    ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning')).view.scene === '3d'"), `${width}: the choice is kept on the phone`);
+    ok(await b.evaluate("!document.getElementById('scene-pick')"), `${width}: the cover offers no 2D/3D choice: 3D is the game`);
     ok(/Un dedo/.test(await b.evaluate("document.getElementById('how').children[1].textContent")), `${width}: 3D: the rules explain one finger, 3D's own controls`);
     await b.shot(`cover-3d-${width}`);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
@@ -138,9 +131,11 @@ for (const width of [375, 320]) {
     await b.shot(`stage-3d-${width}`);
     await b.evaluate('window.__drift.g.track.solids = []; window.__drift.drive(); 1');
     ok(await b.until("document.querySelector('#screen-result.active')", 5000), `${width}: 3D: the run reaches the result`);
+    // The 2D fallback, as the lab's panel saves it
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 3, tuning: {}, view: { scene: '2d' } })); 1`);
     await b.go(URL);
-    await b.evaluate("document.querySelector('#scene-pick [data-scene=\"2d\"]').click(); document.getElementById('btn-play').click(); 1");
-    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.scene === '2d'", 3000), `${width}: back to 2D, the stage is drawn from above`);
+    await b.evaluate("document.getElementById('btn-play').click(); 1");
+    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.scene === '2d'", 3000), `${width}: the 2D fallback draws the stage from above`);
     ok(await b.evaluate("window.__drift.tuning.accel === 10 && document.getElementById('hint').dataset.scheme === 'wheel'"), `${width}: 2D keeps its own values and its wheel and pedal`);
     ok(!b.errors.length, `${width}: 3D: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
   }
