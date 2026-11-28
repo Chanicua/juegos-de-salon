@@ -14,10 +14,14 @@ import { SCHEMES } from './input.js';
 import { SETTING_NAMES } from './scenery.js';
 import { STAGES, DEFAULT_TRACK, TRACKS } from './tracks.js';
 
-/** The camera's defaults (starting values, path-1-top-down.md; the fixed map since the owner asked, 2026-11-27). */
-export const DEFAULT_VIEW = Object.freeze({ mode: 'fixed', ahead: 40, scheme: 'wheel', reach: 75, setting: 'stage', stage: DEFAULT_TRACK, scene: '2d', scheme3d: 'stick', ghost: 'mine' });
-/** The two views the cover offers: from above (scene.js) and from behind the car (scene3d.js). */
-export const SCENES = ['2d', '3d'];
+/**
+ * The camera's defaults (starting values, path-1-top-down.md; the fixed map since the owner asked, 2026-11-27).
+ * 3D is the game since the redesign (the owner, 2026-11-28): the 2D view from above is its fallback for a
+ * phone without WebGL, frozen, and the lab's panel still offers it to compare.
+ */
+export const DEFAULT_VIEW = Object.freeze({ mode: 'fixed', ahead: 40, scheme: 'wheel', reach: 75, setting: 'stage', stage: DEFAULT_TRACK, scene: '3d', scheme3d: 'stick', ghost: 'mine' });
+/** The two views: from behind the car (scene3d.js, the game) and from above (scene.js, its fallback). */
+export const SCENES = ['3d', '2d'];
 /**
  * Who the run races, picked on the cover (the owner, 2026-11-28, option C): the record on this phone
  * (the intermediate driver until there is one), the intermediate driver, or the expert.
@@ -33,8 +37,8 @@ const SCENE_TUNING = { '2d': {}, '3d': { accel: 18 } };
 export const defaultsFor = scene => ({ ...DEFAULT_TUNING, ...(SCENE_TUNING[scene] || {}) });
 /** The key of the view's control scheme: `scheme` from above, `scheme3d` from behind. */
 export const schemeKey = view => (view.scene === '3d' ? 'scheme3d' : 'scheme');
-/** The save's version: 2 since the fixed map became the default, so an older save takes it once. */
-const VIEW_VERSION = 2;
+/** The save's version: 2 since the fixed map became the default, 3 since 3D did: an older save takes each once. */
+const VIEW_VERSION = 3;
 /** What each view's panel changed, as saved: { '2d': {…}, '3d': {…} }. */
 let changes = { '2d': {}, '3d': {} };
 
@@ -55,7 +59,7 @@ const SLIDERS = [
   ['steerTime', 0.03, 0.5, 0.01], ['lockSlow', 15, 45, 1], ['lockFast', 3, 20, 0.5],
   ['topAsphalt', 15, 250, 0.5], ['accel', 3, 20, 0.25], ['brake', 6, 30, 0.5],
   ['gripGravel', 4, 20, 0.25], ['overSteer', 1, 4, 0.05], ['align', 0, 8, 0.1], ['gravelAlign', 0.2, 1, 0.05],
-  ['handbrake', 0.15, 1, 0.05], ['gripOff', 2, 12, 0.25], ['topOff', 6, 30, 0.5], ['boostTop', 1, 2.5, 0.05], ['boostTime', 0.3, 3, 0.1],
+  ['handbrake', 0.15, 1, 0.05], ['gripOff', 2, 12, 0.25], ['topOff', 6, 30, 0.5], ['boostTop', 1, 2.5, 0.05],
   ['topReverse', 3, 15, 0.5],
 ];
 
@@ -70,6 +74,8 @@ export function loadTuning() {
   // A save from before the fixed map was the default held the old default, not a choice: it takes the new one
   if (!(saved.v >= VIEW_VERSION)) view.mode = DEFAULT_VIEW.mode;
   if (view.mode !== 'follow') view.mode = 'fixed';
+  // A save from before the redesign chose 2D or 3D on the cover: it takes the 3D view once
+  if (!(saved.v >= 3)) view.scene = DEFAULT_VIEW.scene;
   // 70 m was the default until the owner asked for more zoom (2026-11-26): an old save holding it takes the new one
   if (!Number.isFinite(view.ahead) || view.ahead === 70) view.ahead = DEFAULT_VIEW.ahead;
   if (!SCHEMES.includes(view.scheme)) view.scheme = DEFAULT_VIEW.scheme;
@@ -114,7 +120,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   // The circuit: this week's (the default, the one everyone drives), or any of the pool to try it
   const stages = el('div', { class: 'chips', role: 'group', 'aria-label': T.tuneStage });
   const EMOJI = { meadow: '🌿', forest: '🔥', plain: '🌙' };
-  const label = id => id === 'week' ? T.stageWeek : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : `${TRACKS[id].weather === 'wet' ? '🌧️' : EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
+  const label = id => id === 'week' ? T.stageWeek : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : `${EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
   const paintStages = () => stages.replaceChildren(...['week', ...STAGES].map(m =>
     el('button', { type: 'button', class: 'chip-btn' + (view.stage === m ? ' on' : ''), 'aria-pressed': String(view.stage === m), onClick: () => { view.stage = m; save(view); paintStages(); } }, label(m))));
   paintStages();
@@ -123,6 +129,13 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   const paintSettings = () => settings.replaceChildren(...[['stage', T.settingStage], ['meadow', T.settingMeadow], ['forest', T.settingForest], ['plain', T.settingPlain]].map(([m, label]) =>
     el('button', { type: 'button', class: view.setting === m ? 'on' : '', 'aria-pressed': String(view.setting === m), onClick: () => { view.setting = m; save(view); paintSettings(); } }, label)));
   paintSettings();
+  // The view: 3D (the game) or 2D from above (its fallback), each with its own values and controls
+  const scenes = el('div', { class: 'seg', role: 'group', 'aria-label': T.sceneLabel });
+  const paintScenes = () => scenes.replaceChildren(...SCENES.map(k => el('button', {
+    type: 'button', class: view.scene === k ? 'on' : '', 'aria-pressed': String(view.scene === k), 'data-scene': k,
+    onClick: () => { view.scene = k; applyScene(view); save(view); paintScenes(); paintSchemes(); rows.forEach(r => { r.input.value = r.get(); r.out.textContent = String(r.get()); }); },
+  }, k === '3d' ? T.scene3d : T.scene2d)));
+  paintScenes();
 
   const slider = (label, get, set, min, max, stepBy) => {
     const out = el('output', { class: 'dr-tune-value' }, String(get()));
@@ -161,6 +174,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
       el('button', { type: 'button', class: 'icon-btn', 'aria-label': T.tuneClose, id: 'btn-tune-close', onClick: close }, '✕')),
     frame,
     el('p', { class: 'dr-tune-name' }, T.tuneStage), stages,
+    el('p', { class: 'dr-tune-name' }, T.sceneLabel), scenes,
     el('p', { class: 'dr-tune-name' }, T.tuneControls), schemes, reach,
     el('p', { class: 'dr-tune-name' }, T.tuneCamera), camera, ahead,
     el('p', { class: 'dr-tune-name' }, T.tuneSetting), settings,

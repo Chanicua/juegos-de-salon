@@ -34,11 +34,11 @@ keep(ghost, st);
 assert.equal(load(track.id, track.length, st).time, ghost.time);
 assert.equal(load(track.id, track.length + 50, st), null);
 
-// Only a faster run replaces it; a wreck is no ghost
+// Only a faster run replaces it; an unfinished run is no ghost
 assert.ok(better(ghost, null));
 assert.ok(!better(ghost, ghost));
 assert.ok(better({ ...ghost, time: ghost.time - 1 }, ghost));
-assert.equal(recorder().ghost({ ...g, wrecked: true }), null);
+assert.equal(recorder().ghost({ ...g, mode: 'play' }), null);
 
 // Replayed: at the start on the line, at its clock at the car's finish, and 1 % faster ahead of itself
 const p0 = poseAt(ghost, 0);

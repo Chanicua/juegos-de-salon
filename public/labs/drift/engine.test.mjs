@@ -104,52 +104,18 @@ ok('on a fork the car on the branch is on the road, and its progress runs as on 
   assert.ok(Math.abs(g.progress - q.s) < 4, `progress ${g.progress.toFixed(1)} against ${q.s}`);
 });
 
-ok('a token on a fork\'s other road: driven through, it takes 10 s off the time that counts, once', () => {
-  const t = first(), k = t.tokens.find(k => k.fork !== undefined), b = t.branches[k.fork], q = b.pts[k.j - 8];
-  const g = E.newGame({ track: t });
-  g.mode = 'play'; g.idx = q.i; g.t = 30000;
-  Object.assign(g.car, { x: q.x, y: q.y, h: q.h, px: q.x, py: q.y, vx: Math.cos(q.h) * 15, vy: Math.sin(q.h) * 15 });
-  const seen = [];
-  for (let i = 0; i < 120 * 2; i++) { E.step(g, { steer: 0, throttle: 0.2, brake: 0, handbrake: false }); seen.push(...g.events); g.events.length = 0; }
-  assert.deepEqual(seen.filter(e => e.type === 'token').map(e => e.ms), [E.TUNING.forkBonus]);
-  assert.equal(E.total(g), Math.round(g.t) + g.penalty - 10000);
-  // Driven back through it, nothing more
-  Object.assign(g.car, { x: q.x, y: q.y, px: q.x, py: q.y });
-  for (let i = 0; i < 120 * 2; i++) { E.step(g, { steer: 0, throttle: 0.2, brake: 0, handbrake: false }); assert.ok(!g.events.some(e => e.type === 'token')); g.events.length = 0; }
-  assert.equal(g.bonus, 10000);
-});
-
-ok('every fork carries a −10 token and every ramp a −5 in the air: flown fast it is caught, slow it is not', () => {
-  for (const t of all()) {
-    assert.equal(t.tokens.filter(k => k.fork !== undefined).length, t.branches.length, t.id);
-    assert.equal(t.tokens.filter(k => k.air).length, t.ramps.filter(r => r.fork === undefined).length, t.id);
-  }
-  const fly = v => {
-    const t = E.buildTrack({ id: 'jump', gates: 1, relief: false, pieces: [['S', 600]], ramps: [{ s: 200 }] });
-    const g = E.newGame({ track: t }); g.mode = 'play';
-    const p = t.pts.find(p => p.s >= 150);
-    Object.assign(g.car, { x: p.x, y: p.y, px: p.x, py: p.y, vy: v }); g.idx = t.pts.indexOf(p);
-    for (let i = 0; i < 120 * 4; i++) { E.step(g, { steer: 0, throttle: 1, brake: 0, handbrake: false }); g.events.length = 0; }
-    return g.bonus;
-  };
-  assert.equal(fly(58), E.TUNING.airBonus, 'fast: caught');
-  assert.equal(fly(30), 0, 'slow: under it');
-});
-
-ok('a boost pad pushes the car well past its top speed for a moment', () => {
-  const track = straight();
-  // Where the car is near its top speed (gravel gets there slowly: about 15 s)
-  track.pads = [{ x: 0, y: 600, h: Math.PI / 2, s: 600, half: 1.7, len: 8 }];
-  const g = E.newGame({ track });
-  const events = [];
+ok('a boost pushes the car well past its top speed for a moment, then it comes back', () => {
+  // The drift's turbo (redesign A2) gives `g.boost`; here it is given by hand at the top speed
+  const g = E.newGame({ track: straight() });
+  steps(g, FULL, 120 * 14);
+  g.boost = 1.2;
   let best = 0;
-  for (let i = 0; i < 120 * 22; i++) { E.step(g, FULL); best = Math.max(best, g.car.speed); events.push(...g.events.splice(0)); }
-  assert.ok(events.some(e => e.type === 'boost'));
+  for (let i = 0; i < 120 * 6; i++) { E.step(g, FULL); best = Math.max(best, g.car.speed); g.events.length = 0; }
   assert.ok(best > E.TUNING.topGravel * 1.15, `peak ${best.toFixed(1)} against top ${E.TUNING.topGravel}`);
   assert.ok(g.car.speed < E.TUNING.topGravel * 1.05, `and then back near its top speed (${g.car.speed.toFixed(1)})`);
 });
 
-ok('a ramp throws the car up; it lands where it lands, without losing a life, and cannot crash in the air', () => {
+ok('a ramp throws the car up; it lands where it lands, unharmed, and cannot crash in the air', () => {
   const track = straight();
   track.ramps = [{ x: 0, y: 80, h: Math.PI / 2, s: 80, half: 3.1, len: 5 }];
   // A tree right where the car flies over it
@@ -161,19 +127,7 @@ ok('a ramp throws the car up; it lands where it lands, without losing a life, an
   assert.ok(events.some(e => e.type === 'jump') && events.some(e => e.type === 'land'));
   assert.ok(top > 1, `it flew ${top.toFixed(2)} m high`);
   assert.equal(g.car.z, 0);
-  assert.equal(g.lives, E.TUNING.lives, 'no life lost: not the landing, not the tree under it');
-});
-
-ok('every boost pad has a long straight after it, so a boosted car is not thrown at a bend', () => {
-  // About how far a boosted car goes before it is back to its top speed (the owner, 2026-11-27)
-  const PAD_RUN = 130;
-  for (const t of [test(), ...all()]) for (const p of t.pads) {
-    const path = p.fork !== undefined ? t.branches[p.fork].pts : t.pts;
-    const run = path.filter(q => q.s >= p.s && q.s <= p.s + PAD_RUN);
-    assert.ok(run.length && run[run.length - 1].s >= p.s + PAD_RUN - 2 * E.SAMPLE, `${t.id}: the road ends ${PAD_RUN} m after the pad at ${p.s}`);
-    const turn = Math.max(...run.map(q => Math.abs(((q.h - p.h + 3 * Math.PI) % (2 * Math.PI)) - Math.PI)));
-    assert.ok(turn < 0.12, `${t.id}: the road turns ${(turn * 180 / Math.PI).toFixed(0)}° within ${PAD_RUN} m of the pad at ${p.s.toFixed(0)} m`);
-  }
+  assert.equal(g.car.hits.length, 0, 'no crash: not the landing, not the tree under it');
 });
 
 ok('every ramp of a circuit has a straight after it long enough to fly and land, so a jump never ends in a bend', () => {
@@ -229,44 +183,43 @@ ok('the brake held with the car stopped is reverse, up to its own top speed; the
   assert.equal(w.car.speed, 0);
 });
 
-ok('a tree ahead: the car bounces off, loses one life and keeps a dent at its nose; a nudge costs nothing', () => {
+ok('a tree ahead: the car bounces off and keeps a dent at its nose; a nudge does nothing', () => {
   const track = straight();
   track.solids = [{ x: 0, y: 40, r: 1 }];
   const g = E.newGame({ track });
-  for (let i = 0; i < 120 * 6 && g.lives === E.TUNING.lives; i++) E.step(g, FULL);
+  for (let i = 0; i < 120 * 6 && !g.car.hits.length; i++) E.step(g, FULL);
   steps(g, E.IDLE, 120);
-  assert.equal(g.lives, E.TUNING.lives - 1, `lives ${g.lives}`);
   assert.ok(g.car.y < 40 - 1.9, `stopped before the trunk (${g.car.y.toFixed(2)})`);
   assert.equal(g.car.hits.length, 1);
   assert.ok(g.car.hits[0].f > 1 && Math.abs(g.car.hits[0].l) < 0.5, `the dent at the nose ${JSON.stringify(g.car.hits[0])}`);
   // Pushing on at a crawl against it is a nudge, not another crash
-  const before = g.lives;
   steps(g, { ...FULL, throttle: 0.2 }, 120 * 2);
-  assert.ok(g.lives >= before - 1);
-  // A slow touch costs nothing
+  assert.ok(g.car.hits.length <= 2);
+  // A slow touch leaves nothing
   const slow = E.newGame({ track: Object.assign(straight(), { solids: [{ x: 0, y: 4.2, r: 0.5 }] }) });
   steps(slow, { ...FULL, throttle: 0.3 }, 120 * 1);
-  assert.equal(slow.lives, E.TUNING.lives);
+  assert.equal(slow.car.hits.length, 0);
 });
 
-ok('the tenth crash wrecks the car: the run ends with no finish, and a save keeps the lives and the dents', () => {
+ok('crashes never end the run (no lives since the redesign): the car keeps its last dents, and a save keeps them', () => {
   const track = straight();
   track.solids = [{ x: 0, y: 40, r: 1 }];
   const g = E.newGame({ track });
   const events = [];
-  for (let k = 0; k < 40 && !g.wrecked; k++) {
+  for (let k = 0; k < 16; k++) {
     // Back off, then drive into it again
     steps(g, { ...FULL, throttle: 0, brake: 1 }, 120 * 2);
     steps(g, FULL, 120 * 3);
     events.push(...g.events.splice(0));
   }
-  assert.ok(g.wrecked && g.mode === 'done' && g.lives === 0, `wrecked ${g.wrecked}, lives ${g.lives}`);
-  assert.equal(events.filter(e => e.type === 'crash').length, E.TUNING.lives);
-  assert.ok(events.some(e => e.type === 'wrecked') && !events.some(e => e.type === 'finish'));
-  const t = g.t; steps(g, FULL, 120);
-  assert.equal(g.t, t, 'the clock stops');
+  assert.ok(events.filter(e => e.type === 'crash').length >= 12, `${events.filter(e => e.type === 'crash').length} crashes`);
+  assert.ok(g.mode === 'play' && !events.some(e => e.type === 'wrecked'), 'still racing');
+  assert.equal(g.car.hits.length, 12, 'the last twelve dents');
   const back = E.restore(E.snapshot(g), track);
-  assert.equal(back.lives, 0); assert.equal(back.car.hits.length, E.TUNING.lives);
+  assert.equal(back.car.hits.length, 12);
+  // A run saved before the redesign drops its lives and its bonus
+  const old = E.restore({ ...E.snapshot(g), lives: 3, wrecked: false, bonus: 10000, penalty: 15000, taken: [0] }, track);
+  assert.ok(!('lives' in old) && !('bonus' in old) && old.penalty === 5000);
 });
 
 ok('a gentle bend at speed holds; a tight one slides', () => {
@@ -346,8 +299,8 @@ ok('a circuit is closed: it ends where it starts, facing the same way, and its f
     assert.equal(a.k, 0, `${t.id} starts on a straight`);
     assert.ok(t.gates.length >= 8 && t.gates.length <= 10);
     assert.ok(t.pts.every(p => !p.k || 1 / Math.abs(p.k) >= 16 - 1e-9), `${t.id}: no bend under 16 m`);
-    assert.ok(t.pads.length >= 1 && t.ramps.length >= 1 && t.branches.length >= 1, `${t.id} has a pad, a ramp and a fork`);
-    for (const f of [...t.pads, ...t.ramps]) assert.ok(t.gates.every(g => apart(t, g.s, f.s) >= 25), `${t.id}: a ramp or a pad 25 m from every gate`);
+    assert.ok(t.ramps.length >= 1 && t.branches.length >= 1, `${t.id} has a ramp and a fork`);
+    for (const f of t.ramps) assert.ok(t.gates.every(g => apart(t, g.s, f.s) >= 25), `${t.id}: a ramp 25 m from every gate`);
   }
 });
 
@@ -380,23 +333,6 @@ ok('surfaces: a stage changes surface along its zones, a fork has its own or the
   const g = E.newGame({ track: t }); let before = null, after = null;
   while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; if (g.onRoad) { if (g.progress < z.to - 20) before = g.car.surface; else if (g.progress > z.to + 20) after = g.car.surface; } }
   assert.equal(before, 'asphalt'); assert.equal(after, 'gravel');
-});
-
-ok('rain: wet asphalt holds less than dry gravel, and a car at full lock on it runs wider', () => {
-  assert.ok(E.gripOf('asphalt', true) < E.gripOf('gravel', false));
-  assert.ok(E.gripOf('gravel', true) < E.gripOf('gravel', false));
-  assert.equal(E.gripOf('off', true), E.gripOf('off', false));
-  // How far the car's travel turns in half a second at full lock, from 30 m/s
-  const turn = wet => {
-    const g = E.newGame({ track: E.buildTrack({ id: 'flat', gates: 1, relief: false, surface: 'asphalt', weather: wet ? 'wet' : undefined, pieces: [['S', 3000]] }) });
-    while (g.car.speed < 30) E.step(g, FULL);
-    const a0 = Math.atan2(g.car.vy, g.car.vx);
-    steps(g, { steer: 1, throttle: 1 }, 60);
-    return Math.abs(Math.atan2(g.car.vy, g.car.vx) - a0);
-  };
-  assert.ok(STAGES.some(i => E.buildTrack(TRACKS[i]).wet) && !first().wet);
-  const wet = turn(true), dry = turn(false);
-  assert.ok(wet < dry * 0.8, `wet ${wet.toFixed(2)} rad, dry ${dry.toFixed(2)} rad`);
 });
 
 ok('gates: a clean pass gives a split; the finish stops the clock with a finish event', () => {

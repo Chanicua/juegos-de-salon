@@ -50,12 +50,12 @@ export function lap(track, drive, limit = 240) {
   let crashes = 0, off = 0;
   for (let i = 0; i < 120 * limit && g.mode !== 'done'; i++) {
     E.step(g, drive(g));
-    for (const e of g.events) if (e.type === 'crash' || e.type === 'wrecked') crashes += e.type === 'crash' ? 1 : 0;
+    for (const e of g.events) if (e.type === 'crash') crashes++;
     g.events.length = 0;
     if (!g.onRoad) off += E.STEP;
     if (E.needsReset(g)) E.reset(g);
   }
-  return { t: g.t / 1000, crashes, missed: g.missed, off, done: g.mode === 'done' && !g.wrecked, resets: g.resets };
+  return { t: g.t / 1000, crashes, missed: g.missed, off, done: g.mode === 'done', resets: g.resets };
 }
 
 /** Puts a view's values into TUNING (as tuning.js does), with changes on top. */

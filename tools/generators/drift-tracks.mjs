@@ -11,8 +11,8 @@
  *
  *   1. Closed: the pieces turn exactly 360° and two straights are solved so the road meets its start;
  *      the start and the finish are one line, on a straight.
- *   2. About a minute: the autopilot (par) laps it in 55 to 65 s, on its own surface and weather.
- *   3. 8 to 10 gates, evenly spaced; none within 25 m of a ramp or a pad, none within 30 m of where a
+ *   2. About a minute: the autopilot (par) laps it in 55 to 65 s, on its own surfaces.
+ *   3. 8 to 10 gates, evenly spaced; none within 25 m of a ramp, none within 30 m of where a
  *      fork parts or meets the main road (a gate inside a fork stands across both roads).
  *   4. Clear of itself: the road never comes within 30 m of another part of itself (80 m apart along it).
  *   5. Bends of 16 m radius or more; at most two hairpins (under 22 m). Most long straights bend
@@ -23,7 +23,7 @@
  *      or a bend that tightens to 0.6 of its radius halfway round); a narrow stretch (NARROW, 5.2 m,
  *      140 to 220 m, 50 m from any bend under 30 m and from a hairpin's widening); and a bend whose
  *      grip drops halfway round (on asphalt, gravel from its apex; on gravel, asphalt up to it).
- *   6. One or two boost pads, each at the start of a straight with 130 m of straight after it.
+ *   6. (Boost pads, until the redesign of 2026-11-28: the turbo is earned by drifting now.)
  *   7. One or two ramps, on straights, 30 m after a bend and with RAMP_RUN m of straight after them: a
  *      ramp at top speed throws the car about 115 m, and it must land with room to brake (the
  *      calibration, tools/generators/drift-humans.mjs: ramps 30 m from a hairpin crashed every expert).
@@ -32,16 +32,18 @@
  *      gravel (shorter, tighter) or a sweep outside it on asphalt (longer, wider); no bend on it under
  *      24 m, 12 m from the main road in its middle third, 20 m clear of the rest of the road.
  *   9. The settings take turns (meadow, forest, plain); a plain is asphalt, the others gravel, some
- *      with an asphalt stretch; one circuit in four is wet.
+ *      with an asphalt stretch (no rain since the redesign of 2026-11-28).
  *  10. People: grandstands round the line and halfway round, and at least two crowds, which stand
  *      at bends tighter than 45 m (scenery.js `people`); the pits and the flag marshal by the line.
  *  11. The autopilot laps it clean with the setting's own scenery: no gate missed, no crash, never
  *      long off the road.
+ *  12. After the finish the pits' driver parks the car in its box (within 2 m) in 8 s, unharmed (finale.js).
  */
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../../public/labs/drift/engine.js';
 import { scenery, solids, seeded, people } from '../../public/labs/drift/scenery.js';
+import { park, parked } from '../../public/labs/drift/finale.js';
 
 const OUT = fileURLToPath(new URL('../../public/labs/drift/circuits.js', import.meta.url));
 const POOL = 12;
@@ -165,7 +167,7 @@ function straights(t) {
   return out;
 }
 
-/** The features of a circuit: pads, ramps, forks, zones, keeping clear of each other and the gates. */
+/** The features of a circuit: ramps and forks, keeping clear of each other and the gates. */
 export function features(stage, rnd) {
   const t = E.buildTrack(stage), L = t.length;
   const gates = t.gates.map(g => g.s);
@@ -173,14 +175,6 @@ export function features(stage, rnd) {
   const used = [];   // { from, to } stretches already taken
   const free = (a, b) => used.every(u => b < u.from - 20 || a > u.to + 20);
   const S = straights(t);
-  // Pads: at the start of a straight with 130 m of it left (never across the finish)
-  const pads = [];
-  for (const st of S.filter(st => st.to - st.from >= 150).sort(() => rnd() - 0.5)) {
-    if (pads.length >= 1 + (rnd() < 0.5 ? 1 : 0)) break;
-    const s = Math.round(st.from + 8);
-    if (st.to > L - 2 || nearGate(s, 28) || !free(s, s + 130)) continue;
-    pads.push({ s }); used.push({ from: s - 10, to: s + 130 });
-  }
   // Ramps: on a straight, 30 m after its bend, with RAMP_RUN m of it ahead to fly and land
   const ramps = [];
   for (const st of S.filter(st => st.to - st.from >= 34 + RAMP_RUN).sort(() => rnd() - 0.5)) {
@@ -225,17 +219,17 @@ export function features(stage, rnd) {
     if (!ok) continue;
     forks.push(fork); used.push({ from, to });
   }
-  return { pads, ramps, forks };
+  return { ramps, forks };
 }
 
 /**
  * The technical stretches (the owner, 2026-11-28, option A): a narrow stretch (NARROW m wide, 140 to
- * 220 m, never on a hairpin, a fork, a ramp or a pad), and on most circuits a bend whose grip drops
+ * 220 m, never on a hairpin, a fork or a ramp), and on most circuits a bend whose grip drops
  * halfway round (asphalt into it, gravel from its apex on).
  */
 export function technical(stage, rnd) {
   const t = E.buildTrack(stage), L = t.length;
-  const taken = [...(stage.forks || []).map(f => [f.from - 40, f.to + 40]), ...[...(stage.ramps || []), ...(stage.pads || [])].map(r => [r.s - 40, r.s + 200])];
+  const taken = [...(stage.forks || []).map(f => [f.from - 40, f.to + 40]), ...(stage.ramps || []).map(r => [r.s - 40, r.s + 200])];
   const free = (a, b) => taken.every(([x, y]) => b < x || a > y);
   const narrow = [];
   for (let tries = 0; tries < 80 && !narrow.length; tries++) {
@@ -263,6 +257,14 @@ export function technical(stage, rnd) {
   return { mid: zones.some(z => z.mid), narrow, ...(zones.length ? { zones: zones.sort((a, b) => a.from - b.from) } : {}) };
 }
 
+/** Standard 12: after the finish of run `g`, the pits' driver parks the car in its box within 8 s, unharmed. */
+export function intoPits(g, pit) {
+  if (!pit) return false;
+  const hits = g.car.hits.length;
+  for (let i = 0; i < 120 * 8 && !parked(g, pit); i++) { E.step(g, park(g, pit)); g.events.length = 0; }
+  return parked(g, pit) && g.car.hits.length === hits && Math.hypot(g.car.x - pit.stop.x, g.car.y - pit.stop.y) < 2;
+}
+
 /** Circuit number `slot` of the pool, drawn from seed n, or null if no draw meets every standard. */
 function circuit(slot, n, tries = 400) {
   const setting = SETTINGS[slot % 3];
@@ -271,9 +273,7 @@ function circuit(slot, n, tries = 400) {
     const p = pieces(rnd);
     if (!p) continue;
     const surface = setting === 'plain' ? 'asphalt' : 'gravel';
-    const wet = slot % 4 === 3;
     const stage = { id: `c${String(slot + 1).padStart(2, '0')}`, loop: true, gates: 8 + Math.floor(rnd() * 3), surface, setting, pieces: p };
-    if (wet) stage.weather = 'wet';
     let t = E.buildTrack(stage);
     if (t.length < 1100 || t.length > 2600 || !clear(t)) continue;
     // An asphalt stretch on some gravel circuits: from a gate to another
@@ -282,7 +282,7 @@ function circuit(slot, n, tries = 400) {
       stage.zones = [{ from: Math.round(t.gates[a].s), to: Math.round(t.gates[a + 2].s), surface: 'asphalt' }];
     }
     Object.assign(stage, features(stage, rnd));
-    if (!stage.pads.length || !stage.ramps.length || !stage.forks.length) continue;
+    if (!stage.ramps.length || !stage.forks.length) continue;
     const tech = technical(stage, rnd);
     if (!tech.narrow.length || !tech.mid) continue;
     stage.narrow = tech.narrow;
@@ -290,14 +290,17 @@ function circuit(slot, n, tries = 400) {
     t = E.buildTrack(stage);
     const { stands, crowd } = people(t);
     if (stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30 || crowd.filter(c => c.kind === 'bale').length < 15) continue;
-    t.solids = solids(scenery(t, setting));
+    const land = scenery(t, setting);
+    t.solids = solids(land);
     // The autopilot laps it: the par, clean
     const g = E.newGame({ track: t });
     let worstOff = 0;
     for (let i = 0; i < 120 * 120 && g.mode !== 'done'; i++) { E.step(g, E.autopilot(g)); g.events.length = 0; worstOff = Math.max(worstOff, g.off); }
-    if (g.mode !== 'done' || g.missed || g.lives < E.TUNING.lives || worstOff > 1.5) continue;
+    if (g.mode !== 'done' || g.missed || g.car.hits.length || worstOff > 1.5) continue;
     if (g.t < PAR[0] || g.t > PAR[1]) continue;
-    return { ...stage, par: Math.round(g.t) };
+    const par = Math.round(g.t);
+    if (!intoPits(g, land.pit)) continue;
+    return { ...stage, par };
   }
   return null;
 }

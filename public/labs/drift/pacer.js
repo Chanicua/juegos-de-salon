@@ -64,7 +64,7 @@ export function driver({ delay, hand, shake, look, guess = 0 }, pace, { reach, s
     for (let i = g.idx; i < g.idx + reachAhead; i++) {
       const p = at(i), k = Math.abs(p.k);
       if (!k) continue;
-      const vmax = Math.sqrt(E.gripOf(p.sf, g.track.wet) * pace.grip / k), dist = (i - g.idx) * E.SAMPLE;
+      const vmax = Math.sqrt(E.gripOf(p.sf) * pace.grip / k), dist = (i - g.idx) * E.SAMPLE;
       limit = Math.min(limit, Math.sqrt(vmax * vmax + 2 * T.brake * 0.6 * dist));
     }
     // Against the forward speed: nobody holds the brake into reverse by mistake (they let go as it stops)
@@ -104,7 +104,7 @@ export function pacerGhost(track, { view = '2d', reach = 75, scheme = 'wheel', l
   }
   const ghost = rec.ghost(g);
   // The expert may knock a tree (it is brave, not perfect: the calibration allows it); nobody may miss a gate
-  return ghost && !g.missed && (level === 'expert' || g.lives === E.TUNING.lives) ? { ...ghost, sim: level } : null;
+  return ghost && !g.missed && (level === 'expert' || !g.car.hits.length) ? { ...ghost, sim: level } : null;
 }
 
 /**

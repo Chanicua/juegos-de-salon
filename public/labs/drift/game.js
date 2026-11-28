@@ -36,7 +36,7 @@ import { minimap } from './minimap.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, lapProgress } from './ghost.js';
-import { loadTuning, openTuning, isTuned, save as saveView, SCENES, GHOSTS, applyScene, schemeKey } from './tuning.js';
+import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, applyScene, schemeKey } from './tuning.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../../assets/js/manifests/labs/drift.js';
 
@@ -137,17 +137,6 @@ function sceneFor(want) {
 /** The rules, with step 2 in the words of the chosen view's controls (one finger is 3D's default). */
 function renderHow() {
   $('#how').replaceChildren(...L.como.map((s, i) => el('li', {}, i === 1 && view[schemeKey(view)] === 'stick' ? T.howStick : s)));
-}
-
-/** The cover's choice of view, 2D or 3D, kept on this phone with the panel's values. */
-function renderScenePick() {
-  const pick = $('#scene-pick');
-  pick.setAttribute('aria-label', T.sceneLabel);
-  const paint = () => pick.replaceChildren(...SCENES.map(k => el('button', {
-    type: 'button', class: view.scene === k ? 'on' : '', 'aria-pressed': String(view.scene === k), 'data-scene': k,
-    onClick: () => { SFX.tap(); view.scene = k; applyScene(view); saveView(view); paint(); renderHow(); },
-  }, k === '3d' ? T.scene3d : T.scene2d)));
-  paint();
 }
 
 /** The cover's choice of ghost: my record, the intermediate driver or the expert, kept on this phone. */
@@ -257,28 +246,16 @@ function play(e) {
   } else if (e.type === 'miss') { SFX.error(); vibrate(60); save(); }
   else if (e.type === 'reset') SFX.tap();
   else if (e.type === 'crash') crashed();
-  else if (e.type === 'boost') { SFX.pass(); vibrate(30); }
-  else if (e.type === 'token') caught(e);
   // A hop over a small bump makes no noise: only a real flight (off a ramp, over a crest) does
   else if (e.type === 'jump' && !e.crest) SFX.flip();
   else if (e.type === 'land' && e.t > 0.25) { SFX.dice(); vibrate(40); }
-  else if (e.type === 'wrecked') wreck();
   else if (e.type === 'finish') finish();
 }
 
-/** A crash: the bang, a buzz, and «−1 ❤️» rising from the car (the scene draws the impact itself). */
+/** A crash: the bang, a buzz, and «💥» rising from the car (the scene draws the impact itself). */
 function crashed() {
   SFX.hit(); vibrate(90);
-  const tag = el('div', { class: 'dr-hit', 'aria-hidden': 'true' }, '💥 −1 ❤️');
-  $('#stage').append(tag);
-  setTimeout(() => tag.remove(), 1200);
-  if (S.g.mode !== 'done') save();
-}
-
-/** A token caught: a chime, a buzz, and «−10 s» rising in gold (the scene bursts the token itself). */
-function caught(e) {
-  SFX.win(); vibrate([20, 30, 20]);
-  const tag = el('div', { class: 'dr-hit dr-hit--bonus', 'aria-hidden': 'true' }, fmt(T.tokenTag, { s: Math.round(e.ms / 1000) }));
+  const tag = el('div', { class: 'dr-hit', 'aria-hidden': 'true' }, '💥');
   $('#stage').append(tag);
   setTimeout(() => tag.remove(), 1200);
   if (S.g.mode !== 'done') save();
@@ -290,11 +267,8 @@ function paintHud(ghost = null) {
   (map ||= minimap($('#map'))).draw(g, ghost);
   $('#clock').textContent = E.clock(g.t);
   const pen = $('#penalty');
-  // The penalties less the tokens caught: «+5 s» in yellow, «−10 s» in green
-  const net = g.penalty - (g.bonus || 0);
-  pen.hidden = !net;
-  if (net) pen.textContent = fmt(net > 0 ? T.penalty : T.bonus, { s: Math.round(Math.abs(net) / 1000) });
-  pen.classList.toggle('dr-penalty--bonus', net < 0);
+  pen.hidden = !g.penalty;
+  if (g.penalty) pen.textContent = fmt(T.penalty, { s: Math.round(g.penalty / 1000) });
   const total = g.track.gates.length;
   $('#gate').textContent = fmt(T.gateOf, { n: Math.min(g.gate + 1, total), total });
   // The gap to the ghost at this point of the lap: green ahead, plain behind
@@ -305,13 +279,6 @@ function paintHud(ghost = null) {
     gl.textContent = fmt(T.ghostGap, { d: GAP.format(d) }); gl.classList.toggle('dr-ghost--ahead', d < 0);
   }
   $('#btn-reset').classList.toggle('dr-offer', E.needsReset(g));
-  const lives = $('#lives');
-  if (lives.dataset.n !== String(g.lives)) {
-    lives.dataset.n = String(g.lives);
-    lives.textContent = `❤️ ${g.lives}`;
-    lives.setAttribute('aria-label', fmt(T.lives, { n: g.lives }));
-    lives.classList.toggle('dr-lives--low', g.lives <= 3);
-  }
 }
 
 /* ---------------- Pause (C-6) ---------------- */
@@ -329,14 +296,6 @@ function unpause() {
 }
 
 /* ---------------- Result (C-19) ---------------- */
-/** The last life gone: the run ends with no time. */
-function wreck() {
-  save(true);
-  trackFinish({ ganador: null, detalle: 'wrecked' });
-  vibrate([60, 40, 140]);
-  setTimeout(() => renderResult(), 1600);
-}
-
 function finish() {
   const g = S.g;
   const time = E.clock(E.total(g));
@@ -355,7 +314,7 @@ function finish() {
 }
 
 /** After a circuit's finish: the pits' driver has the wheel (finale.js). */
-const pitting = g => g.mode === 'done' && !g.wrecked && !!g.track.pit;
+const pitting = g => g.mode === 'done' && !!g.track.pit;
 
 /** The finish's last seconds: the result once the car has stood still by the pits a moment, or at most 10 s on. */
 const ENDING = { settle: 1300, most: 10000 };
@@ -373,22 +332,17 @@ function endNow() {
 function renderResult() {
   const g = S.g;
   const time = E.clock(E.total(g));
-  const at = { n: Math.min(g.gate + 1, g.track.gates.length), total: g.track.gates.length };
-  $('#result-trophy').textContent = g.wrecked ? '💥' : '🏁';
-  $('#result-title').textContent = g.wrecked ? T.wreckedTitle : T.resultTitle;
   $('#result-time').textContent = time;
-  $('#result-time').hidden = !!g.wrecked;
-  const p = Math.round(g.penalty / 1000), b = Math.round((g.bonus || 0) / 1000), clock = E.clock(g.t);
-  $('#result-detail').textContent = g.wrecked ? fmt(T.wreckedDetail, at)
-    : p && b ? fmt(T.withBoth, { clock, p, b }) : b ? fmt(T.withBonus, { clock, b }) : p ? fmt(T.withPenalty, { clock, s: p }) : T.clean;
+  const p = Math.round(g.penalty / 1000), clock = E.clock(g.t);
+  $('#result-detail').textContent = p ? fmt(T.withPenalty, { clock, s: p }) : T.clean;
   // The record: a new one, or the one still standing
   const rec = $('#result-ghost');
-  rec.hidden = g.wrecked || (!G.newRecord && !G.ghost);
+  rec.hidden = !G.newRecord && !G.ghost;
   // Against a driver's ghost: by how much the run beat it or was beaten
   const vs = G.ghost?.sim ? E.total(g) - G.ghost.time : null, expert = G.ghost?.sim === 'expert';
   const pacer = vs === null ? '' : fmt(vs < 0 ? (expert ? T.expertBeat : T.pacerBeat) : (expert ? T.expertLost : T.pacerLost), { s: GAP.format(Math.abs(vs) / 1000).replace(/^[+−-]/, '') });
   // The medal it earned, and the time of the next one up (option B; none on the test stage)
-  const medals = TEST || g.wrecked ? null : medalsFor(g.track), medal = medalFor(E.total(g), medals);
+  const medals = TEST ? null : medalsFor(g.track), medal = medalFor(E.total(g), medals);
   const m = $('#result-medal');
   m.hidden = !medals;
   if (medals) m.textContent = medal === 'gold' ? T.medalGold
@@ -399,13 +353,13 @@ function renderResult() {
     botonCompartir({
       rotulo: T.shareRotulo, id: 'btn-share', alTocar: () => SFX.tap(),
       avisos: { copied: C.shareCopied, downloaded: C.shareDownloaded },
-      armar: async () => ({ titulo: T.title, url: location.origin + location.pathname, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareContext }, tagline: taglineLine(manifest.tagline, lang), lines: [g.wrecked ? fmt(T.shareWrecked, at) : fmt(T.shareLine, { time })] }) }),
+      armar: async () => ({ titulo: T.title, url: location.origin + location.pathname, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareContext }, tagline: taglineLine(manifest.tagline, lang), lines: [fmt(T.shareLine, { time })] }) }),
     }));
   $('#result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
   // Whether this game records scores is the owner's decision 8 (docs/rally/PROGRESS.md, before phase
   // 1.5): until then a run is a game played alone, which the rankings do not count
   finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SFX.tap() });
-  if (!g.wrecked) confetti();
+  confetti();
   showScreen('screen-result');
 }
 
@@ -437,6 +391,8 @@ function init() {
       S.tuned = S.tuned || isTuned(view);
       // Another stage picked in the panel: a new run on it
       if (S.g && S.track.id !== stage().id) { newRun(); return; }
+      // Another view: its scene on a fresh canvas, its own values already in TUNING
+      if (S.g && (sc?.kind || '2d') !== view.scene) { sc = sceneFor(view.scene); sc.resize(); renderHow(); }
       // Another setting grows other trees: the car hits what it sees
       if (S.g) arm(S.g.track);
       // The controls are rebuilt with the panel's scheme and thumb travel; a new scheme shows its hint again
@@ -448,7 +404,6 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   addEventListener('pagehide', pause);
   addEventListener('resize', () => sc?.resize());
-  renderScenePick();
   renderGhostPick();
   renderResumeSlot();
 }

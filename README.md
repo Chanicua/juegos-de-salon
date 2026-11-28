@@ -785,5 +785,6 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [Path 1 · Top-down rally](docs/rally/path-1-top-down.md)
 - [Path 2 · Simple 3D](docs/rally/path-2-3d.md)
 - [Path 3 · Everything the clip shows](docs/rally/path-3-full.md)
+- [The redesign: Derrape as a game for Juegos de Salón](docs/rally/redesign.md)
 - [The reference clip](docs/rally/reference.md)
 <!-- /generated -->
