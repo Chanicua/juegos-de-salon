@@ -101,6 +101,7 @@ function begin(g, track) {
   S.track = TRACKS[track.id] ? track : stage();
   S.g = g;
   S.acc = 0; S.live = false; S.paused = false; S.tuned = isTuned(view); S.ending = null;
+  $('#map').hidden = $('#btn-reset').hidden = false;
   // The ghost of this circuit's record on this phone; a run is recorded only from its start
   G.own = TEST ? null : loadGhost(g.track.id, g.track.length);
   // Who it races (the cover's pick, option C): the record (the intermediate until there is one), or a driver
@@ -348,7 +349,8 @@ function finish() {
   SFX.win(); vibrate([20, 40, 60]);
   // On a circuit the car rolls on to the pits while the camera swings round, and the result waits for
   // it to stop there (a tap skips it); elsewhere the result comes as before
-  if (pitting(g)) { S.ending = { t0: performance.now(), still: 0 }; $('#hint').classList.add('fuera'); }
+  // (the hint, the map and ↺ step aside: nothing covers the car and its crew)
+  if (pitting(g)) { S.ending = { t0: performance.now(), still: 0 }; $('#hint').classList.add('fuera'); $('#map').hidden = $('#btn-reset').hidden = true; }
   else setTimeout(() => renderResult(), 900);
 }
 
