@@ -449,7 +449,8 @@ export function escena(canvas) {
     const done = g.mode === 'done';
     if (world.pit && Math.hypot(world.pit.x - cam.x, world.pit.y - cam.y) < reach + world.pit.len) pits(world.pit, S, done && Math.hypot(world.pit.stop.x - x, world.pit.stop.y - y) < 30 && car.speed < 12, now);
     if (world.marshal && Math.hypot(world.marshal.x - cam.x, world.marshal.y - cam.y) < reach + 4) {
-      const last = g.gate >= g.track.gates.length - 1 && g.progress > g.track.length - 200;
+      // (the chequered flag only on the last lap)
+      const last = (g.lap || 0) >= (g.track.laps || 1) - 1 && g.gate >= g.track.gates.length - 1 && g.progress > g.track.length - 200;
       marshal(world.marshal, S, done || last, now);
     }
     // The animals that cross the road (animals.js), seen from above

@@ -85,7 +85,7 @@ export function loadTuning() {
   if (!SCHEMES.includes(view.scheme3d)) view.scheme3d = DEFAULT_VIEW.scheme3d;
   if (!Number.isFinite(view.reach)) view.reach = DEFAULT_VIEW.reach;
   if (view.setting !== 'stage' && !SETTING_NAMES.includes(view.setting)) view.setting = DEFAULT_VIEW.setting;
-  if (view.stage !== 'week' && !STAGES.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
+  if (view.stage !== 'week' && view.stage !== 'day' && !STAGES.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
   if (!SCENES.includes(view.scene)) view.scene = DEFAULT_VIEW.scene;
   if (!GHOSTS.includes(view.ghost)) view.ghost = DEFAULT_VIEW.ghost;
   applyScene(view);
@@ -123,8 +123,8 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   // The circuit: this week's (the default, the one everyone drives), or any of the pool to try it
   const stages = el('div', { class: 'chips', role: 'group', 'aria-label': T.tuneStage });
   const EMOJI = { meadow: '🌿', forest: '🔥', plain: '🌙' };
-  const label = id => id === 'week' ? T.stageWeek : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : `${EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
-  const paintStages = () => stages.replaceChildren(...['week', ...STAGES].map(m =>
+  const label = id => id === 'week' ? T.stageWeek : id === 'day' ? T.stageDay : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : `${EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
+  const paintStages = () => stages.replaceChildren(...['week', 'day', ...STAGES].map(m =>
     el('button', { type: 'button', class: 'chip-btn' + (view.stage === m ? ' on' : ''), 'aria-pressed': String(view.stage === m), onClick: () => { view.stage = m; save(view); paintStages(); } }, label(m))));
   paintStages();
   // The setting: the stage's own, or any of the three to look at it (the scene redraws at once)

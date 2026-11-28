@@ -182,7 +182,7 @@ for (const width of [375, 320]) {
     const gh = rec.ghost(g);
     return !!gh && Gh.keep(gh) && gh.time;
   })()`);
-  ok(made > 0, `${width}: ghost: an autopilot lap is kept as the circuit's record`);
+  ok(made > 0, `${width}: ghost: an autopilot race is kept as the circuit's record`);
   await b.go(SITE + '/labs/drift/?x');
   await b.evaluate("document.getElementById('btn-play').click(); 1");
   ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 3000), `${width}: ghost: the stage opens`);
@@ -190,6 +190,9 @@ for (const width of [375, 320]) {
   ok(await b.until("!document.getElementById('ghost-gap').hidden", 8000), `${width}: ghost: the HUD shows the gap to it`);
   ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), `${width}: ghost: the gap reads «👻 ±n,n s»`);
   await b.shot(`ghost-${width}`);
+  // Three laps (the redesign A4): the HUD counts them; a gate shows the split against the ghost
+  ok(/^Vuelta 1 de 3$/.test(await b.evaluate("document.getElementById('gate').textContent")), `${width}: laps: the HUD reads «Vuelta 1 de 3»`);
+  ok(await b.until("!!document.querySelector('.dr-flash')", 15000), `${width}: laps: a gate flashes the split against the ghost («${await b.evaluate("document.querySelector('.dr-flash')?.textContent || ''")}»)`);
   // The drift's charge (the redesign, A2): the gauge shows how far it has gone, and lights with the turbo
   // (the run held still meanwhile, so the engine does not fire or drop the charge set here)
   await b.evaluate('(g => { window.__drift.S.paused = true; g.drift = 1.2; g.driftLevel = 2; return 1 })(window.__drift.g)'); await sleep(200);
@@ -204,6 +207,7 @@ for (const width of [375, 320]) {
   await b.shot(`note-${width}`);
   await b.evaluate('window.__drift.g.track.solids = []; window.__drift.drive(); 1');
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);
+  ok(await b.evaluate('(g => g.lapTimes.length === 3 && g.lap === 2 && g.lapTimes.every(t => t > 15000))(window.__drift.g)'), `${width}: laps: three laps, each timed (${await b.evaluate('JSON.stringify(window.__drift.g.lapTimes)')})`);
   ok(/^👻 Tu récord: \d:\d\d\.\d{3}\.$/.test(await b.evaluate("document.getElementById('result-ghost').hidden ? '' : document.getElementById('result-ghost').textContent")), `${width}: ghost: the result shows the standing record (the autopilot's run is never one)`);
   ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${width}: ghost: no sideways scroll`);
   await b.shot(`result-ghost-${width}`);

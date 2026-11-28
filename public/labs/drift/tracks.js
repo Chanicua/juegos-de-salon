@@ -22,8 +22,9 @@
  *
  * A gate inside a fork stands across both roads (`gate.alt` on the branch), so both pass the same gates.
  *
- * The real ones are circuits of about a minute (the owner, 2026-11-27), generated with their standards
- * by tools/generators/drift-tracks.mjs into circuits.js, one a week for everyone (decision 7). Only the
+ * The real ones are circuits raced three times, about 30 s a lap (the redesign A4; about a minute, once,
+ * until then), generated with their standards by tools/generators/drift-tracks.mjs into circuits.js,
+ * one a week for everyone (decision 7), and into circuits-day.js, one a day (decision 20). Only the
  * three-gate test stage (the e2e script, `?test`) is written by hand.
  */
 import { CIRCUITS } from './circuits.js';
@@ -48,19 +49,36 @@ export const ROTATION = CIRCUITS.map(c => c.id);
 /** The circuits the lab's 🔧 panel offers: the pool, then the traced ones (the test stage is only for `?test`). */
 export const STAGES = [...ROTATION, MERCER.id];
 
+/** The day of a moment, counted from 1970, as it is where the Rankings' week starts (`ZONA_SEMANA`, records.js). */
+export function dayOf(ms, tz = ZONA_SEMANA) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(new Date(ms)).filter(x => x.type !== 'literal').map(x => [x.type, Number(x.value)]));
+  return Date.UTC(p.year, p.month - 1, p.day) / 864e5;
+}
+
 /**
  * The week of a moment, counted from 1970: weeks start on Monday at midnight where the Rankings'
  * week starts (`ZONA_SEMANA`, records.js), so a week's table holds one circuit.
  */
-export function weekOf(ms, tz = ZONA_SEMANA) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
-    .formatToParts(new Date(ms)).filter(x => x.type !== 'literal').map(x => [x.type, Number(x.value)]));
-  const day = Date.UTC(p.year, p.month - 1, p.day) / 864e5;   // 1970-01-01 was a Thursday
-  return Math.floor((day + 3) / 7);
-}
+export const weekOf = (ms, tz = ZONA_SEMANA) => Math.floor((dayOf(ms, tz) + 3) / 7);   // 1970-01-01 was a Thursday
+
+/** The n-th of a list, round and round. */
+const turn = (n, list) => list[((n % list.length) + list.length) % list.length];
 
 /** The circuit everyone drives in the week of `ms` (decision 7: one a week, the pool in turn). */
-export const circuitFor = ms => ROTATION[((weekOf(ms) % ROTATION.length) + ROTATION.length) % ROTATION.length];
+export const circuitFor = ms => turn(weekOf(ms), ROTATION);
+
+/**
+ * The circuit of the day (decision 20): one of the day's pool (circuits-day.js) in turn, the same for
+ * everyone, for La Copa, Uno al día and Duels. The pool is loaded only when a run needs it: `loadDay`
+ * adds it to TRACKS and says the day's circuit.
+ */
+export const circuitOfDay = (ms, list) => turn(dayOf(ms), list).id;
+export async function loadDay(ms = Date.now()) {
+  const { DAILY } = await import('./circuits-day.js');
+  for (const c of DAILY) TRACKS[c.id] ??= c;
+  return circuitOfDay(ms, DAILY);
+}
 
 /** The stage a run plays without a choice: this week's circuit. */
 export const DEFAULT_TRACK = 'week';

@@ -1548,6 +1548,7 @@
     "public/labs/drift/car2d.js",
     "public/labs/drift/car3d.js",
     "public/labs/drift/cheer.js",
+    "public/labs/drift/circuits-day.js",
     "public/labs/drift/circuits.js",
     "public/labs/drift/engine.js",
     "public/labs/drift/finale.js",

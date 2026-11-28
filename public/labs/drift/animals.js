@@ -29,15 +29,18 @@ export const KEEP = 0.8;
 export const KINDS = { meadow: { kind: 'sheep', speed: 1.8, off: 3.5 }, forest: { kind: 'deer', speed: 3, off: 5 }, plain: { kind: 'fox', speed: 3.4, off: 4 } };
 const BOLT = 9;   // m/s, running off after meeting the car
 const FULL = 7;   // m, a road's usual width (engine's ROAD_WIDTH): none where it narrows
+const SHORT = 1200;   // m: a lap shorter than this has one animal
 
-/** Where a closed circuit's two animals stand, chosen once from its id; none on other stages. */
+/** Where a closed circuit's two animals (one on a short lap) stand, chosen once from its id; none on other stages. */
 export function placeAnimals(track) {
   if (!track.loop) return [];
   const P = track.pts, L = track.length, rnd = seeded(`${track.id}:animals`);
   const K = KINDS[track.setting] || KINDS.meadow;
   const near = (s, list, d) => list.some(x => Math.abs(s - x) < d || Math.abs(s - x) > L - d);
+  // A lap of about 30 s (the redesign A4, under SHORT m) has room for one, kept less far from things
+  const short = L < SHORT, count = short ? 1 : 2, room = short ? 0.65 : 1;
   const avoid = [
-    ...track.gates.map(g => [g.s, 60]), ...track.ramps.map(r => [r.s, 120]), [0, 160],
+    ...track.gates.map(g => [g.s, 60 * room]), ...track.ramps.map(r => [r.s, 120 * room]), [0, 160 * room],
   ];
   let bend = 1 / 80, apart = L / 5;   // the sharpest curve around it, the least gap between the two: eased once if a winding circuit has no room
   const clear = s => {
@@ -50,10 +53,10 @@ export function placeAnimals(track) {
     return true;
   };
   const out = [];
-  for (let n = 0; n < 2; n++) {
+  for (let n = 0; n < count; n++) {
     for (let tries = 0; tries < 800; tries++) {
       if (tries === 400) { bend = 1 / 50; apart = L / 10; }
-      const s = 200 + rnd() * (L - 400);
+      const s = 200 * room + rnd() * (L - 400 * room);
       if (!clear(s) || out.some(o => Math.abs(o.s - s) < apart)) continue;
       const p = P.reduce((m, q) => (Math.abs(q.s - s) < Math.abs(m.s - s) ? q : m), P[0]);
       if (!clear(p.s)) continue;   // the road's own point, a metre off, must be clear too
