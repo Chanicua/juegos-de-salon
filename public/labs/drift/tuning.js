@@ -114,7 +114,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   // The circuit: this week's (the default, the one everyone drives), or any of the pool to try it
   const stages = el('div', { class: 'chips', role: 'group', 'aria-label': T.tuneStage });
   const EMOJI = { meadow: '🌿', forest: '🔥', plain: '🌙' };
-  const label = id => id === 'week' ? T.stageWeek : `${TRACKS[id].weather === 'wet' ? '🌧️' : EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
+  const label = id => id === 'week' ? T.stageWeek : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : `${TRACKS[id].weather === 'wet' ? '🌧️' : EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
   const paintStages = () => stages.replaceChildren(...['week', ...STAGES].map(m =>
     el('button', { type: 'button', class: 'chip-btn' + (view.stage === m ? ' on' : ''), 'aria-pressed': String(view.stage === m), onClick: () => { view.stage = m; save(view); paintStages(); } }, label(m))));
   paintStages();

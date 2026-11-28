@@ -1554,6 +1554,7 @@
     "public/labs/drift/gl3d.js",
     "public/labs/drift/input.js",
     "public/labs/drift/junctions.js",
+    "public/labs/drift/mercer.js",
     "public/labs/drift/minimap.js",
     "public/labs/drift/pacer.js",
     "public/labs/drift/props3d.js",
