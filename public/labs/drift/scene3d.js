@@ -645,7 +645,7 @@ export function escena3d(canvas) {
       if (!tokenBufs.has(text)) tokenBufs.set(text, R.buffer(tokenMesh(text)));
       // It turns to and fro about its upright axis, always facing the camera enough to read (a full
       // turn showed it edge-on, a thin pole, and backwards half the time)
-      const still = quiet(), turn = Math.atan2(ey - k.y, ex - k.x) + Math.PI / 2 + (still ? 0 : Math.sin(now / 1000 * 2.6 + i) * 1);
+      const still = quiet(), turn = Math.atan2(eye[1] - k.y, eye[0] - k.x) + Math.PI / 2 + (still ? 0 : Math.sin(now / 1000 * 2.6 + i) * 1);
       mat4.pose(MF, k.x, k.y, world.elev(k.x, k.y) + k.z + (still ? 0 : Math.sin(now / 1000 * 2 + i) * 0.2), turn);
       R.draw(tokenBufs.get(text), { m: MF, shine: 0.9, lit: 0.35 });
     });

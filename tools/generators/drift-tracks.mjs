@@ -33,8 +33,8 @@
  *      24 m, 12 m from the main road in its middle third, 20 m clear of the rest of the road.
  *   9. The settings take turns (meadow, forest, plain); a plain is asphalt, the others gravel, some
  *      with an asphalt stretch; one circuit in four is wet.
- *  10. People: two grandstands (by the start, and halfway round) and at least two crowds, which stand
- *      at bends tighter than 45 m (scenery.js `people`).
+ *  10. People: grandstands round the line and halfway round, and at least two crowds, which stand
+ *      at bends tighter than 45 m (scenery.js `people`); the pits and the flag marshal by the line.
  *  11. The autopilot laps it clean with the setting's own scenery: no gate missed, no crash, never
  *      long off the road.
  */
