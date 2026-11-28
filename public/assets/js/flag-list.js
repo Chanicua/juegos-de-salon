@@ -10,6 +10,7 @@ export const FLAGS = {
   'podium-shine': '🥇 A player\'s sheet: 1st, 2nd and 3rd place in a shining medal of its metal (rays turning behind, the card framed in it), only the number inside',
   'profile-plays': '🎮 Profile: «Tus partidas» moves from Rankings to the profile\'s Logros tab, as one bar per game, five shown',
   'panel-nav-more': '📊 Panel on a phone: five tabs and ☰ More at the bottom, the other sections in a sheet by group',
+  'panel-ux': '📊 Panel: smart live updates, grouped scrollable desktop sidebar, cleaner filter bar, ⌘K quick jump, Summary alerts and Feedback inbox',
   'cup-footer': '🏆 La Copa: the board ends with the site footer, its report and leave links as tiles (U-38)',
   'cup-zone-phone': '🏆 La Copa: a new cup\'s audience, and so its zone, starts on the phone\'s zone, not its language (D-608)',
   'cup-offline': '🏆 La Copa offline: a pending day of a cup this phone opened with signal plays with no signal; the result uploads when the signal is back, if its day is still open (D-544)',
