@@ -78,7 +78,7 @@ Each step:
    progressively, and the rear pulls the nose back toward the direction of travel at `align`
    (*starting value* 2.5 per second, now 3.0, less with the handbrake), which ends a slide within about half a
    second of letting go. Both are in `TUNING`. To turn harder (the owner, 2026-11-27) the lock, the
-   cap and the grip went up together (gravel grip 9 → 11 m/s², asphalt 14 → 16), and `align` with
+   cap and the grip went up together (gravel grip 9 → 11 m/s², then 14 on 2026-11-28; asphalt 14 → 16), and `align` with
    them so a bigger slide still ends within half a second.
 6. Rebuild the velocity from the new heading, move the car.
 7. `car.slip = |vl|` drives the tyre tracks, the dust and the skid sound.
@@ -133,7 +133,7 @@ the same line a lap later. `tools/generators/drift-tracks.mjs` writes the pool t
 every circuit meets the standards at the top of that file: a par of 55 to 65 s, 8 to 10 gates,
 30 m clear of itself, bends of 16 m or more and two hairpins at most, one or two pads each with
 130 m of straight after it, one or two ramps on straights with room to fly and land after them
-(about 155 m: a ramp at top speed throws the car some 115 m), most long straights bending gently on the way (sweepers of 300 to 500 m), one or two forks of 220 to 400 m round a bend (a gravel cut inside it or an asphalt sweep outside it),
+(about 155 m: a ramp at top speed throws the car some 115 m), most long straights bending gently on the way (sweepers of 300 to 500 m), one or two forks of 220 to 400 m round a bend (a gravel cut inside it or an asphalt sweep outside it), technical stretches for skilled players (the owner, 2026-11-28: chicanes, bends that tighten halfway round, a narrow stretch of 5.2 m and a bend whose grip drops at its apex),
 two grandstands and at least two crowds, the settings in turn (one in four wet, some gravel ones
 with an asphalt stretch), and a clean lap by the autopilot with the setting's own scenery. A
 standard is changed in the generator and in `engine.test.mjs` together. The owner can veto a
@@ -171,6 +171,14 @@ centre (on or off the road), and the direction of travel (the wrong way).
     «la bifurcación no sirve de mucho porque es muy breve»): a fork is 220 to 400 m round a bend,
     a cut inside it on gravel (shorter, tighter) or a sweep outside it on asphalt (longer, wider,
     grippier), with its own `surface`.
+  - A **token** (the owner, 2026-11-27: «premiar al usuario que toma la bifurcación … −10 en 3
+    dimensiones y que gire, y que al momento de capturarla explote»): a «−10» halfway along each
+    fork's other road and a «−5» in the air 45 m past each ramp, 4.2 m up, where only a car leaving the
+    ramp from about 45 m/s up to the top speed flies through it. Caught (3.2 m), it takes its seconds off the time
+    that counts (`g.bonus`, `total` = clock + penalties − bonus) once a run, with a gold burst, a chime
+    and «−10 s» rising; the HUD shows the penalties less the bonus. In 2D the number turns on its
+    upright axis over a glow; in 3D it is a solid seven-segment number rocking to and fro toward the
+    camera (a full turn showed it edge-on and backwards).
   - A **ramp** throws the car up at `rampLift` (0.18) of its forward speed under `gravity` 12 m/s²
     (about a second in the air at speed, 2 m high): no steering, no grip, no throttle and no
     crash in the air, and the landing costs nothing (`car.z`, `car.vz`; the scene grows the car a
@@ -291,7 +299,18 @@ the race clock, rounded to decimetres (about 10 KB a lap). A ghost is kept with 
 so a circuit drawn again drops it. In both views it is drawn see-through, as a pale dot on the
 minimap, and as the gap on the clock («👻 +1,2 s», green while ahead), with «¡Nuevo récord!» or the
 standing record on the result screen. `poseAt` and `gapAt` take a pace (1.01: 1 % faster), ready for
-the leader's ghost. Still to come with the ranking: uploading runs, the next one up as the default,
+the leader's ghost. **The pace driver** (the owner, 2026-11-27: «ahora implementar uno que simule una
+carrera intermedia para que el usuario la pueda seguir»): until a circuit has a record on this phone,
+the run races the intermediate driver of the calibration (`pacer.js`, shared with
+`tools/generators/drift-humans.mjs`), driven through the real engine when the run starts (about
+10 000 steps, some 30 ms) with the view's tuning and controls, recorded as a ghost marked `sim`. It
+is never kept: a first clean run is the player's own record, and the result says by how much the run
+beat it or was beaten. **Who you race** (the owner, 2026-11-28, option C): the cover picks «👻 Mi
+récord» (the record, the intermediate driver until there is one), «Intermedio» or «Experto» (the
+calibration's expert at its own pace, `pacerGhost(track, { level: 'expert' })`), kept as `view.ghost`.
+**Medals** (option B): gold at the expert's lap, bronze at the intermediate's, silver halfway
+(`medalsOf`, `medalFor`), in the chosen view, on the time that counts; the result shows the medal and
+the time of the next one up. Still to come with the ranking: uploading runs, the next one up as the default,
 the leader's retimed ghost, and the cover's switch («Mi récord» or no ghost).
 
 The player's best run on this stage, drawn as a faint car. Cheap and the strongest reason to play

@@ -14,6 +14,11 @@
  * no crash in the air; the landing costs nothing) and boost pads (`g.boost`: a short burst well past
  * the top speed).
  *
+ * Tokens (`track.tokens`, the owner, 2026-11-27: «premiar al usuario que toma la bifurcación»): a
+ * «−10» floating halfway along each fork's other road and a «−5» in the air past each ramp, where only
+ * a car flying it fast passes. Caught, a token takes its `ms` off the time that counts (`g.bonus`) and
+ * pushes a `token` event; each is caught once a run (`g.taken`).
+ *
  * The road rises and falls (relief.js: hills, crests, dips, whoops): uphill pulls the car back and
  * downhill pushes it on (`slope`), and over a crest taken fast enough the ground drops away faster than
  * the car falls, so it flies (`car.air`, the same flight as off a ramp). `car.z` is always the height
@@ -45,7 +50,8 @@ export const TUNING = {
   steerTime: 0.15,        // s from centre to full lock
   topGravel: 62,          // m/s (30, 42, 52; then as fast as asphalt, only slower to get there: the owner, 2026-11-27)
   topAsphalt: 62,
-  gravelAccel: 0.75,      // acceleration × this on gravel (the top speed is the same, it takes longer)
+  gravelAccel: 1,         // acceleration × this on gravel (0.75 until the owner, 2026-11-28: «sigue estando demasiado lento en camino de tierra»)
+  dragPower: 3,           // how the drag grows toward the top speed: (v / top)^this (2 until 2026-11-28: the car crept toward the top and never reached it)
   topOff: 18,             // off the road
   accel: 10,              // m/s²
   brake: 20,
@@ -55,7 +61,7 @@ export const TUNING = {
   lockSlow: 40,           // degrees of steering when slow…
   lockFast: 14,           // …and from `lockSpeed` up
   lockSpeed: 42,          // m/s where the lock reaches lockFast (the old top speed, so the steering feels as before)
-  gripGravel: 11,         // m/s² of sideways grip
+  gripGravel: 14,         // m/s² of sideways grip (11 until 2026-11-28: bends on gravel were too slow)
   gripAsphalt: 16,
   gripOff: 5,
   wetGravel: 0.85,        // grip × this on a wet stage: mud…
@@ -76,6 +82,9 @@ export const TUNING = {
   boostTop: 1.7,          // top speed × this while boosting
   boostAccel: 26,         // m/s² of extra push while boosting
   missPenalty: 10000,     // ms
+  forkBonus: 10000,       // ms off for the token on a fork's other road (the owner, 2026-11-27)
+  airBonus: 5000,         // ms off for the token in the air past a ramp, caught only flying it fast
+  tokenReach: 3.2,        // m from a token's centre that catches it
   resetPenalty: 5000,
   resetAfter: 3,          // s off the road or the wrong way before ↺ is offered
 };
@@ -91,6 +100,8 @@ const ROAD_WIDTH = 7, HAIRPIN_WIDTH = 9, HAIRPIN_RADIUS = 22, WIDEN = 14;
 /** How far the road eases from one piece's curvature into the next: two passes of a box this many
  *  points either side (about 2 × 2 × EASE × SAMPLE m from the first change to the full bend). */
 export const EASE = 6;
+/** A narrow stretch's width, m (`narrow` in a stage: the owner, 2026-11-28, «tramos técnicos»). */
+export const NARROW = 5.2;
 /** How far the car is searched for along the centreline each step, in points either side. */
 const SEARCH = 12;
 
@@ -181,8 +192,15 @@ export function buildTrack(stage) {
       const u = Math.max(0, 1 - Math.abs(pts[j].s - p.s) / WIDEN), ease = u * u * (3 - 2 * u);
       p.w = Math.max(p.w, ROAD_WIDTH + (own[j] - ROAD_WIDTH) * ease);
     }
-    p.w = Math.round(p.w * 100) / 100;
   });
+  // A narrow stretch closes in over WIDEN m at either end (never under a hairpin's widening)
+  for (const z of stage.narrow || []) for (const p of pts) {
+    const inn = Math.min(p.s - z.from, z.to - p.s);
+    if (inn <= -WIDEN) continue;
+    const u = Math.min(1, (inn + WIDEN) / WIDEN), ease = u * u * (3 - 2 * u);
+    p.w = Math.min(p.w, ROAD_WIDTH - (ROAD_WIDTH - NARROW) * ease);
+  }
+  for (const p of pts) p.w = Math.round(p.w * 100) / 100;
   // The surface of each point: the stage's own, changed along the zones it lists
   const base = stage.surface || 'gravel';
   for (const p of pts) p.sf = base;
@@ -194,7 +212,8 @@ export function buildTrack(stage) {
     let idx = 0;
     while (idx < pts.length - 1 && pts[idx].s < at) idx++;
     const p = pts[idx];
-    gates.push({ i: idx, s: p.s, x: p.x, y: p.y, h: p.h, half: p.w / 2 + 0.6 });
+    // A gate on a narrow stretch keeps a full road's width between its posts (the road narrows, not the gate)
+    gates.push({ i: idx, s: p.s, x: p.x, y: p.y, h: p.h, half: Math.max(p.w, ROAD_WIDTH) / 2 + 0.6 });
   }
   // Forks: a second road from `from` to `to` (m), bulging `offset` m to one side, meeting the main one
   // again; it carries the main road's distance (`s`), so the progress and the gates read the same
@@ -231,7 +250,14 @@ export function buildTrack(stage) {
   };
   const ramps = (stage.ramps || []).map(r => place(r, ROAD_WIDTH / 2 - 0.4, 5));
   const pads = (stage.pads || []).map(r => place(r, 1.7, 8));
-  const track = { id: stage.id, loop: !!stage.loop, surface: base, wet: stage.weather === 'wet', setting: stage.setting || 'meadow', pts, length, gates, branches, ramps, pads };
+  // The tokens: a «−10» halfway along each fork's other road, a «−5» in the air past each ramp of the
+  // main road (45 m on and 4.2 m up: a car leaving the ramp from about 45 m/s up to the top speed flies
+  // through it; at 3.5 m a car at the top speed passed over it)
+  const tokens = [
+    ...branches.map(b => { const q = b.pts[Math.floor(b.pts.length / 2)]; return { x: q.x, y: q.y, s: q.s, z: 1.4, ms: TUNING.forkBonus, fork: b.n, j: Math.floor(b.pts.length / 2) }; }),
+    ...ramps.filter(r => r.fork === undefined).map(r => { const q = pts[at(r.s + 45)]; return { x: q.x, y: q.y, s: q.s, z: 4.2, ms: TUNING.airBonus, air: true }; }),
+  ];
+  const track = { id: stage.id, loop: !!stage.loop, surface: base, wet: stage.weather === 'wet', setting: stage.setting || 'meadow', pts, length, gates, branches, ramps, pads, tokens };
   // The relief last: it keeps its jumps away from the forks, the ramps and the pads
   if (stage.relief !== false) relief(track); else track.relief = [];
   return track;
@@ -274,7 +300,7 @@ export function newGame({ track, mode = 'ready' }) {
   const car = { x: p.x, y: p.y, h: p.h, vx: 0, vy: 0, steer: 0, throttle: 0, brake: 0, surface: p.sf, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, hits: [], z: 0, vz: 0, air: false, e: heightAt(track, 0), w: 0 };
   return {
     track, car, mode,
-    t: 0, gate: 0, splits: [], penalty: 0, missed: 0, resets: 0,
+    t: 0, gate: 0, splits: [], penalty: 0, bonus: 0, taken: [], missed: 0, resets: 0,
     idx: 0, progress: 0, side: 0, onRoad: true, lastRoad: 0,
     off: 0, back: 0, wrongWay: false, events: [],
     lives: TUNING.lives, hitCool: 0, wrecked: false, boost: 0, branch: -1,
@@ -311,6 +337,7 @@ export function step(g, input = IDLE) {
       g.events.push({ type: 'land', impact: Math.round(Math.max(0, w - car.vz) * 10) / 10, t: Math.round(car.airT * 100) / 100 });
       car.z = 0; car.vz = 0; car.air = false; car.w = w; car.airT = 0;
     }
+    tokens(g);
     gates(g);
     if (g.mode === 'play') g.t += dt * 1000;
     return;
@@ -325,7 +352,7 @@ export function step(g, input = IDLE) {
   const boosting = g.boost > 0;
   const surface = off ? 'off' : car.surface === 'off' ? track.pts[g.idx].sf : car.surface;
   const top = topOf(surface) * (boosting ? T.boostTop : 1);
-  // Gravel pulls slower than asphalt to the same top speed: its drag scales with it (below)
+  // Gravel may pull slower than asphalt to the same top speed (`gravelAccel`): its drag scales with it (below)
   const pull = T.accel * (surface === 'gravel' ? T.gravelAccel : 1);
   const acc = pull * (off ? T.offAccel : 1) + (boosting && vf >= 0 ? T.boostAccel : 0);
   vf += clamp(throttle, 0, 1) * acc * dt;
@@ -337,7 +364,7 @@ export function step(g, input = IDLE) {
   if (backing) vf -= clamp(brake, 0, 1) * T.reverseAccel * (off ? T.offAccel : 1) * dt;
   const sign = vf > 0 ? 1 : vf < 0 ? -1 : 0;
   const topNow = vf < 0 ? T.topReverse : top;
-  let drag = T.roll + (pull - T.roll) * (vf / topNow) * (vf / topNow);
+  let drag = T.roll + (pull - T.roll) * Math.pow(Math.abs(vf / topNow), T.dragPower);
   if (off) drag = Math.min(drag, T.maxOffDrag);
   // Past the top speed with the boost spent (after a pad): back down within a second or two
   if (!boosting && vf > top) drag += (vf - top) * 2;
@@ -393,6 +420,7 @@ export function step(g, input = IDLE) {
   }
   car.w = w;
   features(g, dt);
+  tokens(g);
   gates(g);
   if (g.mode === 'play') g.t += dt * 1000;
 }
@@ -505,6 +533,23 @@ function locate(g, dt) {
   g.back = wrong ? g.back + dt : 0;
 }
 
+/** The tokens the car passes through: each once a run, its time off the total. */
+function tokens(g) {
+  const car = g.car, list = g.track.tokens || [];
+  if (g.mode !== 'play' || !list.length) return;
+  g.taken ||= [];
+  list.forEach((k, i) => {
+    if (g.taken.includes(i) || Math.abs(k.s - g.progress) > 12) return;
+    // Its height over the ground under it, against the car's (in the air, the car's own)
+    const ground = k.fork !== undefined ? g.track.branches[k.fork].pts[k.j].e || 0 : heightAt(g.track, k.s);
+    const dz = car.e + car.z + 0.7 - (ground + k.z);
+    if (Math.hypot(car.x - k.x, car.y - k.y) > TUNING.tokenReach || Math.abs(dz) > (k.air ? 1.8 : 2.5)) return;
+    g.taken.push(i);
+    g.bonus = (g.bonus || 0) + k.ms;
+    g.events.push({ type: 'token', i, ms: k.ms });
+  });
+}
+
 /** Passing, missing and finishing. */
 function gates(g) {
   if (g.mode === 'done' || g.gate >= g.track.gates.length) return;
@@ -538,8 +583,8 @@ function finish(g) {
   g.events.push({ type: 'finish', ms: total(g) });
 }
 
-/** The time that counts: the clock plus the penalties, in ms. */
-export const total = g => Math.round(g.t) + g.penalty;
+/** The time that counts: the clock plus the penalties, less the tokens caught, in ms. */
+export const total = g => Math.max(0, Math.round(g.t) + g.penalty - (g.bonus || 0));
 
 /** Whether the ↺ button should be offered on its own: long off the road or the wrong way. */
 export const needsReset = g => g.mode === 'play' && (g.off >= TUNING.resetAfter || g.back >= TUNING.resetAfter);
@@ -620,6 +665,7 @@ export function restore(json, track) {
   const { trackId, ...rest } = json;
   const g = { ...JSON.parse(JSON.stringify(rest)), track, events: [] };
   // A run saved before the relief: on a ramp's flight if it was in the air, on the ground's height
+  g.bonus ??= 0; g.taken ??= [];
   if (g.car.air === undefined) Object.assign(g.car, { air: g.car.z > 0 || g.car.vz > 0, e: heightAt(track, g.progress || 0), w: 0 });
   return g;
 }

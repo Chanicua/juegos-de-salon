@@ -1,7 +1,7 @@
 // 👀 Memorice in La Copa: the day's seed, the trial, the score, the card, Uno al día's curve and the texts
 // (node public/cup/games/memory/engine.test.mjs). The rules themselves are tested in labs/memory/engine.test.mjs.
 import assert from 'node:assert/strict';
-import { generateDay, score, card, dayScore, verdictOf, newGame, currentRound, LIVES, LIVES_TRIAL, TRIAL_ROUNDS } from './engine.js';
+import { generateDay, score, rounds, card, dayScore, verdictOf, newGame, currentRound, LIVES, LIVES_TRIAL, TRIAL_ROUNDS } from './engine.js';
 import TEXTOS from './texts.js';
 
 // The day: the same seed on every phone, another for the trial, with fewer lives and a cap of rounds
@@ -16,7 +16,8 @@ assert.deepEqual([t.vidas, t.tope], [LIVES_TRIAL, TRIAL_ROUNDS]);
 assert.deepEqual(currentRound(newGame(d.semilla)).board, currentRound(newGame(generateDay('ABCD', 2).semilla)).board, 'the same first board');
 
 // The score: the rounds cleared, never negative; the card: one square per round
-assert.equal(score({ score: 7 }), 7);
+assert.equal(score({ score: 7 }), 70); // 10 points a round
+assert.equal(rounds({ score: 7 }), 7);
 assert.equal(score({ score: -3 }), 0);
 assert.equal(score(null), 0);
 assert.equal(card({ score: 2, rounds: [true, false, true] }), '🟩🟥🟩');
@@ -24,8 +25,8 @@ assert.equal(card({ score: 0 }), '👀');
 assert.equal(card({ score: 12, rounds: Array(25).fill(true) }).split('\n').length, 2, 'the last 20, ten to a line');
 
 // Uno al día's 0–100: rises with the rounds and never reaches past 100
-assert.deepEqual([0, 5, 10, 20, 60].map(dayScore), [0, 34, 57, 81, 99]);
-for (let s = 1; s < 80; s++) assert.ok(dayScore(s) >= dayScore(s - 1) && dayScore(s) <= 100);
+assert.deepEqual([0, 50, 100, 200, 600].map(dayScore), [0, 34, 57, 81, 99]);
+for (let s = 1; s < 800; s++) assert.ok(dayScore(s) >= dayScore(s - 1) && dayScore(s) <= 100);
 assert.deepEqual([0, 3, 6, 10, 15].map(verdictOf), [0, 1, 2, 3, 4]);
 
 // The texts: the same keys, the same {placeholders} and the same list lengths in every language

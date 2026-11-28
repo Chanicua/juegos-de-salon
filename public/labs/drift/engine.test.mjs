@@ -68,6 +68,20 @@ ok('the road eases from one piece into the next: its curvature never jumps, a be
   for (const c of all().filter(t => t.loop)) assert.ok(Math.abs(c.pts.at(-1).h - c.pts[0].h - 2 * Math.PI) < 1e-6, `${c.id} turns 360°`);
 });
 
+ok('technical stretches: every circuit has a narrow stretch, easing in and out, and a bend whose grip changes halfway round', () => {
+  for (const t of all()) {
+    const st = TRACKS[t.id];
+    assert.ok(st.narrow?.length >= 1, `${t.id} has a narrow stretch`);
+    for (const z of st.narrow) {
+      const inside = t.pts.filter(p => p.s >= z.from && p.s <= z.to);
+      assert.ok(inside.every(p => Math.abs(p.w - E.NARROW) < 0.01), `${t.id}: ${E.NARROW} m wide inside`);
+      for (let i = 1; i < t.pts.length; i++) assert.ok(Math.abs(t.pts[i].w - t.pts[i - 1].w) < 0.5, `${t.id}: the width steps at ${t.pts[i].s.toFixed(0)} m`);
+    }
+    // A change of surface where the road is bending (|k| over 1/90 m)
+    assert.ok((st.zones || []).some(z => [z.from, z.to].some(s => Math.abs(t.pts.find(p => p.s >= s)?.k || 0) > 1 / 90)), `${t.id}: the grip changes mid-bend`);
+  }
+});
+
 ok('a gate inside a fork counts on the branch too', () => {
   const t = all().find(t => t.gates.some(g => g.alt)), gi = t.gates.findIndex(g => g.alt), b = t.branches[t.gates[gi].alt.fork];
   const j = b.pts.findIndex(q => q.s >= t.gates[gi].s) - 6, q = b.pts[j];
@@ -88,6 +102,38 @@ ok('on a fork the car on the branch is on the road, and its progress runs as on 
   steps(g, { ...FULL, throttle: 0.3 }, 10);
   assert.equal(g.branch, 0); assert.ok(g.onRoad, 'on the road');
   assert.ok(Math.abs(g.progress - q.s) < 4, `progress ${g.progress.toFixed(1)} against ${q.s}`);
+});
+
+ok('a token on a fork\'s other road: driven through, it takes 10 s off the time that counts, once', () => {
+  const t = first(), k = t.tokens.find(k => k.fork !== undefined), b = t.branches[k.fork], q = b.pts[k.j - 8];
+  const g = E.newGame({ track: t });
+  g.mode = 'play'; g.idx = q.i; g.t = 30000;
+  Object.assign(g.car, { x: q.x, y: q.y, h: q.h, px: q.x, py: q.y, vx: Math.cos(q.h) * 15, vy: Math.sin(q.h) * 15 });
+  const seen = [];
+  for (let i = 0; i < 120 * 2; i++) { E.step(g, { steer: 0, throttle: 0.2, brake: 0, handbrake: false }); seen.push(...g.events); g.events.length = 0; }
+  assert.deepEqual(seen.filter(e => e.type === 'token').map(e => e.ms), [E.TUNING.forkBonus]);
+  assert.equal(E.total(g), Math.round(g.t) + g.penalty - 10000);
+  // Driven back through it, nothing more
+  Object.assign(g.car, { x: q.x, y: q.y, px: q.x, py: q.y });
+  for (let i = 0; i < 120 * 2; i++) { E.step(g, { steer: 0, throttle: 0.2, brake: 0, handbrake: false }); assert.ok(!g.events.some(e => e.type === 'token')); g.events.length = 0; }
+  assert.equal(g.bonus, 10000);
+});
+
+ok('every fork carries a −10 token and every ramp a −5 in the air: flown fast it is caught, slow it is not', () => {
+  for (const t of all()) {
+    assert.equal(t.tokens.filter(k => k.fork !== undefined).length, t.branches.length, t.id);
+    assert.equal(t.tokens.filter(k => k.air).length, t.ramps.filter(r => r.fork === undefined).length, t.id);
+  }
+  const fly = v => {
+    const t = E.buildTrack({ id: 'jump', gates: 1, relief: false, pieces: [['S', 600]], ramps: [{ s: 200 }] });
+    const g = E.newGame({ track: t }); g.mode = 'play';
+    const p = t.pts.find(p => p.s >= 150);
+    Object.assign(g.car, { x: p.x, y: p.y, px: p.x, py: p.y, vy: v }); g.idx = t.pts.indexOf(p);
+    for (let i = 0; i < 120 * 4; i++) { E.step(g, { steer: 0, throttle: 1, brake: 0, handbrake: false }); g.events.length = 0; }
+    return g.bonus;
+  };
+  assert.equal(fly(58), E.TUNING.airBonus, 'fast: caught');
+  assert.equal(fly(30), 0, 'slow: under it');
 });
 
 ok('a boost pad pushes the car well past its top speed for a moment', () => {

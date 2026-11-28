@@ -21,6 +21,7 @@
 .dr-hud { position: absolute; top: var(--s-10); left: var(--s-12); right: var(--s-12); display: grid; gap: var(--s-2); pointer-events: none; text-shadow: var(--shadow-text); }
 .dr-clock { display: flex; align-items: baseline; gap: var(--s-8); font: 900 var(--fs-200)/1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); }
 .dr-penalty { font-size: var(--fs-110); color: var(--yellow); }
+.dr-penalty--bonus { color: var(--lime); }
 .dr-gate { font: 900 var(--fs-90) var(--font-body); color: var(--muted); }
 .dr-lives { font: 900 var(--fs-90) var(--font-body); }
 .dr-lives--low { color: rgb(var(--red-rgb)); }
@@ -28,12 +29,19 @@
 .dr-ghost { font: 900 var(--fs-90) var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink); }
 .dr-ghost--ahead { color: var(--lime); }
 .dr-ghost-line { margin: 0; font-weight: 700; }
+/* The name over a real player's ghost (ghost-label.js): placed by the scene each frame, pale like the ghost */
+.dr-ghost-name {
+  position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis;
+  font: 800 var(--fs-85) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text);
+  padding: var(--s-2) var(--s-8); border-radius: var(--r-pill); background: var(--drift-shade);
+}
 
 /* A crash: «−1 ❤️» rises from the car and fades (the scene draws the impact and the damage) */
 .dr-hit {
   position: absolute; left: 50%; top: 62%; transform: translate(-50%, 0); pointer-events: none;
   font: 900 var(--fs-140) var(--font-body); text-shadow: var(--shadow-text); animation: dr-hit 1.1s ease-out forwards;
 }
+.dr-hit--bonus { color: var(--yellow); top: 52%; }
 @keyframes dr-hit { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -48px); } }
 @media (prefers-reduced-motion: reduce) {
   @keyframes dr-hit { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 0); } }
@@ -88,3 +96,8 @@
   position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
   background: rgb(var(--ink-rgb) / 0.85); box-shadow: var(--shadow-text);
 }
+
+/* The medal on the result (option B): the line above the ghost's */
+.dr-medal { font: 900 var(--fs-110) var(--font-body); }
+/* The ghost picker: three short choices on one line, even at 320 px */
+#ghost-pick button { flex: 1 1 auto; padding-inline: var(--s-6); white-space: nowrap; }

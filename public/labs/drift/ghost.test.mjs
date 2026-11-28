@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { CIRCUITS } from './circuits.js';
-import { recorder, load, keep, better, poseAt, gapAt, lapProgress, SAMPLE_MS } from './ghost.js';
+import { recorder, load, keep, better, poseAt, gapAt, lapProgress, SAMPLE_MS, ghostName, playerName } from './ghost.js';
 
 const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 const track = E.buildTrack(Object.values(CIRCUITS)[0]);
@@ -44,7 +44,8 @@ assert.equal(recorder().ghost({ ...g, wrecked: true }), null);
 const p0 = poseAt(ghost, 0);
 assert.ok(Math.hypot(p0.x - track.pts[0].x, p0.y - track.pts[0].y) < 3);
 const pEnd = poseAt(ghost, ghost.clock + 5000);
-assert.ok(pEnd.done && Math.hypot(pEnd.x - g.car.x, pEnd.y - g.car.y) < 3, 'it stays where it finished');
+// (within one sample of travel: at 60 m/s the car runs 6 m between two poses)
+assert.ok(pEnd.done && Math.hypot(pEnd.x - g.car.x, pEnd.y - g.car.y) < g.car.speed * SAMPLE_MS / 1000 + 1, 'it stays where it finished');
 const t = 20000, a = poseAt(ghost, t), b = poseAt(ghost, t, 1.01);
 assert.ok(Math.hypot(b.x - a.x, b.y - a.y) > 1, '1 % faster is a few metres ahead after 20 s');
 
@@ -57,4 +58,14 @@ assert.ok(gapAt(ghost, at, g2.t + 1500) > 1.3, 'a second and a half later: behin
 assert.ok(gapAt(ghost, at, g2.t - 1500) < -1.3, 'a second and a half earlier: ahead');
 assert.ok(gapAt(ghost, at, g2.t, 1.01) > 0.05, 'against the 1 % faster ghost the same lap is behind');
 assert.equal(gapAt(ghost, 0, 0), null, 'nothing on the start line');
-console.log('ghost: recorded, kept, beaten, replayed, timed');
+// The name over it: a real player's (kept with the run, else this phone's player), never a simulated driver's
+const store = data => ({ getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; } });
+const me = store({ 'juegos-de-salon:jugador': JSON.stringify({ jid: 'abcd1234', n: '  Javi ' }) }), nobody = store({});
+assert.equal(playerName(me), 'Javi');
+assert.equal(playerName(nobody), null, 'no profile, no name');
+assert.equal(ghostName({ ...ghost, name: 'Ana' }, me), 'Ana', 'the run keeps its driver');
+assert.equal(ghostName({ ...ghost, name: undefined }, me), 'Javi', 'a record from before names: this phone\'s player');
+assert.equal(ghostName({ ...ghost, name: undefined }, nobody), null);
+assert.equal(ghostName({ ...ghost, sim: 'intermediate', name: 'Ana' }, me), null, 'a simulated driver has no name');
+assert.equal(ghostName(null, me), null);
+console.log('ghost: recorded, kept, beaten, replayed, timed, named');
