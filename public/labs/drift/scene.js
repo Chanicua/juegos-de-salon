@@ -24,7 +24,7 @@
  * arrives over about half a second and never snaps; it does not shake and does not zoom with speed.
  * With reduced motion it is damped twice as much, and there is half the dust.
  */
-import { SETTINGS, CROWD, PIT, scenery, near, settingOf, seeded } from './scenery.js';
+import { SETTINGS, CROWD, PIT, DRIFT_COLOURS, scenery, near, settingOf, seeded } from './scenery.js';
 import { cheer } from './cheer.js';
 import { tile, pattern } from './textures.js';
 import { carSprite, shadowSprite } from './car2d.js';
@@ -471,7 +471,7 @@ export function escena(canvas) {
       }
     }
     if (!named) label.hide();
-    drawCar(car, S, x, y, h, now, g.boost > 0, ppm);
+    drawCar(car, S, x, y, h, now, g.boost > 0 && (DRIFT_COLOURS[g.boostLevel] || COLOURS.boostFlame), ppm);
     confetti();
     for (const p of puffs) {
       if (p.age >= p.life) continue;
@@ -922,10 +922,10 @@ export function escena(canvas) {
     ctx.translate(x, y);
     ctx.rotate(h);
     ctx.scale(lift, lift);
-    // The boost: a blue flame from the exhaust
+    // The turbo: a flame from the exhaust, its level's colour (`boosting` is that colour, or false)
     if (boosting) {
       const flick = 0.8 + 0.2 * Math.sin(now / 30);
-      ctx.fillStyle = COLOURS.boostFlame;
+      ctx.fillStyle = boosting;
       ctx.beginPath(); ctx.moveTo(-CAR_L / 2, -0.35); ctx.lineTo(-CAR_L / 2 - 1.8 * flick, 0); ctx.lineTo(-CAR_L / 2, 0.35); ctx.fill();
     }
     // The wheels, the front pair turned as far as the steering is (so the player sees the thumb on the car):

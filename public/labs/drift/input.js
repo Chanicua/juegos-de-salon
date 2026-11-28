@@ -17,6 +17,8 @@
  *
  * What each thumb does is drawn just above it, where the thumb does not cover it (the `.dr-touch`
  * gauges the module adds to the stage), so the player sees the wheel and the pedal they are holding.
+ * One finger more than the scheme uses (a second one with «Un dedo», a third with the wheel and pedal)
+ * is the handbrake while it is held: the drift's way in (engine.js, the redesign A2).
  * The keyboard is always on: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes, space is the handbrake.
  */
 
@@ -91,13 +93,15 @@ export function controls(stage, { scheme = 'wheel', reach = 75, onFirst = () => 
   }
   const unmark = t => t.ring?.remove();
 
+  // One more finger than the scheme uses is the handbrake (the drift's way in, the redesign A2)
+  const hand = () => ([...touches.values()].some(t => t.role === 'hand') ? null : 'hand');
   function roleOf(ev) {
-    if (scheme === 'stick') return [...touches.values()].some(t => t.role === 'stick') ? null : 'stick';
+    if (scheme === 'stick') return [...touches.values()].some(t => t.role === 'stick') ? hand() : 'stick';
     const r = stage.getBoundingClientRect();
     const left = ev.clientX < r.left + r.width / 2;
     if (scheme === 'auto') return left ? 'left' : 'right';
     const role = left ? 'steer' : 'pedal';
-    return [...touches.values()].some(t => t.role === role) ? null : role;
+    return [...touches.values()].some(t => t.role === role) ? hand() : role;
   }
 
   stage.addEventListener('pointerdown', ev => {
@@ -108,7 +112,7 @@ export function controls(stage, { scheme = 'wheel', reach = 75, onFirst = () => 
     try { stage.setPointerCapture(ev.pointerId); } catch (_) { /* an old browser: the move events still come */ }
     const t = { role, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY };
     touches.set(ev.pointerId, t);
-    if (scheme !== 'auto') mark(t);
+    if (scheme !== 'auto' && role !== 'hand') mark(t);
     first();
   }, opt);
   stage.addEventListener('pointermove', ev => {
@@ -148,6 +152,7 @@ export function controls(stage, { scheme = 'wheel', reach = 75, onFirst = () => 
       return { steer: both ? 0 : (sides.has('right') ? 1 : 0) - (sides.has('left') ? 1 : 0), throttle: both ? 0 : 1, brake: both ? 1 : 0 };
     }
     let steer = 0, throttle = 0, brake = 0;
+    const handbrake = all.some(t => t.role === 'hand');
     for (const t of all) {
       const dx = (t.x - t.x0) / reach, dy = (t.y - t.y0) / reach;
       if (t.role === 'steer' || t.role === 'stick') steer = curve(clamp(dx, -1, 1));
@@ -163,7 +168,7 @@ export function controls(stage, { scheme = 'wheel', reach = 75, onFirst = () => 
         brake = clamp(down / 0.7, 0, 1);
       }
     }
-    return { steer, throttle, brake };
+    return { steer, throttle, brake, handbrake };
   }
 
   return {
@@ -176,7 +181,7 @@ export function controls(stage, { scheme = 'wheel', reach = 75, onFirst = () => 
         steer: clamp(t.steer + (R ? 1 : 0) - (L ? 1 : 0), -1, 1),
         throttle: stop ? 0 : Math.max(t.throttle, gas ? 1 : 0),
         brake: Math.max(t.brake, stop ? 1 : 0),
-        handbrake: keys.has('Space'),
+        handbrake: keys.has('Space') || !!t.handbrake,
       };
     },
     /** Whether any finger or key is down. */

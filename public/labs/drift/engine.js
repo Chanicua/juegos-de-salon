@@ -11,9 +11,25 @@
  *
  * The road can fork (`track.branches`: a second road that leaves the main one and meets it again,
  * the player picks), and carries ramps (the car flies: `car.z`, `car.vz`; no steering, no grip and
- * no crash in the air; the landing costs nothing). `g.boost` is a short burst past the top speed.
- * Boost pads, time tokens, lives and rain left with the redesign (the owner, 2026-11-28,
- * docs/rally/redesign.md): a fork is its own reward, and a crash costs the time it costs.
+ * no crash in the air; the landing costs nothing). Boost pads, time tokens, lives and rain left with
+ * the redesign (the owner, 2026-11-28, docs/rally/redesign.md): a fork is its own reward, and a crash
+ * costs the time it costs.
+ *
+ * **The drift and its turbo** (the redesign's core, decision 15). A drift starts on the road at speed
+ * (`driftSpeed`) with the wheel turned (a path tighter than `driftStraight` m) and either the handbrake
+ * or a slide already of `driftMin` degrees (not in the `driftAgain` s after the last one). While it
+ * lasts (`car.drifting`: 1 left, −1 right) the car is held in it, as in an arcade racer: it follows the
+ * path the wheel asks for, up to `driftGrip` × the grip (more than gripping can), with the nose leading
+ * it by up to `driftAngle`; the throttle carries it, braking slows it and keeps it (a second finger
+ * brakes and drifts, decision 17), and it costs `driftDrag`. It ends when the wheel straightens
+ * (asking for under `driftHold` of the most it can turn) or turns out of it for `driftLetGo` s, when
+ * both pedals are let go, the car leaves the road or slows; then the nose swings most of the way back
+ * to the travel (`driftBite`). All the while `g.drift` charges, through three levels (`driftLevels` s).
+ * When the slide is over (its angle under `driftEnd`) with the throttle down, the level reached fires
+ * the turbo: `g.boost` s of a push past the top speed (`turboTime`, `boostTop`, `boostAccel`), and
+ * `g.boostLevel` says which; braking ends it. Off the throttle, off the road or in a crash the charge
+ * is lost.
+ * Events: `drift` (one starts), `charge` (a level reached), `turbo` (fired), `lost` (a charge lost).
  *
  * The road rises and falls (relief.js: hills, crests, dips, whoops): uphill pulls the car back and
  * downhill pushes it on (`slope`), and over a crest taken fast enough the ground drops away faster than
@@ -72,8 +88,21 @@ export const TUNING = {
   rampLift: 0.18,         // a ramp throws the car up at this share of its forward speed, m/s per m/s
   gravity: 12,            // m/s² in the air (a little more than the Earth's: shorter, livelier jumps)
   slope: 9.8,             // m/s² per unit of grade: what a hill takes from the car going up and gives going down
-  boostTop: 1.7,          // top speed × this while boosting
-  boostAccel: 26,         // m/s² of extra push while boosting
+  boostTop: 1.25,         // top speed × this while the turbo burns (1.7 for the old boost pads)
+  boostAccel: 20,         // m/s² of extra push while it burns (26 for the pads)
+  driftSpeed: 12,         // m/s: slower than this the car does not drift
+  driftStraight: 400,     // m: a wheel asking for a path straighter than this radius is not turning (no drift starts; one ends)
+  driftHold: 0.35,        // a drift goes on while the wheel asks for more than this share of the most it can turn…
+  driftLetGo: 0.25,       // …and ends after this many s of less (or of the wheel turned out of it)
+  driftBite: 0.7,         // the share of the slide angle the nose swings back to the travel as a drift ends
+  driftAgain: 1.5,        // s after a drift before a slide starts another by itself (the handbrake may at once)
+  driftMin: 7,            // degrees of slide angle that start a drift without the handbrake
+  driftAngle: 18,         // degrees: the drift's angle cornering at its most (60 % of it on a gentle path)
+  driftGrip: 1.25,        // the grip × this turns a drift's path: held well, a drift corners tighter than the grip
+  driftDrag: 1.2,         // m/s² a drift costs
+  driftEnd: 4,            // degrees: under this the slide has ended, and the turbo fires (or is lost off the throttle)
+  driftLevels: [0.45, 1.0, 1.7],   // s of drifting to reach each level
+  turboTime: [0.5, 0.85, 1.25],    // s the turbo burns at each level
   missPenalty: 10000,     // ms
   resetPenalty: 5000,
   resetAfter: 3,          // s off the road or the wrong way before ↺ is offered
@@ -286,13 +315,13 @@ function frame(p, x, y) {
  */
 export function newGame({ track, mode = 'ready' }) {
   const p = track.pts[0];
-  const car = { x: p.x, y: p.y, h: p.h, vx: 0, vy: 0, steer: 0, throttle: 0, brake: 0, surface: p.sf, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, hits: [], z: 0, vz: 0, air: false, e: heightAt(track, 0), w: 0 };
+  const car = { x: p.x, y: p.y, h: p.h, vx: 0, vy: 0, steer: 0, throttle: 0, brake: 0, surface: p.sf, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, hits: [], z: 0, vz: 0, air: false, e: heightAt(track, 0), w: 0, drifting: 0 };
   return {
     track, car, mode,
     t: 0, gate: 0, splits: [], penalty: 0, missed: 0, resets: 0,
     idx: 0, progress: 0, side: 0, onRoad: true, lastRoad: 0,
     off: 0, back: 0, wrongWay: false, events: [],
-    hitCool: 0, boost: 0, branch: -1,
+    hitCool: 0, boost: 0, boostLevel: 0, drift: 0, driftLevel: 0, branch: -1,
   };
 }
 
@@ -338,6 +367,8 @@ export function step(g, input = IDLE) {
 
   // 3. Forward: throttle, brakes, drag; the surface scales them
   const off = !g.onRoad;
+  // Braking ends the turbo: whoever brakes wants no push
+  if (brake > 0.3 && g.boost > 0) { g.boost = 0; g.boostLevel = 0; }
   const boosting = g.boost > 0;
   const surface = off ? 'off' : car.surface === 'off' ? track.pts[g.idx].sf : car.surface;
   const top = topOf(surface) * (boosting ? T.boostTop : 1);
@@ -360,6 +391,9 @@ export function step(g, input = IDLE) {
   if (!backing) drag += clamp(brake, 0, 1) * T.brake;
   const dv = drag * dt;
   vf = Math.abs(vf) <= dv ? 0 : vf - sign * dv;
+
+  // 4'. In a drift the car is held in it (drifting() moves it and says so); else the grip's physics
+  if (drifting(g, { steer: car.steer, throttle, brake, handbrake, vf0: car.vx * c + car.vy * s, vf, surface, off, dt })) return after(g, dt);
 
   // 4. Turn: the bicycle's yaw, with less lock at speed. The nose may turn in faster than the grip
   // can follow (that is the slide), but only so far: capped at `overSteer` times what the grip holds,
@@ -392,14 +426,21 @@ export function step(g, input = IDLE) {
   // 6. Rebuild the velocity and move
   car.vx = f * c2 - l * s2; car.vy = f * s2 + l * c2;
   car.x += car.vx * dt; car.y += car.vy * dt;
-  // 6b. What stands beside the road: the car bounces off it, and a hard hit costs a life
+  car.slip = Math.abs(l);
+  after(g, dt, throttle);
+}
+
+/** What follows a ground step, drifting or not: the solids, where the car is, the turbo, the crests, the gates, the clock. */
+function after(g, dt, throttle = g.car.throttle) {
+  const T = TUNING, car = g.car, track = g.track;
+  // 6b. What stands beside the road: the car bounces off it (a hard hit dents it)
   g.hitCool = Math.max(0, (g.hitCool || 0) - dt);
   if (track.solids?.length) collide(g);
   // 7. What the scene and the sound read
-  car.slip = Math.abs(l);
   car.speed = Math.hypot(car.vx, car.vy);
 
   locate(g, dt);
+  turbo(g, throttle, dt);
   // Over a crest: when the ground falls away faster than the car can fall, the car leaves it
   car.e = heightAt(track, g.progress);
   const w = groundSpeed(g);
@@ -412,6 +453,87 @@ export function step(g, input = IDLE) {
   g.events.push(...animalsStep(g));
   gates(g);
   if (g.mode === 'play') g.t += dt * 1000;
+}
+
+/**
+ * The drift (see the header): starts it, holds the car in it for this step (moving it), or ends it.
+ * Returns true when it moved the car (the grip's turn and slide are skipped this step).
+ */
+function drifting(g, { steer, throttle, brake, handbrake, vf0, vf, surface, off, dt }) {
+  const T = TUNING, car = g.car;
+  const u0 = Math.hypot(car.vx, car.vy);
+  // The path the wheel asks for: its curvature (1/m, + to the left), as the grip's physics reads it
+  const lock = (T.lockSlow + (T.lockFast - T.lockSlow) * clamp(u0 / T.lockSpeed, 0, 1)) * DEG;
+  const ask = -Math.tan(steer * lock) / T.wheelbase;
+  const side = ask > 1 / T.driftStraight ? 1 : ask < -1 / T.driftStraight ? -1 : 0;   // 1 left, −1 right
+  if (!car.drifting) {
+    // A slide starts one by itself, but not the tail of the last one (only the handbrake starts another at once)
+    car.since = (car.since ?? 9) + dt;
+    const sliding = Math.abs(slideAngle(car)) >= T.driftMin * DEG && car.since > T.driftAgain;
+    if (g.mode !== 'play' || off || car.air || u0 < T.driftSpeed || vf0 <= 0 || !side || !(handbrake || sliding)) return false;
+    car.drifting = side; car.dq = 0; car.dt0 = 0;
+    g.events.push({ type: 'drift', dir: side });
+  }
+  const dir = car.drifting;
+  // The speed: what the throttle, the drag and the hill did to the forward speed, less the drift's cost
+  const u = Math.max(0, u0 + (vf - vf0) - T.driftDrag * dt);
+  // The most it can turn
+  const most = gripOf(surface) * T.driftGrip * Math.max(1, u / topOf(surface)) / Math.max(u * u, 25);
+  // What ends it: the wheel straightened (asking under driftHold of the most) or turned out of it a
+  // moment, both pedals let go a moment (braking in a drift slows it and keeps it), the road left, too slow
+  car.dq = side !== dir || Math.abs(ask) < most * T.driftHold ? (car.dq || 0) + dt : 0;
+  car.dt0 = throttle < 0.2 && brake < 0.2 ? (car.dt0 || 0) + dt : 0;
+  if (g.mode !== 'play' || off || u0 < T.driftSpeed - 2 || car.dq > T.driftLetGo || car.dt0 > 0.35) {
+    // Out of it the car straightens: the nose swings `driftBite` of the way back to where the car goes,
+    // so the grip does not hook it on round the bend it has left
+    car.h = wrap(car.h + slideAngle(car) * T.driftBite);
+    car.drifting = 0; car.since = 0; return false;
+  }
+  // The path: as tight as the wheel asks, up to the most (the wheel straight a moment: straight on)
+  const k = side === dir ? Math.min(Math.abs(ask), most) : 0;
+  const th = Math.atan2(car.vy, car.vx) + dir * k * u * dt;
+  // The nose leads the path by the drift's angle, more the nearer the path is to the most it can turn
+  const nose = wrap(th + dir * T.driftAngle * DEG * (0.6 + 0.4 * Math.min(1, k / most)));
+  car.h = wrap(car.h + wrap(nose - car.h) * Math.min(1, dt / 0.15));
+  car.vx = u * Math.cos(th); car.vy = u * Math.sin(th);
+  car.x += car.vx * dt; car.y += car.vy * dt;
+  car.slip = u * Math.abs(Math.sin(wrap(th - car.h)));
+  return true;
+}
+
+/** The car's slide angle (radians, signed): its travel against its heading; 0 when slow or backing. */
+export function slideAngle(car) {
+  if (car.speed < 2) return 0;
+  const b = wrap(Math.atan2(car.vy, car.vx) - car.h);
+  return Math.abs(b) < Math.PI / 2 ? b : 0;
+}
+/** Where the car is going (radians): its heading, or in a drift its travel. */
+export const travelOf = car => (car.drifting && car.speed > 2 ? Math.atan2(car.vy, car.vx) : car.h);
+/** The level a charge of `t` s has reached: 0 (none yet) to 3. */
+export const levelOf = t => TUNING.driftLevels.filter(x => t >= x).length;
+
+/** The drift's turbo (after a ground step): charges while drifting, fires when the slide is over on the throttle. */
+function turbo(g, throttle, dt) {
+  const T = TUNING, car = g.car;
+  if (g.mode !== 'play') { g.drift = 0; g.driftLevel = 0; return; }
+  const deg = Math.abs(slideAngle(car)) / DEG;
+  const lose = () => { if (g.driftLevel) g.events.push({ type: 'lost', level: g.driftLevel }); g.drift = 0; g.driftLevel = 0; car.drifting = 0; };
+  if (!g.onRoad) { lose(); return; }
+  if (car.drifting) {
+    g.drift += dt;
+    const lv = levelOf(g.drift);
+    if (lv > g.driftLevel) { g.driftLevel = lv; g.events.push({ type: 'charge', level: lv }); }
+    return;
+  }
+  if (deg < T.driftEnd) {
+    // The slide is over: on the throttle the level reached fires, off it the charge is gone
+    if (g.driftLevel && throttle > 0.3) {
+      g.boost = T.turboTime[g.driftLevel - 1]; g.boostLevel = g.driftLevel;
+      g.events.push({ type: 'turbo', level: g.driftLevel });
+      g.drift = 0; g.driftLevel = 0;
+    } else if (g.driftLevel) lose();
+    else g.drift = 0;
+  }
 }
 
 /** The ramps under the car (only on the ground: this runs after a ground step). */
@@ -475,6 +597,8 @@ function collide(g) {
           car.hits.push({ f: Math.round((wx * c + wy * s) * 100) / 100, l: Math.round((-wx * s + wy * c) * 100) / 100 });
           if (car.hits.length > 12) car.hits.shift();
           g.events.push({ type: 'crash', speed: -vn });
+          if (g.driftLevel) g.events.push({ type: 'lost', level: g.driftLevel });
+          g.drift = 0; g.driftLevel = 0; car.drifting = 0;   // a crash ends the drift and loses its charge
         }
       }
     }
@@ -557,8 +681,8 @@ export const needsReset = g => g.mode === 'play' && (g.off >= TUNING.resetAfter 
 export function reset(g) {
   if (g.mode !== 'play') return;
   const p = g.track.pts[g.lastRoad], car = g.car;
-  Object.assign(car, { x: p.x, y: p.y, h: p.h, vx: 0, vy: 0, steer: 0, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, z: 0, vz: 0, air: false, e: heightAt(g.track, p.s), w: 0 });
-  g.boost = 0;
+  Object.assign(car, { x: p.x, y: p.y, h: p.h, vx: 0, vy: 0, steer: 0, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, z: 0, vz: 0, air: false, e: heightAt(g.track, p.s), w: 0, drifting: 0 });
+  g.boost = 0; g.boostLevel = 0; g.drift = 0; g.driftLevel = 0;
   g.idx = g.lastRoad; g.onRoad = true; g.off = 0; g.back = 0; g.wrongWay = false;
   g.progress = p.s; g.side = 0;
   g.resets++;
@@ -595,7 +719,8 @@ export function autopilot(g) {
   const v = car.speed;
   const ahead = 5 + v * 0.45;
   const target = P[Math.min(P.length - 1, g.idx + Math.round(ahead / SAMPLE))];
-  const err = wrap(Math.atan2(target.y - car.y, target.x - car.x) - car.h);
+  // Aimed along where the car goes (in a drift its nose points elsewhere, as the camera knows)
+  const err = wrap(Math.atan2(target.y - car.y, target.x - car.x) - travelOf(car));
   const lock = (T.lockSlow + (T.lockFast - T.lockSlow) * clamp(v / T.lockSpeed, 0, 1)) * DEG;
   const steer = clamp(-err / lock * 1.6, -1, 1);
   // The slowest the next stretch allows, braking in time for it

@@ -248,6 +248,8 @@ function play(e) {
   } else if (e.type === 'miss') { SFX.error(); vibrate(60); save(); }
   else if (e.type === 'reset') SFX.tap();
   else if (e.type === 'crash') crashed();
+  else if (e.type === 'charge') vibrate(12 * e.level);
+  else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); }
   // A hop over a small bump makes no noise: only a real flight (off a ramp, over a crest) does
   else if (e.type === 'jump' && !e.crest) SFX.flip();
   else if (e.type === 'land' && e.t > 0.25) { SFX.dice(); vibrate(40); }
@@ -282,6 +284,21 @@ function paintHud(ghost = null) {
   }
   $('#btn-reset').classList.toggle('dr-offer', E.needsReset(g));
   paintNote(g);
+  paintTurbo(g);
+}
+
+/** The drift's charge: each segment filled as far as the drift has gone toward its level; lit while the turbo burns. */
+function paintTurbo(g) {
+  const box = $('#turbo'), L = E.TUNING.driftLevels, on = g.boost > 0;
+  const show = g.mode === 'play' && (g.drift > 0 || on);
+  box.hidden = !show;
+  if (!show) return;
+  [...box.children].forEach((seg, i) => {
+    const from = i ? L[i - 1] : 0, fill = on ? (i < g.boostLevel ? 1 : 0) : Math.max(0, Math.min(1, (g.drift - from) / (L[i] - from)));
+    seg.style.setProperty('--fill', `${Math.round(fill * 100)}%`);
+  });
+  box.classList.toggle('dr-turbo--on', on);
+  box.classList.toggle('dr-turbo--ready', !on && g.driftLevel > 0);
 }
 
 /* ---------------- Pace notes (notes.js): the next bend before it comes ---------------- */
@@ -463,6 +480,8 @@ window.__drift = {
   get tuning() { return { ...E.TUNING }; },
   /** The view on screen: '2d' or '3d' (a phone without WebGL plays 2D whatever it chose). */
   get scene() { return sc ? sc.kind || '2d' : null; },
+  /** What the controls read now ({ steer, throttle, brake, handbrake }). */
+  get input() { return input ? input.read() : null; },
   autopilot(on = true) { S.auto = !!on; },
   pause, unpause,
   reset: () => S.g && E.reset(S.g),

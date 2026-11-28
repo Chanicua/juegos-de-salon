@@ -11,11 +11,18 @@ import { seeded } from './scenery.js';
 import { curve as gameCurve } from './input.js';
 import { recorder } from './ghost.js';
 
+/**
+ * The drift (the redesign, A2: the drift charges a turbo): into a bend tighter than `r` m at more than
+ * `speed` m/s, a driver who knows how flicks the handbrake for `s` s (a second finger), slides through
+ * it on the throttle and fires the turbo out of it. The expert and the intermediate do; the novice
+ * drives round on the grip.
+ */
+export const FLICK = { s: 0.15, r: 60, speed: 15, ahead: 6, dare: 0.5, edge: 0.4 };
 /** What a person brings (not what they choose). */
 export const LEVELS = {
-  expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.5, guess: 0.8 },
-  intermediate: { delay: 0.24, hand: 900, shake: 6, look: 0.45, guess: 0.65 },
-  novice: { delay: 0.34, hand: 600, shake: 10, look: 0.4, guess: 0.5 },
+  expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.5, guess: 0.8, flick: FLICK.s },
+  intermediate: { delay: 0.24, hand: 900, shake: 6, look: 0.45, guess: 0.65, flick: 0 },
+  novice: { delay: 0.34, hand: 600, shake: 10, look: 0.4, guess: 0.5, flick: 0 },
 };
 /** The expert's own pace: brave, not perfect. */
 export const EXPERT_PACE = { grip: 0.78, top: 1 };
@@ -24,7 +31,7 @@ export const EXPERT_PACE = { grip: 0.78, top: 1 };
  * the lap times asked for: what drift-humans.test.mjs holds the game to. Solve them again with this
  * tool when the car or the circuits change, and write them here.
  */
-export const PACES = { '2d': { intermediate: 0.44, novice: 0.31 }, '3d': { intermediate: 0.45, novice: 0.30 } };
+export const PACES = { '2d': { intermediate: 0.45, novice: 0.31 }, '3d': { intermediate: 0.46, novice: 0.31 } };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const DEG = Math.PI / 180;
@@ -36,12 +43,12 @@ const inverse = (f, y) => { let lo = -1, hi = 1; for (let i = 0; i < 20; i++) { 
  * thumb's travel for full lock (px); `scheme` 'wheel' (a thumb steering, the other on the pedal) or
  * 'stick' (one thumb: sideways steers, up accelerates, down brakes).
  */
-export function driver({ delay, hand, shake, look, guess = 0 }, pace, { reach, seed = 'h', scheme = 'wheel', curve = gameCurve }) {
+export function driver({ delay, hand, shake, look, guess = 0, flick = 0 }, pace, { reach, seed = 'h', scheme = 'wheel', curve = gameCurve }) {
   const rnd = seeded(seed);
   const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return (s - 3) / Math.SQRT1_2 / 1.0; };
   const lag = Math.max(1, Math.round(delay / E.STEP));
   const queue = [];
-  let thumb = 0, wobble = 0;
+  let thumb = 0, wobble = 0, hbUntil = -1, inBend = false;
   return g => {
     const T = E.TUNING, car = g.car, P = g.track.pts, n = P.length;
     // What they would do now, from what they see now (it reaches the thumb `delay` later)
@@ -50,8 +57,9 @@ export function driver({ delay, hand, shake, look, guess = 0 }, pace, { reach, s
     const at = i => P[g.track.loop ? ((i % (n - 1)) + (n - 1)) % (n - 1) : Math.min(n - 1, i)];
     const target = at(g.idx + Math.round(ahead / E.SAMPLE));
     // Aimed from where they guess the car will be when the thumb answers (its path bent by its yaw)
-    const yaw = wrap(car.h - car.ph) / E.STEP, lead = delay * guess;
-    const ph = car.h + yaw * lead, px = car.x + car.vx * lead, py = car.y + car.vy * lead;
+    // (along where the car goes: in a drift its nose points elsewhere, as the 3D camera knows)
+    const head = E.travelOf(car), yaw = wrap(car.h - car.ph) / E.STEP, lead = delay * guess;
+    const ph = head + yaw * lead, px = car.x + car.vx * lead, py = car.y + car.vy * lead;
     const err = wrap(Math.atan2(target.y - py, target.x - px) - ph);
     const lock = (T.lockSlow + (T.lockFast - T.lockSlow) * clamp(v / T.lockSpeed, 0, 1)) * DEG;
     // Where the thumb must go for that steering, through the controls' curve
@@ -64,14 +72,22 @@ export function driver({ delay, hand, shake, look, guess = 0 }, pace, { reach, s
     for (let i = g.idx; i < g.idx + reachAhead; i++) {
       const p = at(i), k = Math.abs(p.k);
       if (!k) continue;
-      const vmax = Math.sqrt(E.gripOf(p.sf) * pace.grip / k), dist = (i - g.idx) * E.SAMPLE;
+      // (a bend they drift: their share of the drift's grip, which corners a little tighter)
+      const vmax = Math.sqrt(E.gripOf(p.sf) * pace.grip * (flick && k > 1 / FLICK.r ? 1 + (T.driftGrip - 1) * FLICK.dare : 1) / k), dist = (i - g.idx) * E.SAMPLE;
       limit = Math.min(limit, Math.sqrt(vmax * vmax + 2 * T.brake * 0.6 * dist));
     }
     // Against the forward speed: nobody holds the brake into reverse by mistake (they let go as it stops)
-    const vf = car.vx * Math.cos(car.h) + car.vy * Math.sin(car.h), over = vf - limit;
+    // (in a drift, the speed it goes, not along its nose: that one reads 6 % slow at 20°)
+    const vf = car.drifting ? car.speed : car.vx * Math.cos(car.h) + car.vy * Math.sin(car.h), over = vf - limit;
     const pedal = over > 1.5 ? { throttle: 0, brake: clamp(over / 5, 0.3, 1) } : over > 0 ? { throttle: 0, brake: 0 } : { throttle: 1, brake: 0 };
-    queue.push({ want, ...pedal });
-    const act = queue.length > lag ? queue.shift() : { want: 0, throttle: 0, brake: 0 };
+    // The flick: entering a tight bend at speed, the handbrake for a moment, on the throttle
+    const bend = Math.abs(at(g.idx + Math.round(FLICK.ahead / E.SAMPLE)).k) > 1 / FLICK.r;
+    // (from a fair place on the road: not from its edge, where a chicane's last bend left them)
+    if (flick && bend && !inBend && v > FLICK.speed && Math.abs(g.side) < P[g.idx].w / 2 * FLICK.edge) hbUntil = g.t + flick * 1000;
+    inBend = bend;
+    const hb = g.t < hbUntil;
+    queue.push({ want, ...(hb ? { throttle: 1, brake: 0 } : pedal), hb });
+    const act = queue.length > lag ? queue.shift() : { want: 0, throttle: 0, brake: 0, hb: false };
     // The thumb travels toward where they want it, no faster than their hand, wobbling as it goes
     const step = hand * E.STEP;
     thumb += clamp(act.want - thumb, -step, step);
@@ -81,9 +97,9 @@ export function driver({ delay, hand, shake, look, guess = 0 }, pace, { reach, s
       // One thumb: the same wobble moves it up and down too, through the stick's dead zone
       const up = act.throttle ? 0.82 : act.brake ? -(0.12 + 0.7 * act.brake) : 0;
       const dy = up + wobble * 0.5 / reach;
-      return { steer, throttle: clamp((dy - 0.12) / 0.7, 0, 1), brake: clamp((-dy - 0.12) / 0.7, 0, 1), handbrake: false };
+      return { steer, throttle: clamp((dy - 0.12) / 0.7, 0, 1), brake: clamp((-dy - 0.12) / 0.7, 0, 1), handbrake: !!act.hb };
     }
-    return { steer, throttle: act.throttle, brake: act.brake, handbrake: false };
+    return { steer, throttle: act.throttle, brake: act.brake, handbrake: !!act.hb };
   };
 }
 
