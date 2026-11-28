@@ -59,6 +59,14 @@ export const CROWD = {
   stand: '#5b6270', step: '#7a8291', roof: '#c8323c', rail: '#e8e8ea',
 };
 
+/** The pits' look: the team's overalls, the hangar, its banner, the tyres, the tool chests. */
+export const PIT = {
+  overalls: '#ff2e88', legs: '#2a2a33', cap: '#ffd23f', board: '#ffd23f',
+  wall: '#d9dce2', wallDark: '#9aa0aa', roof: '#5b6270', floor: '#8d929b', apron: '#a9adb4', line: '#ffd23f',
+  banner: '#ff2e88', bannerText: '#ffffff', tyre: '#1c1c22', chest: '#c8323c', chestTop: '#e04a52',
+  marshal: '#ff8a1e', marshalLegs: '#2a2f45', platform: '#7a8291', flagDark: '#15151a', flagLight: '#f4f4f0',
+};
+
 /** A bend tighter than this (m of radius) gets a crowd on its outside. */
 const CROWD_RADIUS = 45;
 
@@ -105,9 +113,12 @@ function edgeDistance(track) {
 const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8] };
 
 /**
- * Where the people stand on `track`: `{ stands, crowd, clear }`. `stands` are the two grandstands
- * (`{ x, y, h, side, len, dep, v }`, a rectangle along the road, on the road's left (side 1) or right), `crowd` the fans and the bales in front of
- * them, as props; `clear` the circles no tree may grow in. From its own seed, so the trees stay put.
+ * Where the people stand on `track`: `{ stands, crowd, clear, pit, marshal }`. `stands` are the
+ * grandstands (`{ x, y, h, side, len, dep, v }`, a rectangle along the road, on the road's left (side 1)
+ * or right), `crowd` the fans and the bales in front of them, as props; `clear` the circles no tree may
+ * grow in; on a circuit, `pit` the pits' hangar past the line (`{ x, y, h, side, len, dep, s, crew, stop }`,
+ * null if no room) and `marshal` the flag marshal by the line (`{ x, y, h, side }`). From its own seed,
+ * so the trees stay put.
  */
 export function people(track, edge = edgeDistance(track)) {
   const rnd = seeded(`${track.id}:crowd`);
@@ -115,19 +126,56 @@ export function people(track, edge = edgeDistance(track)) {
   const at = (p, side, d, along = 0) => ({ x: p.x - Math.sin(p.h) * side * d + Math.cos(p.h) * along, y: p.y + Math.cos(p.h) * side * d + Math.sin(p.h) * along });
   // The grandstands: by the start line and by the finish, on the side with room for them
   const LEN = 22, DEP = 7;
-  // (on a circuit the finish is the start line: the second one goes halfway round)
-  for (const s0 of [24, track.loop ? track.length / 2 : track.gates[track.gates.length - 1].s - 4]) {
-    const p = P.reduce((a, q) => (Math.abs(q.s - s0) < Math.abs(a.s - s0) ? q : a), P[0]);
-    for (const side of [1, -1]) {
-      const d = p.w / 2 + 6 + DEP / 2, c = at(p, side, d);
-      const corners = [-1, 1].flatMap(a => [-1, 1].map(b => ({ x: c.x + Math.cos(p.h) * a * LEN / 2 - Math.sin(p.h) * b * DEP / 2, y: c.y + Math.sin(p.h) * a * LEN / 2 + Math.cos(p.h) * b * DEP / 2 })));
-      if ([c, ...corners].every(q => edge(q.x, q.y) > 4)) {
-        stands.push({ x: c.x, y: c.y, h: p.h, side, len: LEN, dep: DEP, v: stands.length });
-        clear.push({ x: c.x, y: c.y, r: LEN / 2 + 4 });
-        break;
+  const near = s0 => { const s = track.loop ? ((s0 % track.length) + track.length) % track.length : s0; return P.reduce((a, q) => (Math.abs(q.s - s) < Math.abs(a.s - s) ? q : a), P[0]); };
+  const box = (c, h, len, dep) => [c, ...[-1, 1].flatMap(a => [-1, 1].map(b => ({ x: c.x + Math.cos(h) * a * len / 2 - Math.sin(h) * b * dep / 2, y: c.y + Math.sin(h) * a * len / 2 + Math.cos(h) * b * dep / 2 })))];
+  const free = (c, r) => stands.every(st => Math.hypot(st.x - c.x, st.y - c.y) > r + st.len / 2 + 2);
+  const stand = (p, side) => {
+    const c = at(p, side, p.w / 2 + 6 + DEP / 2);
+    if (!box(c, p.h, LEN, DEP).every(q => edge(q.x, q.y) > 4) || !free(c, LEN / 2)) return false;
+    stands.push({ x: c.x, y: c.y, h: p.h, side, len: LEN, dep: DEP, v: stands.length });
+    clear.push({ x: c.x, y: c.y, r: LEN / 2 + 4 });
+    return true;
+  };
+  // A point-to-point stage: one by the start and one by the finish
+  if (!track.loop) for (const s0 of [24, track.gates[track.gates.length - 1].s - 4]) { const p = near(s0); stand(p, 1) || stand(p, -1); }
+  // A circuit (the finish is the start line): grandstands round the line, before it and after it, on
+  // both sides where there is room (the owner, 2026-11-28: «más bandejas de galería … alrededor de la
+  // línea de meta, tanto antes como después de ella»), and one halfway round
+  else {
+    for (const s0 of [-54, -27, 24, 51]) for (const side of [1, -1]) stand(near(s0), side);
+    const p = near(track.length / 2); stand(p, 1) || stand(p, -1);
+  }
+  // A circuit's pits (the owner, 2026-11-28: «que el auto pare junto a un grupo de gente técnica, como
+  // un hangar de pits al lado de la pista»): a hangar past the line, on the side with room, its open
+  // front toward the road behind an apron where the crew waits; the car stops on the road beside it
+  // (finale.js). And by the line, a marshal on a stand who waves the chequered flag.
+  let pit = null, marshal = null;
+  if (track.loop) {
+    const HL = 18, HD = 10, APRON = 5;
+    for (const s0 of [125, 150, 100, 180]) {
+      const p = near(s0);
+      for (const side of [-1, 1]) {
+        const c = at(p, side, p.w / 2 + APRON + HD / 2);
+        if (pit || !box(c, p.h, HL, HD).every(q => edge(q.x, q.y) > APRON - 0.5) || !free(c, HL / 2)) continue;
+        const crew = [-4.5, -2.2, 0.4, 2.6, 4.8].map((a, n) => ({ ...at(p, side, p.w / 2 + 2 + (n % 2) * 1.1, a), v: n }));
+        const stop = at(p, side, p.w / 2 - 1.5);
+        pit = { x: c.x, y: c.y, h: p.h, side, len: HL, dep: HD, apron: APRON, s: p.s, w: p.w, crew, stop: { ...stop, h: p.h } };
+        clear.push({ x: c.x, y: c.y, r: HL / 2 + 3 });
       }
+      if (pit) break;
+    }
+    // On the approach, where the driver sees him coming
+    const p = near(-14);
+    for (const side of [1, -1]) {
+      const q = at(p, side, p.w / 2 + 2.6);
+      if (marshal || edge(q.x, q.y) < 1.5 || !free(q, 1)) continue;
+      // Facing the cars as they come, half toward the road: the flag reads from the driver's seat
+      marshal = { x: q.x, y: q.y, h: p.h - side * Math.PI * 0.75, side };
+      clear.push({ x: q.x, y: q.y, r: 2 });
     }
   }
+  // No crowd crowding the pits: the crew has them to itself
+  const byPit = q => pit && Math.hypot(q.x - pit.x, q.y - pit.y) < pit.len / 2 + 12;
   // The crowds: at the middle of every tight bend, on its outside, where a car that goes wide would go
   for (let i = 0; i < P.length; i++) {
     if (Math.abs(P[i].k) < 1 / CROWD_RADIUS) continue;
@@ -139,17 +187,17 @@ export function people(track, edge = edgeDistance(track)) {
     // A row of bales, then the people behind them
     for (let a = -7; a <= 7; a += 1.6) {
       const q = at(p, side, p.w / 2 + 4.6, a);
-      if (edge(q.x, q.y) > 3.2) crowd.push({ kind: 'bale', x: q.x, y: q.y, r: 0.6, v: Math.floor(rnd() * 2) });
+      if (edge(q.x, q.y) > 3.2 && !byPit(q)) crowd.push({ kind: 'bale', x: q.x, y: q.y, r: 0.6, v: Math.floor(rnd() * 2) });
     }
     const n = 16 + Math.floor(rnd() * 9);
     for (let f = 0; f < n; f++) {
       const q = at(p, side, p.w / 2 + 6.5 + rnd() * 3.5, (rnd() - 0.5) * 15);
-      if (edge(q.x, q.y) > 4.5) crowd.push({ kind: 'fan', x: q.x, y: q.y, r: 0.5, v: Math.floor(rnd() * 32), ph: rnd() * Math.PI * 2 });
+      if (edge(q.x, q.y) > 4.5 && !byPit(q)) crowd.push({ kind: 'fan', x: q.x, y: q.y, r: 0.5, v: Math.floor(rnd() * 32), ph: rnd() * Math.PI * 2 });
     }
     const c = at(p, side, p.w / 2 + 8);
     clear.push({ x: c.x, y: c.y, r: 12 });
   }
-  return { stands, crowd, clear };
+  return { stands, crowd, clear, pit, marshal };
 }
 
 /**
@@ -164,7 +212,7 @@ export function scenery(track, setting) {
   const pick = () => { let u = rnd(); for (const [k, p] of kinds) { if ((u -= p) <= 0) return k; } return kinds[0][0]; };
   const cells = new Map(), patches = new Map();
   const put = (map, item) => { const k = key(item.x, item.y); if (!map.has(k)) map.set(k, []); map.get(k).push(item); };
-  const { stands, crowd, clear } = people(track, edge);
+  const { stands, crowd, clear, pit, marshal } = people(track, edge);
   for (const it of crowd) put(cells, it);
   const free = (x, y, r) => clear.every(c => Math.hypot(c.x - x, c.y - y) > c.r + r);
   // Along the main road and along each fork
@@ -189,7 +237,7 @@ export function scenery(track, setting) {
       }
     }
   }
-  return { patches, cells, stands };
+  return { patches, cells, stands, pit, marshal };
 }
 
 /** The items of `map` in the cells within `reach` of (cx, cy), into `out`. */
@@ -213,8 +261,12 @@ export const settingOf = (track, pick) => (SETTINGS[pick] ? pick : SETTINGS[trac
  * Bushes are soft: the car drives through them.
  */
 const SOLID = { tree: r => 0.25 * r, dead: r => 0.22 * r, stump: r => r, rock: r => 0.85 * r, hay: r => 0.9 * r, bale: r => r };
-export function solids({ cells, stands = [] }) {
+export function solids({ cells, stands = [], pit = null }) {
   const out = [];
+  // The pits' hangar: like a grandstand, a row of circles along its length
+  if (pit) for (let a = -pit.len / 2 + pit.dep / 2; a <= pit.len / 2 - pit.dep / 2 + 0.01; a += pit.dep / 3) {
+    out.push({ x: Math.round((pit.x + Math.cos(pit.h) * a) * 100) / 100, y: Math.round((pit.y + Math.sin(pit.h) * a) * 100) / 100, r: pit.dep / 2 });
+  }
   // A grandstand: circles along its length, as deep as it is
   for (const st of stands) for (let a = -st.len / 2 + st.dep / 2; a <= st.len / 2 - st.dep / 2 + 0.01; a += st.dep / 3) {
     out.push({ x: Math.round((st.x + Math.cos(st.h) * a) * 100) / 100, y: Math.round((st.y + Math.sin(st.h) * a) * 100) / 100, r: st.dep / 2 });
