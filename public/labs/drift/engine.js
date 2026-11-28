@@ -276,10 +276,16 @@ export function gripOf(surface, wet) {
 export const topOf = surface => (surface === 'off' ? TUNING.topOff : surface === 'asphalt' ? TUNING.topAsphalt : TUNING.topGravel);
 
 /** The nearest centreline point to (x, y), searched around `from` (or everywhere with from < 0). */
-function nearest(track, x, y, from) {
-  const P = track.pts;
-  let lo = 0, hi = P.length - 1;
-  if (from >= 0) { lo = Math.max(0, from - SEARCH); hi = Math.min(P.length - 1, from + SEARCH); }
+function nearest(track, x, y, from, round = false) {
+  const P = track.pts, n = P.length;
+  // Past a circuit's finish (`round`), on round the loop: the car rolls on into the next lap to the pits
+  if (round && from >= 0) {
+    let best = from, bd = Infinity;
+    for (let k = -SEARCH; k <= SEARCH; k++) { const i = ((from + k) % n + n) % n, dx = P[i].x - x, dy = P[i].y - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+  let lo = 0, hi = n - 1;
+  if (from >= 0) { lo = Math.max(0, from - SEARCH); hi = Math.min(n - 1, from + SEARCH); }
   let best = lo, bd = Infinity;
   for (let i = lo; i <= hi; i++) { const dx = P[i].x - x, dy = P[i].y - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
   return best;
@@ -318,7 +324,8 @@ export const IDLE = Object.freeze({ steer: 0, throttle: 0, brake: 0, handbrake: 
 export function step(g, input = IDLE) {
   const T = TUNING, dt = STEP, car = g.car, track = g.track;
   let { steer = 0, throttle = 0, brake = 0, handbrake = false } = input || IDLE;
-  if (g.mode === 'done') { steer = 0; throttle = 0; brake = 0.6; handbrake = false; }
+  // Past the finish the car brakes to a stop, unless the pits' driver has the wheel (finale.js)
+  if (g.mode === 'done' && !(input?.park && !g.wrecked)) { steer = 0; throttle = 0; brake = 0.6; handbrake = false; }
   if (g.mode === 'ready' && throttle > 0) { g.mode = 'play'; g.events.push({ type: 'start' }); }
   if (g.mode === 'ready') { throttle = 0; brake = 1; }
   car.px = car.x; car.py = car.y; car.ph = car.h;
@@ -511,7 +518,7 @@ function collide(g) {
 /** Finds the car on the track: progress, on or off the road, the wrong way. */
 function locate(g, dt) {
   const car = g.car, track = g.track;
-  g.idx = nearest(track, car.x, car.y, g.idx);
+  g.idx = nearest(track, car.x, car.y, g.idx, track.loop && g.mode === 'done');
   let p = track.pts[g.idx], f = frame(p, car.x, car.y);
   // On a fork, whichever road the car is nearer to: the main one or the branch
   g.branch = -1;

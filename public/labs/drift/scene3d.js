@@ -22,11 +22,12 @@
 import { SETTINGS, scenery, settingOf, seeded } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { carMeshes } from './car3d.js';
-import { addProp, addStand, personMesh } from './props3d.js';
+import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh } from './props3d.js';
 import { cheer } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
 import { animalAt } from './animals.js';
 import { dirtMarks } from './junctions.js';
+import { SWING, SWING_M, left } from './finale.js';
 
 /** Per setting: the sky (top, horizon = fog), the sun's direction (x, y, z, unit-ish), the fog's start and end, m. */
 const SKY = {
@@ -49,6 +50,8 @@ const CAR_L = 4.2, CAR_W = 1.8;
 const CAM = { back: 8.5, up: 3.8, look: 10, fov: 62 * Math.PI / 180, ease: 0.22 };
 /** The world's chunks, m a side, and how far around the camera they are drawn. */
 const CHUNK = 120;
+/** The flag marshal's swing, drawn in this many steps, and how long one swing takes, ms. */
+const FLAG_STEPS = 12, FLAG_MS = 900;
 const TRACKS = 500, MARK_SLIP = 1.4, DUST = 90, BITS = 96, SMOKE = 40;
 const MAX_DPR = 2;
 const quiet = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -257,7 +260,7 @@ function buildWorld(track, settingName, wet) {
   };
 
   // The props, the crowds and the grandstands
-  const { cells, stands } = scenery(track, settingName);
+  const { cells, stands, pit, marshal } = scenery(track, settingName);
   // Fans face the nearest point of the road (a coarse search: they stand a few metres from it)
   const face = (x, y) => {
     let best = Infinity, p = track.pts[0];
@@ -272,9 +275,10 @@ function buildWorld(track, settingName, wet) {
   const lifted = (m, x, y, add) => { m.lift = groundZ(x, y); add(m); m.lift = 0; };
   for (const it of [...cells.values()].flat()) lifted(at(it.x, it.y), it.x, it.y, m => addProp(m, it, ctx));
   for (const st of stands) lifted(at(st.x, st.y), st.x, st.y, m => addStand(m, st, ctx));
+  if (pit) lifted(at(pit.x, pit.y), pit.x, pit.y, m => addPit(m, pit));
 
   for (const m of chunks.values()) m.mesh.lift = 0;
-  return { track, setting: settingName, wet, S, sky, chunks: [...chunks.values()], fans, rows, stands, bufs: null, elev };
+  return { track, setting: settingName, wet, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, bufs: null, elev };
 }
 
 /** One gate: two posts and a banner across the road (the finish's is chequered), into `m`. */
@@ -362,10 +366,10 @@ function tokenMesh(text) {
 
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
-  let world = null, carBufs = null, gateBufs = null, dyn = null, fanBufs = null, tokenBufs = null, animalBufs = null;
+  let world = null, carBufs = null, gateBufs = null, dyn = null, fanBufs = null, tokenBufs = null, animalBufs = null, crewBufs = null, flagBufs = null;
   const crowd = cheer();
   const R = renderer(canvas, {
-    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; tokenBufs = null; animalBufs = null; },
+    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; tokenBufs = null; animalBufs = null; crewBufs = null; flagBufs = null; },
     restored: () => {},
   });
   if (!R) return null;
@@ -399,6 +403,9 @@ export function escena3d(canvas) {
     for (const r of world.rows) { r.calm = R.buffer(r.calm); r.up = R.buffer(r.up); }
     crowd.setup(world.fans, world.stands);
     // Every fan variant, calm and cheering: 32 × 2 small meshes drawn where each fan stands
+    // The pit crew (calm, cheering) and the flag marshal (at rest, then 12 steps of a swing)
+    if (!crewBufs) crewBufs = Array.from({ length: 5 }, (_, v) => [R.buffer(crewMesh(new Mesh(), v, false)), R.buffer(crewMesh(new Mesh(), v, true))]);
+    if (!flagBufs) flagBufs = [R.buffer(marshalMesh(new Mesh(), null)), ...Array.from({ length: FLAG_STEPS }, (_, i) => R.buffer(marshalMesh(new Mesh(), i / FLAG_STEPS)))];
     if (!fanBufs) fanBufs = Array.from({ length: 32 }, (_, v) => [R.buffer(personMesh(new Mesh(), v, false)), R.buffer(personMesh(new Mesh(), v, true))]);
     gateBufs?.forEach(b => R.free(b));
     // A gate inside a fork stands across the branch too: both in one buffer
@@ -457,14 +464,36 @@ export function escena3d(canvas) {
     const reversing = vf < -0.3;
     if (!cam.ready) cam.a = h;
     else if (!reversing) cam.a = wrap(cam.a + wrap(travel - cam.a) * k);
-    const ca = Math.cos(cam.a), sa = Math.sin(cam.a);
     // Up and down with the road (half a jump's height), never under the ground behind the car
     const tz = ge + z * 0.5;
     cam.z = cam.ready ? cam.z + (tz - cam.z) * Math.min(1, k * 2) : tz;
     cam.ready = true;
-    const ex = x - ca * CAM.back, ey = y - sa * CAM.back;
-    const eye = [ex, ey, Math.max(CAM.up + cam.z, world.elev(ex, ey) + 1.6)];
-    const target = [x + ca * CAM.look, y + sa * CAM.look, 0.6 + cam.z];
+    let eye, target;
+    const pit = world.pit;
+    if (g.mode === 'done' && !g.wrecked && pit) {
+      // After the finish (finale.js): the camera swings round the car, slowly, from behind it to across
+      // the road, ahead of it, lower, looking at the car with the pits' crew behind it
+      // It turns as the car comes in to the pits (the last SWING_M m), never faster than over SWING s
+      cam.fin ||= { u: 0 };
+      const want = smooth(0, 1, 1 - left(g, pit) / SWING_M);
+      cam.fin.u = Math.min(want, cam.fin.u + dt / SWING);
+      const u = smooth(0, 1, cam.fin.u);
+      const a0 = cam.a + Math.PI, a1 = pit.h - pit.side * 1.15;
+      const a = a0 + wrap(a1 - a0) * u, r = CAM.back + (10.5 - CAM.back) * u, up = CAM.up + (3 - CAM.up) * u;
+      const ex = x + Math.cos(a) * r, ey = y + Math.sin(a) * r;
+      eye = [ex, ey, Math.max(up + cam.z, world.elev(ex, ey) + 1.4)];
+      // From ahead of the car to the car itself, a little toward the pits
+      const nx = -Math.sin(pit.h) * pit.side, ny = Math.cos(pit.h) * pit.side;
+      const lookAt = CAM.look * (1 - u);
+      target = [x + Math.cos(cam.a) * lookAt + nx * 2.5 * u, y + Math.sin(cam.a) * lookAt + ny * 2.5 * u, 0.6 + 0.5 * u + cam.z];
+    } else {
+      cam.fin = null;
+      const ca0 = Math.cos(cam.a), sa0 = Math.sin(cam.a), ex = x - ca0 * CAM.back, ey = y - sa0 * CAM.back;
+      eye = [ex, ey, Math.max(CAM.up + cam.z, world.elev(ex, ey) + 1.6)];
+      target = [x + ca0 * CAM.look, y + sa0 * CAM.look, 0.6 + cam.z];
+    }
+    // Where the camera looks, flat: what is behind it is not drawn
+    const look = Math.atan2(target[1] - eye[1], target[0] - eye[0]), ca = Math.cos(look), sa = Math.sin(look);
     mat4.perspective(proj, CAM.fov, W / H, 1, sky.fog[1] + 40);
     mat4.lookAt(view, eye, target, [0, 0, 1]);
     mat4.multiply(vp, proj, view);
@@ -565,6 +594,28 @@ export function escena3d(canvas) {
       const e = quiet() ? 0 : crowd.excite(r.x, r.y), wave = e * Math.abs(Math.sin(now / 170 - r.t * 0.9));
       mat4.pose(F, 0, 0, wave * 0.3, 0);
       R.draw(wave > 0.2 ? r.up : r.calm, { m: F });
+    }
+    // The pits' crew: on the apron facing the road, cheering and hopping once the car has come in
+    // (finale.js); the marshal by the line, swinging the chequered flag as the car comes to it
+    const done = g.mode === 'done' && !g.wrecked;
+    if (world.pit) {
+      const pit = world.pit, toRoad = pit.h - pit.side * Math.PI / 2;
+      const home = done && Math.hypot(pit.stop.x - x, pit.stop.y - y) < 30 && car.speed < 12;
+      pit.crew.forEach((cw, i) => {
+        if (Math.hypot(cw.x - eye[0], cw.y - eye[1]) > FAN_REACH) return;
+        const hop = home && i && !quiet() ? 0.18 * Math.abs(Math.sin(now / 160 + i * 1.3)) : 0;
+        mat4.pose(F, cw.x, cw.y, world.elev(cw.x, cw.y) + hop, toRoad);
+        R.draw(crewBufs[i][home && i ? 1 : 0], { m: F });
+      });
+    }
+    if (world.marshal) {
+      const mk = world.marshal, L = g.track.length;
+      if (Math.hypot(mk.x - eye[0], mk.y - eye[1]) < FAN_REACH * 1.5) {
+        const last = g.gate >= g.track.gates.length - 1 && g.progress > L - 200;
+        const waving = (done || last) && !quiet() ? 1 + Math.floor(((now % FLAG_MS) / FLAG_MS) * FLAG_STEPS) : done || last ? 1 : 0;
+        mat4.pose(F, mk.x, mk.y, world.elev(mk.x, mk.y), mk.h);
+        R.draw(flagBufs[waving], { m: F });
+      }
     }
     // The tyre tracks, rebuilt from the ring
     if (count) {

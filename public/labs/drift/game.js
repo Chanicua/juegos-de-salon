@@ -33,6 +33,7 @@ import { escena3d } from './scene3d.js';
 import { scenery, solids, settingOf } from './scenery.js';
 import { controls } from './input.js';
 import { minimap } from './minimap.js';
+import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, lapProgress } from './ghost.js';
 import { loadTuning, openTuning, isTuned, save as saveView, SCENES, GHOSTS, applyScene, schemeKey } from './tuning.js';
@@ -99,7 +100,7 @@ function renderResumeSlot() {
 function begin(g, track) {
   S.track = TRACKS[track.id] ? track : stage();
   S.g = g;
-  S.acc = 0; S.live = false; S.paused = false; S.tuned = isTuned(view);
+  S.acc = 0; S.live = false; S.paused = false; S.tuned = isTuned(view); S.ending = null;
   // The ghost of this circuit's record on this phone; a run is recorded only from its start
   G.own = TEST ? null : loadGhost(g.track.id, g.track.length);
   // Who it races (the cover's pick, option C): the record (the intermediate until there is one), or a driver
@@ -162,7 +163,10 @@ function renderGhostPick() {
 
 /** What the car can hit on this stage: the trees and rocks of the setting the scene draws. */
 function arm(track) {
-  track.solids = solids(scenery(track, settingOf(track, view.setting)));
+  const land = scenery(track, settingOf(track, view.setting));
+  track.solids = solids(land);
+  // Where the car parks after the finish (finale.js): the pits, on a circuit with room for them
+  track.pit = land.pit;
   return track;
 }
 
@@ -232,13 +236,14 @@ function frame(now) {
   S.last = now;
   const t0 = performance.now();
   if (S.live && !S.paused) {
-    S.acc = E.run(g, S.auto ? E.autopilot : () => input.read(), dt, S.acc);
+    S.acc = E.run(g, pitting(g) ? x => park(x, x.track.pit) : S.auto ? E.autopilot : () => input.read(), dt, S.acc);
     if (G.recording) G.rec.add(g);
     if (g.events.length) g.events.splice(0).forEach(play);
   }
   const ghost = G.ghost && g.mode !== 'done' ? poseAt(G.ghost, g.t) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);
+  if (S.ending) ending(now);
   S.frameMs = S.frameMs * 0.9 + (performance.now() - t0) * 0.1;
   S.raf = requestAnimationFrame(frame);
 }
@@ -341,7 +346,26 @@ function finish() {
   save(true);
   trackFinish({ ganador: null, detalle: time });
   SFX.win(); vibrate([20, 40, 60]);
-  setTimeout(() => renderResult(), 900);
+  // On a circuit the car rolls on to the pits while the camera swings round, and the result waits for
+  // it to stop there (a tap skips it); elsewhere the result comes as before
+  if (pitting(g)) { S.ending = { t0: performance.now(), still: 0 }; $('#hint').classList.add('fuera'); }
+  else setTimeout(() => renderResult(), 900);
+}
+
+/** After a circuit's finish: the pits' driver has the wheel (finale.js). */
+const pitting = g => g.mode === 'done' && !g.wrecked && !!g.track.pit;
+
+/** The finish's last seconds: the result once the car has stood still by the pits a moment, or at most 10 s on. */
+const ENDING = { settle: 1300, most: 10000 };
+function ending(now) {
+  const e = S.ending, g = S.g;
+  if (!e.still && parked(g, g.track.pit)) e.still = now;
+  if ((e.still && now - e.still > ENDING.settle) || now - e.t0 > ENDING.most) endNow();
+}
+function endNow() {
+  if (!S.ending) return;
+  S.ending = null;
+  renderResult();
 }
 
 function renderResult() {
@@ -398,6 +422,8 @@ function init() {
   $('#btn-reset').setAttribute('aria-label', T.resetLabel);
   $('#btn-reset').addEventListener('click', () => { if (S.live && !S.paused) E.reset(S.g); });
   $('#pause').addEventListener('pointerdown', ev => { ev.stopPropagation(); unpause(); });
+  // A tap while the car rolls to the pits goes straight to the result
+  $('#stage').addEventListener('pointerdown', () => { if (S.ending) endNow(); });
   // The tuning panel, only with a lab key (core section 12): it pauses the run while open
   const tune = $('#btn-tune');
   tune.setAttribute('aria-label', T.tuneOpen);
@@ -442,6 +468,9 @@ window.__drift = {
     if (g.mode === 'ready') g.mode = 'play';
     for (let i = 0; i < 120 * 600 && g.mode !== 'done'; i++) E.step(g, E.autopilot(g));
     g.events.splice(0).forEach(play);
+    // And on to the pits at once: the result follows as the car stands there
+    for (let i = 0; i < 120 * 20 && pitting(g) && !parked(g, g.track.pit); i++) E.step(g, park(g, g.track.pit));
+    g.events.length = 0;
   },
   countdownMs: COUNTDOWN ? 3000 + CUENTA_SALE_MS : 0,
 };
