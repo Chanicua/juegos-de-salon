@@ -211,6 +211,11 @@ for (const width of [375, 320]) {
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);
   ok(await b.evaluate('(g => g.lapTimes.length === 3 && g.lap === 2 && g.lapTimes.every(t => t > 15000))(window.__drift.g)'), `${width}: laps: three laps, each timed (${await b.evaluate('JSON.stringify(window.__drift.g.lapTimes)')})`);
   ok(/^👻 Tu récord: \d:\d\d\.\d{3}\.$/.test(await b.evaluate("document.getElementById('result-ghost').hidden ? '' : document.getElementById('result-ghost').textContent")), `${width}: ghost: the result shows the standing record (the autopilot's run is never one)`);
+  // The result's laps, score and squares (the redesign A6): against the record, a run like it is all green
+  ok(/^V1 \d\d?\.\d{3} · V2 \d\d?\.\d{3} · V3 \d\d?\.\d{3}$/.test(await b.evaluate("document.getElementById('result-laps').textContent")), `${width}: result: the three laps («${await b.evaluate("document.getElementById('result-laps').textContent")}»)`);
+  ok(await b.evaluate("document.querySelectorAll('#result-laps .dr-lap--best').length === 1"), `${width}: result: the best lap in gold`);
+  ok(/^🎯 Puntaje: \d{1,3} de 100$/.test(await b.evaluate("document.getElementById('result-score').hidden ? '' : document.getElementById('result-score').textContent")), `${width}: result: ${await b.evaluate("document.getElementById('result-score').textContent")}`);
+  ok(await b.evaluate("/^Cada tramo contra tu récord:$/.test(document.querySelector('#result-sectors .muted')?.textContent) && /^[🟩🟨🟥]+\\n[🟩🟨🟥]+\\n[🟩🟨🟥]+$/u.test(document.querySelector('.dr-squares').textContent)"), `${width}: result: one line of squares per lap, against the record («${await b.evaluate("document.querySelector('.dr-squares')?.textContent.replace(/\\n/g, ' / ') || ''")}»)`);
   ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${width}: ghost: no sideways scroll`);
   await b.shot(`result-ghost-${width}`);
   ok(!b.errors.length, `${width}: ghost: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
