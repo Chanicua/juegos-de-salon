@@ -2638,7 +2638,10 @@ function jagged(x1, y1, x2, y2, n, amp) {
 /* ---------- the electric world as a real circuit board: blue solder mask, copper, tinned rails, solder, chips ---------- */
 const PCB = { rail: document.createElement('canvas'), lit: document.createElement('canvas'), hot: [], slice: -1, fresh: false, capA: -0.8, dome: null, sleeve: null, alu: null, hx: [0, 0, 0, 0, 0], hy: [0, 0, 0, 0, 0], nd: [0, 0, 0, 0] };
 /** The tilt as −1…1 on each axis (what the light, the shadows and the glints follow). */
-const pcbTilt = () => [Math.max(-1, Math.min(1, tilt.x / PCB_TILT)), Math.max(-1, Math.min(1, tilt.y / PCB_TILT))];
+const pcbRaw = () => [Math.max(-1, Math.min(1, tilt.x / PCB_TILT)), Math.max(-1, Math.min(1, tilt.y / PCB_TILT))];
+/** The board's tilt for its looks: the raw tilt eased once a frame (drawPcb), so a hand's tremor no longer makes the
+ * lamp's reflection, the shadows and the glints jump back and forth (the owner, 2026-11-29: «un efecto on off constante»). */
+const pcbTilt = () => PCB.tilt || pcbRaw();
 const PCB_TILT = 0.3;
 /** Random numbers that hold for a twentieth of a second, so lightning crackles instead of buzzing. */
 const pcbRng = k => rngFrom((Math.floor(clock * 20) * 7919 + k * 104729 + 13) | 0);
@@ -2677,9 +2680,24 @@ function pcbCopy(x0, y0, x1, y1) {
   const D = L.DPR, c = PCB.lit; x0 = Math.max(0, Math.round(x0 * D)); y0 = Math.max(0, Math.round(y0 * D)); x1 = Math.min(c.width, Math.round(x1 * D)); y1 = Math.min(c.height, Math.round(y1 * D));
   if (x1 > x0 && y1 > y0) ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0, x0 / D, y0 / D, (x1 - x0) / D, (y1 - y0) / D);
 }
-/** A round window of bright copper: a disc stepped out of five bands. */
-const PCB_BANDS = [[-1, -0.75, 0.48], [-0.75, -0.4, 0.82], [-0.4, 0.4, 1], [0.4, 0.75, 0.82], [0.75, 1, 0.48]];
-function pcbWindow(cx, cy, r) { for (const [e0, e1, hw] of PCB_BANDS) pcbCopy(cx - r * hw, cy + r * e0, cx + r * hw, cy + r * e1); }
+/** A round window of bright copper, soft at the edge. */
+function pcbWindow(cx, cy, r) {
+  // A soft disc: the bright copper cut through a radial fade on a small canvas, then laid down at a whole pixel. The stepped
+  // disc of five hard bands it replaces flickered as its edges hopped from pixel to pixel with every tremor of the tilt.
+  const D = L.DPR, n = Math.max(2, Math.ceil(2 * r * D)), x0 = Math.round(cx * D) - (n >> 1), y0 = Math.round(cy * D) - (n >> 1);
+  const soft = PCB.softs || (PCB.softs = new Map());   // one canvas and one fade per size (the lamp's, the sparks')
+  let e = soft.get(n);
+  if (!e) {
+    const c = document.createElement('canvas'), m = document.createElement('canvas'); c.width = c.height = m.width = m.height = n;
+    const mg = m.getContext('2d'), gr = mg.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); mg.fillStyle = gr; mg.fillRect(0, 0, n, n);
+    if (soft.size > 8) soft.clear();   // a resize brings new sizes: keep only a few
+    soft.set(n, e = { c, m });
+  }
+  const c = e.c, g = c.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(PCB.lit, x0, y0, n, n, 0, 0, n, n);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(e.m, 0, 0); g.globalCompositeOperation = 'source-over';
+  ctx.drawImage(c, x0 / D, y0 / D, n / D, n / D);
+}
 /** The floor of the board, drawn once: solder mask, copper traces under it, gold vias, white silkscreen. */
 function renderPcbFloor(st, g) {
   const cs = L.cs, k = cs / 40, r = rngFrom(417 + st.i), x0 = X(0), y0 = Y(0), w = st.W * cs, h = st.H * cs, q = 0.3;
@@ -2771,6 +2789,7 @@ function renderPcbTop(st) {
 /** Each frame, over the floor: light on the copper and on the glossy mask, current in the traces, the shadows,
  *  then the layer of rails and chips with the highlights and glints that slide as the board tilts. */
 function drawPcb(st) {
+  const [rx, ry] = pcbRaw(), pt = PCB.tilt || (PCB.tilt = [rx, ry]); pt[0] += (rx - pt[0]) * 0.15; pt[1] += (ry - pt[1]) * 0.15;
   const cs = L.cs, k = cs / 40, [tx, ty] = pcbTilt(), sl = Math.floor(clock * 20);
   PCB.fresh = sl !== PCB.slice; PCB.slice = sl;
   ctx.save(); stepClip(X(0), Y(0), st.W * cs, st.H * cs, 0.7 * cs);
