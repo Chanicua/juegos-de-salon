@@ -39,4 +39,5 @@ content fades in, unless the phone asks for reduced motion (2026-11-26, `settle`
 While the lab flag `rivals` is on, group ⚔️ Duelos holds: first duel, first win, 5 different rivals, 10 wins,
 5 in a row, 3 in a row against the same rival, and beating a game's reigning champion in a duel (1st ever in
 that game's table, read when the profile opens; the badge stays earned once seen). The duels themselves are
-D-603 and `public/assets/js/duels*.js`.
+D-603 and `public/assets/js/duels*.js`; each round ends on its own screen (`duel-end.js`), and a duel never ends
+level (more rounds played, then points, then time, then the one challenged wins).
