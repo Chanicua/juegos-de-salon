@@ -64,6 +64,9 @@ marks the old decision (`amended by` / `replaced by`). A canon that contradicts 
 
 ## Rules every session follows
 
+- **A mistake found is fixed at its root, unasked** (D-627): fix it and ship a scalable mechanism (a tool default,
+  a check, a test, a guard) so it cannot recur, then report both in a few lines. A slow, repeated or surprising step is
+  questioned before it is taken (the tool's header and flags, what the guards ask for), never waited out in the background.
 - **Every game is one more game** (C-21, D-542): "mini" only means short, never a kind. A change for
   the games reaches all of them, through `ALL_GAMES` in `games.js`, never only `GAMES` or only La Copa's.
 - **Own worktree, topic branch** (D-135): never work in the main folder. Delete a worktree you know
