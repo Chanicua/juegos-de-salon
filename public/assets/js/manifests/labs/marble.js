@@ -1,12 +1,12 @@
 // Generated from game.json by node tools/generators/manifests.mjs: do not edit by hand.
 export default {
-  "id": "cosmic-marble",
-  "path": "labs/cosmic-marble/",
+  "id": "marble",
+  "path": "labs/marble/",
   "emoji": "🔮",
   "name": {
-    "es": "Canica Cósmica",
-    "en": "Cosmic Marble",
-    "pt": "Bolinha Cósmica"
+    "es": "Canica",
+    "en": "Canica",
+    "pt": "Canica"
   },
   "tagline": {
     "es": "Inclina el teléfono y lleva la canica por cinco mundos hasta el hoyo.",
@@ -50,7 +50,7 @@ export default {
     "solo"
   ],
   "ai": false,
-  "memory": "juegos-de-salon:cosmic-marble:session",
+  "memory": "juegos-de-salon:marble:session",
   "languages": [
     "es",
     "en",

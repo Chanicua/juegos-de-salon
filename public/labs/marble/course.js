@@ -1,6 +1,6 @@
 /**
- * Cosmic Marble (Canica Cósmica): the course, its physics and its canvas (from the Bolita prototype,
- * docs/games/cosmic-marble.md). The page (game.js) owns the cover, the result and the memory; this
+ * Marble (Canica): the course, its physics and its canvas (from the Bolita prototype,
+ * docs/games/marble.md). The page (game.js) owns the cover, the result and the memory; this
  * module draws the run inside #screen-play and calls back at each stage and at the end.
  */
 import { getLang } from '../../assets/js/i18n.js';
@@ -8,7 +8,7 @@ import { isMuted } from '../../assets/js/sound.js';
 import { COURSE_TEXTS as TEXTS } from './rules.js';
 import { stagePoints, runScore } from './engine.js';
 /**
- * 🔮 Cosmic Marble, from the Bolita prototype. The phone lies flat on the table and is the board: tilt it and a marble
+ * 🔮 Canica, from the Bolita prototype. The phone lies flat on the table and is the board: tilt it and a marble
  * (neon, water, galaxy, electric or fire, to match the world) rolls through five themed courses to the glowing hole. No mazes to get lost in: the way is
  * clear, the trick is getting along it. Bumpers, black holes, conveyor belts, spinning bars, pistons,
  * lava, lasers and sparks, a little harder each stage. Three lives, four minutes.
@@ -1184,7 +1184,6 @@ function stageCleared() {
   if (S.cleared >= STAGES.length) { finish(true); return; }
   loadStage(S.stageIdx + 1);
   S.phase = 'intro'; S.animT = -1;
-  const [a, b] = UI.boStages[S.stage.i].split('|'); toast(a, b); hint(UI.boTips[S.stage.i], 5500);
 }
 /** The score: each cleared stage 20 inside its par, down to 10 at twice the par; 3 off per life lost (max 100). */
 function scoreOf() {
@@ -3205,7 +3204,8 @@ function hint(text, ms = 6000) {
   hintEl.textContent = text; hintEl.classList.remove('off');
   hintTimer = setTimeout(() => hintEl.classList.add('off'), ms);
 }
-function showCard({ emoji, title, body, btn, onBtn, btn2, onBtn2 }) {
+function showCard({ emoji, title, body, btn, onBtn, btn2, onBtn2, leave = false }) {
+  $('cLeave').hidden = !leave;
   $('cEmoji').textContent = emoji; $('cTitle').textContent = title; $('cBody').innerHTML = body;
   cBtn.textContent = btn; cBtn.onclick = onBtn;
   cBtn2.hidden = !btn2; if (btn2) { cBtn2.textContent = btn2; cBtn2.onclick = onBtn2; }
@@ -3231,8 +3231,6 @@ export async function play(from) {
   tiltMode = tiltSeen && ok;
   calib = { x: 0, y: 0 }; calSamples = [];
   newGame(from); hudShown = ''; hud(true);
-  hint(tiltMode ? UI.boHintTilt : isCoarse ? (ok ? UI.boHintDrag : UI.boNoTilt) : UI.boHintDesk, 3500);
-  const first = S.stage.i, at = S.stageIdx; setTimeout(() => { if (S && S.stageIdx === at && S.phase !== 'over') { const [a, b] = UI.boStages[first].split('|'); toast(a, b); hint(UI.boTips[first], 5500); } }, 3600);
 }
 /** Where the run is, to save it at the start of each stage (C-6): the seed and order rebuild the same courses. */
 const snapshot = () => ({ seed: RUN_SEED, order: S.order, stageIdx: S.stageIdx, lives: S.lives, falls: S.falls, results: S.results, elapsed: S.elapsed });
@@ -3255,7 +3253,7 @@ function togglePause() {
   S.before = S.phase === 'ready' ? S.after : S.phase; S.phase = 'paused'; drag = null;
   const name = UI.boStages[S.stage.i].split('|')[0];
   showCard({ emoji: '⏸', title: UI.boPaused, body: `<p class="nota">${fmt(UI.boStage, { n: S.stageIdx + 1, m: STAGES.length, name })} · ${mmss(S.stageT)} / ${mmss(S.stage.par)}</p>`,
-    btn: UI.boResume, onBtn: () => resume(false), btn2: tiltMode ? UI.boRecal : '', onBtn2: () => resume(true) });
+    btn: UI.boResume, onBtn: () => resume(false), btn2: tiltMode ? UI.boRecal : '', onBtn2: () => resume(true), leave: true });
 }
 function resume(recal) {
   hideCard(); audio(); wake();
@@ -3286,6 +3284,6 @@ function frame(ts) {
 new ResizeObserver(layout).observe(wrap);
 // Nothing is built until the page starts a run (play)
 
-window.__cosmicMarble = { get S() { return S; }, generateCourse, setSeed: v => { RUN_SEED = v; }, draw, flowAt, buildCourse: (ti, d) => { S.stage = buildStage(ti, d, boardAspect()); S.stageIdx = d - 1; S.spawn = null; S.t = 0; respawn(); fit(); hud(true); }, tilt, rawTilt, keys, buildStage, STAGES, newGame, loadStage, finish, step, scoreOf, UI, LANG, TEXTS, play, nearest, segDist,
+window.__marble = { get S() { return S; }, generateCourse, setSeed: v => { RUN_SEED = v; }, draw, flowAt, buildCourse: (ti, d) => { S.stage = buildStage(ti, d, boardAspect()); S.stageIdx = d - 1; S.spawn = null; S.t = 0; respawn(); fit(); hud(true); }, tilt, rawTilt, keys, buildStage, STAGES, newGame, loadStage, finish, step, scoreOf, UI, LANG, TEXTS, play, nearest, segDist,
   HIT_R, BALL_R, set tiltMode(v) { tiltMode = v; }, get L() { return L; } };
 requestAnimationFrame(frame);

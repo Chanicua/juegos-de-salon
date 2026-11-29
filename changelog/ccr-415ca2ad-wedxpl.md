@@ -1,0 +1,6 @@
+level: patch
+
+- **Canica, the lab's tilt maze, is now just «Canica»** in Spanish, English and Portuguese (it was Canica Cósmica / Cosmic Marble / Bolinha Cósmica); its folder, id, keys and tests are `marble` (C-20), and a phone's best mark and saved run move over on their own.
+- **Canica's course fills the whole screen**, as Derrape's does: the top bar waits under it, ⏸ pauses, and the pause card's «‹ Volver» leads back to the cover with the run kept.
+- **No banner over the course when a stage starts**: the world's name and tip and the opening control hint are gone; the HUD keeps the stage and world.
+- Derrape's full-screen stage now paints the page's background instead of an undefined colour.

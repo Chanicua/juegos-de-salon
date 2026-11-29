@@ -1,15 +1,15 @@
-# 🔮 Cosmic Marble (lab, in Juegos en prueba)
+# 🔮 Canica (lab, in Juegos en prueba)
 
 A tilt-maze marble game brought from the owner's **Bolita** prototype (a single HTML file, 2026-11) and
-renamed by the owner: Canica Cósmica (es), Cosmic Marble (en), Bolinha Cósmica (pt). The prototype's
+renamed by the owner: Canica Cósmica at first, then just Canica in all three languages (2026-11-29). The prototype's
 own notes on generation, balance, looks and frame cost are in
-[cosmic-marble/generation-rules.md](cosmic-marble/generation-rules.md).
+[marble/generation-rules.md](marble/generation-rules.md).
 
 ## Resumen
 
-- **Where:** `/labs/cosmic-marble/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
-  🎲 Juegos en prueba. Id `cosmic-marble` in the usage signal and in `localStorage`
-  (`juegos-de-salon:cosmic-marble:session`, `…:best`). Its facts are in `game.json`.
+- **Where:** `/labs/marble/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
+  🎲 Juegos en prueba. Id `marble` in the usage signal and in `localStorage`
+  (`juegos-de-salon:marble:session`, `…:best`). Its facts are in `game.json`.
 - **For whom:** one player, one phone lying flat (keys, WASD or drag on a computer). In es, en and pt.
 
 ## Reglas
@@ -25,9 +25,9 @@ Solo (`solo`).
 
 ## Flujo
 
-Cover (resume panel, ▶ Jugar, how to play, footer) → the run (`course.js` draws it; ⏸ pauses, and on a
-phone offers to level again) → result (points, stage by stage, lives, time, best mark, Again, Share,
-the exits from `fin.js`, C-19). The top bar's ‹ during a run goes back to the cover.
+Cover (resume panel, ▶ Jugar, how to play, footer) → the run, on the whole screen as Derrape's (`course.js`
+draws it; no banner when a stage starts; ⏸ pauses, offers to level again on a phone, and «‹ Volver» leads to the cover) → result (points, stage by stage, lives, time, best mark, Again, Share,
+the exits from `fin.js`, C-19). The top bar waits under the run.
 
 ## Protocolo de mensajes
 
@@ -39,7 +39,7 @@ reload resumes from the start of that stage with the same course.
 - `game.json`, `rules.js` (`LOCALES` for the page, `COURSE_TEXTS` for the run's `bo*` texts),
   `engine.js` (the score), `course.js` (the prototype's courses, physics, input and canvas, as a module:
   `play`, `connect`, `stop`), `game.js` (the page), `style.css`.
-- Test hooks: `window.__cosmicMarble` (`S`, `finish`, `step`, `setSeed`… and `page`). Address options:
+- Test hooks: `window.__marble` (`S`, `finish`, `step`, `setSeed`… and `page`). Address options:
   `?seed=N`, `?order=neon,water,galaxy,electric,fire`, `?stage=N`.
 
 ## Open questions from the prototype

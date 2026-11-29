@@ -1,15 +1,15 @@
 /**
- * Cosmic Marble (Canica Cósmica): the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt }
+ * Marble (Canica): the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt }
  * with the same keys (C-3): `LOCALES` for the page (cover, result), `COURSE_TEXTS` for what the run
- * shows over the canvas (keys `bo*`, from the prototype). See docs/games/cosmic-marble.md.
+ * shows over the canvas (keys `bo*`, from the prototype). See docs/games/marble.md.
  */
 
-export const GAME_ID = 'cosmic-marble';
+export const GAME_ID = 'marble';
 
 const ES = {
   ui: {
-    docTitle: 'Canica Cósmica 🔮 · Juegos de Salón', gameChip: '🔮 Canica Cósmica', menu: '‹ Laboratorio',
-    title: 'Canica Cósmica', lead: 'Inclina el teléfono y lleva la canica por cinco mundos hasta el hoyo.',
+    docTitle: 'Canica 🔮 · Juegos de Salón', gameChip: '🔮 Canica', menu: '‹ Laboratorio',
+    title: 'Canica', lead: 'Inclina el teléfono y lleva la canica por cinco mundos hasta el hoyo.',
     howTitle: '🔮 Cómo se juega', play: '▶ Jugar',
     resumeTitle: '⏯ Hay una partida a medias', resume: 'Continuar', delete: 'Borrar',
     pause: '⏸', paused: 'En pausa',
@@ -29,8 +29,8 @@ const ES = {
 
 const EN = {
   ui: {
-    docTitle: 'Cosmic Marble 🔮 · Parlor Games', gameChip: '🔮 Cosmic Marble', menu: '‹ Lab',
-    title: 'Cosmic Marble', lead: 'Tilt the phone and roll the marble through five worlds to the hole.',
+    docTitle: 'Canica 🔮 · Parlor Games', gameChip: '🔮 Canica', menu: '‹ Lab',
+    title: 'Canica', lead: 'Tilt the phone and roll the marble through five worlds to the hole.',
     howTitle: '🔮 How to play', play: '▶ Play',
     resumeTitle: '⏯ There is a game in progress', resume: 'Continue', delete: 'Delete',
     pause: '⏸', paused: 'Paused',
@@ -50,8 +50,8 @@ const EN = {
 
 const PT = {
   ui: {
-    docTitle: 'Bolinha Cósmica 🔮 · Jogos de Salão', gameChip: '🔮 Bolinha Cósmica', menu: '‹ Laboratório',
-    title: 'Bolinha Cósmica', lead: 'Incline o celular e leve a bolinha por cinco mundos até o buraco.',
+    docTitle: 'Canica 🔮 · Jogos de Salão', gameChip: '🔮 Canica', menu: '‹ Laboratório',
+    title: 'Canica', lead: 'Incline o celular e leve a bolinha por cinco mundos até o buraco.',
     howTitle: '🔮 Como se joga', play: '▶ Jogar',
     resumeTitle: '⏯ Há uma partida pela metade', resume: 'Continuar', delete: 'Apagar',
     pause: '⏸', paused: 'Pausado',
@@ -74,7 +74,7 @@ export const LOCALES = { es: ES, en: EN, pt: PT };
 /* ---------------- What the run shows over the canvas ---------------- */
 const COURSE_ES = {
   juego: {
-    nombre: 'Canica Cósmica', habilidad: 'precisión',
+    nombre: 'Canica', habilidad: 'precisión',
     como: [
       'Deja el teléfono plano sobre la mesa e inclínalo: la canica rueda hacia el lado que bajas.',
       'Cruza 5 mundos hasta el hoyo que brilla: cielo, agua, galaxia, electricidad y volcán. En cada uno tu canica cambia: de agua, galáctica, eléctrica, de fuego.',
@@ -99,7 +99,6 @@ const COURSE_ES = {
     boStage: '{n}/{m} · {name}',
     boStages: ['Cielo|Viento, aspas y globos', 'Agua|Un río en espiral: remolinos y cascadas', 'Galaxia|Agujeros negros, asteroides y barreras curvas', 'Electricidad|Un circuito: chips, arcos y pistones', 'Volcán|Puentes sobre la lava y un volcán'],
     boWhirl: '¡Remolino!',
-    boTips: ['El viento te empuja: lucha contra él o déjate llevar. Esquiva las aspas rojiblancas y no caigas por los hoyos. Los globos rebotan.', 'La corriente cambia de sentido. Los remolinos te tragan; si caes por una cascada, bajas a un tramo anterior del río.', 'Los agujeros negros te atraen y los asteroides te empujan. Cruza cada barrera por su hueco.', 'Espera a que el arco se apague antes de cruzar y esquiva las chispas.', 'Cruza los puentes sin tocar la lava. Cuando el volcán escupa, mira la sombra de la bomba y apártate: donde cae, el suelo arde un rato.'],
     boWorlds: 'Los 5 mundos',
     boFalls: '¡Cascada!|Bajas a un tramo anterior',
     boLifeBack: '¡Vida extra!|Etapa sin caer',
@@ -116,9 +115,6 @@ const COURSE_ES = {
     boBoosts: ['¡Turbo!', '¡Ola!', '¡Hiperespacio!', '¡Sobrecarga!', '¡Llamarada!'],
     boFlat: 'Déjalo plano…',
     boGo: '¡Ya!',
-    boHintTilt: 'Inclina el teléfono para mover la canica',
-    boHintDrag: 'Arrastra el dedo para inclinar',
-    boHintDesk: 'Flechas / WASD · o arrastra con el mouse',
     boHint100: 'Pasaste el par: la etapa ya vale menos',
     boPaused: 'En pausa',
     boOver: '¡Sin vidas!',
@@ -131,7 +127,6 @@ const COURSE_ES = {
     boBdTime: '⏱ Tiempo: {t}.',
     boBest: '⭐ Mejor marca: {s} puntos',
     boNewBest: '¡Nuevo récord!',
-    boNoTilt: 'Este navegador no deja leer la inclinación: arrastra con el dedo.',
     boPause: 'Pausa',
     boSound: 'Sonido',
   },
@@ -139,7 +134,7 @@ const COURSE_ES = {
 
 const COURSE_EN = {
   juego: {
-    nombre: 'Cosmic Marble', habilidad: 'precision',
+    nombre: 'Canica', habilidad: 'precision',
     como: [
       'Lay the phone flat on the table and tilt it: the marble rolls toward the side you lower.',
       'Cross 5 worlds to the glowing hole: sky, water, galaxy, electric and volcano. Your marble changes in each: water, galaxy, electric, fire.',
@@ -164,7 +159,6 @@ const COURSE_EN = {
     boStage: '{n}/{m} · {name}',
     boStages: ['Sky|Wind, blades and balloons', 'Water|A spiral river: whirlpools and waterfalls', 'Galaxy|Black holes, asteroids and curving barriers', 'Electric|A circuit: chips, arcs and pistons', 'Volcano|Bridges over lava, and a volcano'],
     boWhirl: 'Whirlpool!',
-    boTips: ['The wind pushes you: fight it or ride it. Dodge the red-and-white blades and don\'t fall through the holes. Balloons bounce.', 'The current changes direction. Whirlpools swallow you; go over a waterfall and you drop to an earlier stretch of the river.', 'Black holes pull you in and asteroids knock you off course. Cross each barrier through its gap.', 'Wait for the arc to switch off before crossing, and dodge the sparks.', 'Cross the bridges without touching the lava. When the volcano spits, watch for the bomb\'s shadow and get clear: where it lands, the ground burns for a while.'],
     boWorlds: 'The 5 worlds',
     boFalls: 'Waterfall!|Down to an earlier stretch',
     boLifeBack: 'Extra life!|Clean stage',
@@ -181,9 +175,6 @@ const COURSE_EN = {
     boBoosts: ['Turbo!', 'Wave!', 'Hyperspace!', 'Overcharge!', 'Flare!'],
     boFlat: 'Lay it flat…',
     boGo: 'Go!',
-    boHintTilt: 'Tilt the phone to roll the marble',
-    boHintDrag: 'Drag your finger to tilt',
-    boHintDesk: 'Arrows / WASD · or drag with the mouse',
     boHint100: 'Past par: this stage is worth less now',
     boPaused: 'Paused',
     boOver: 'Out of lives!',
@@ -196,7 +187,6 @@ const COURSE_EN = {
     boBdTime: '⏱ Time: {t}.',
     boBest: '⭐ Best: {s} points',
     boNewBest: 'New record!',
-    boNoTilt: "This browser won't share the tilt: drag with your finger.",
     boPause: 'Pause',
     boSound: 'Sound',
   },
@@ -204,7 +194,7 @@ const COURSE_EN = {
 
 const COURSE_PT = {
   juego: {
-    nombre: 'Bolinha Cósmica', habilidad: 'precisão',
+    nombre: 'Canica', habilidad: 'precisão',
     como: [
       'Deixe o celular deitado na mesa e incline: a bolinha rola para o lado que você abaixa.',
       'Atravesse 5 mundos até o buraco que brilha: céu, água, galáxia, eletricidade e vulcão. Em cada um sua bolinha muda: de água, galáctica, elétrica, de fogo.',
@@ -229,7 +219,6 @@ const COURSE_PT = {
     boStage: '{n}/{m} · {name}',
     boStages: ['Céu|Vento, pás e balões', 'Água|Um rio em espiral: redemoinhos e cachoeiras', 'Galáxia|Buracos negros, asteroides e barreiras curvas', 'Eletricidade|Um circuito: chips, arcos e pistões', 'Vulcão|Pontes sobre a lava e um vulcão'],
     boWhirl: 'Redemoinho!',
-    boTips: ['O vento te empurra: lute contra ele ou deixe-se levar. Desvie das pás vermelhas e brancas e não caia nos buracos. Os balões quicam.', 'A correnteza muda de sentido. Os redemoinhos te engolem; se cair numa cachoeira, você desce para um trecho anterior do rio.', 'Os buracos negros te puxam e os asteroides te empurram. Cruze cada barreira pela abertura.', 'Espere o arco apagar antes de cruzar e desvie das faíscas.', 'Cruze as pontes sem tocar na lava. Quando o vulcão cuspir, olhe a sombra da bomba e saia: onde ela cai, o chão queima um tempo.'],
     boWorlds: 'Os 5 mundos',
     boFalls: 'Cachoeira!|Desce para um trecho anterior',
     boLifeBack: 'Vida extra!|Fase sem cair',
@@ -246,9 +235,6 @@ const COURSE_PT = {
     boBoosts: ['Turbo!', 'Onda!', 'Hiperespaço!', 'Sobrecarga!', 'Labareda!'],
     boFlat: 'Deite o celular…',
     boGo: 'Já!',
-    boHintTilt: 'Incline o celular para mover a bolinha',
-    boHintDrag: 'Arraste o dedo para inclinar',
-    boHintDesk: 'Setas / WASD · ou arraste com o mouse',
     boHint100: 'Passou do par: a fase já vale menos',
     boPaused: 'Pausado',
     boOver: 'Sem vidas!',
@@ -261,7 +247,6 @@ const COURSE_PT = {
     boBdTime: '⏱ Tempo: {t}.',
     boBest: '⭐ Recorde: {s} pontos',
     boNewBest: 'Novo recorde!',
-    boNoTilt: 'Este navegador não informa a inclinação: arraste com o dedo.',
     boPause: 'Pausa',
     boSound: 'Som',
   },

@@ -1,7 +1,7 @@
 /**
- * Cosmic Marble: the score, pure (C-2). The course, its physics and its drawing are in course.js; this
+ * Canica: the score, pure (C-2). The course, its physics and its drawing are in course.js; this
  * file holds only the rules a test can check: what a stage is worth, what a run is worth, which run is
- * the best. See docs/games/cosmic-marble.md.
+ * the best. See docs/games/marble.md.
  */
 
 export const STAGE_PTS = 20;   // a stage cleared inside its par
