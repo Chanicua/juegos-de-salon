@@ -103,6 +103,19 @@
       "date": "2026-11-29T05:37:04.328Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 46229672281,
+      "check": "tests",
+      "pr": 8,
+      "branch": "ccr-415ca2ad-wedxpl",
+      "commit": "008853822ee1413d4d5100751692f00d654e7bfc",
+      "test": "Run node tools/agents/lanes.mjs ci",
+      "error": "Requires: Never auto-merges, whatever the agents say: the PR gets the needs-owner label, the lane job writes a one-tap decision at the top of the PR description (D-531), and the owner-approval status stays red until the owner ticks it (approve-pr). Agents as for yellow.\nSet by:\n(the whole PR)  (no rule: an outside PR, by Chanicua, not the owner, and it touches files outside their lab games (D-553): never auto-merge, the owner approves)",
+      "signature": "24e49cd6d0",
+      "date": "2026-11-29T05:39:56.925Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
