@@ -64,6 +64,32 @@
       "date": "2026-11-29T05:34:19.488Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 46229563539,
+      "check": "tests",
+      "pr": 8,
+      "branch": "ccr-415ca2ad-wedxpl",
+      "commit": "709c03929600f61f74825caa1fb292458f6821cd",
+      "test": "Run node tools/agents/lanes.mjs ci",
+      "error": "Set by:\n(the whole PR)  (no rule: an outside PR, by Chanicua, not the owner, and it touches files outside their lab games (D-553): never auto-merge, the owner approves)\nthe 'Chanicua/juegos-de-salon' repository has disabled issues",
+      "signature": "c8ff37ce58",
+      "date": "2026-11-29T05:36:43.616Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 46229563539,
+      "check": "tests",
+      "pr": 8,
+      "branch": "ccr-415ca2ad-wedxpl",
+      "commit": "709c03929600f61f74825caa1fb292458f6821cd",
+      "test": "README up to date",
+      "error": "ERROR · the block \"docs\" went stale  →  python3 tools/release/readme.py update\nERROR · appeared modules: —\nERROR · appeared documents: —",
+      "signature": "007763a2a3",
+      "date": "2026-11-29T05:36:43.616Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
