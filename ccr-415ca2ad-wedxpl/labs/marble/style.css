@@ -69,3 +69,15 @@ body.jugando { overflow: hidden; }
 .cm-breakdown { list-style: none; margin: 0; display: grid; gap: var(--s-6); font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) { .cm-hearts svg, .cm-toast { animation: none !important; } }
+
+/* Lifted: a spirit level; the bubble goes green when the phone is flat again */
+.cm-level {
+  position: relative; width: calc(var(--s-32) * 3); height: calc(var(--s-32) * 3); margin: var(--s-8) auto;
+  border-radius: 50%; border: 2px solid var(--glass-border); background: var(--cm-shade);
+}
+.cm-level::before { content: ''; position: absolute; inset: 35%; border-radius: 50%; border: 2px dashed var(--muted); }
+.cm-level i {
+  position: absolute; left: 50%; top: 50%; width: var(--s-20); height: var(--s-20); margin: calc(var(--s-20) / -2);
+  border-radius: 50%; background: var(--yellow); transition: background 0.2s;
+}
+.cm-level.ok i { background: var(--lime); }
