@@ -4,7 +4,13 @@
  * picker in games that open with one) must be seen whole without scrolling, on a small phone
  * (320×568) and a common one (375×667), in every language (German is the longest).
  *
- *   node tools/e2e/landing-fold.mjs [<out folder>] [--only ahorcado,tango] [--part 320|375]
+ *   node tools/e2e/landing-fold.mjs [<out folder>] [--only ahorcado,tango] [--part 320|375] [--all]
+ *
+ * Run by hand (not in CI) with neither --only nor --part, it measures only the covers this branch changed (its
+ * files against origin/main, the uncommitted ones too, read as landing-stamp.mjs reads them), in
+ * seconds; every cover only with --all, or when a shared page file (public/assets) changed, which
+ * reaches them all. The whole run is ~450 checks and some 25 minutes on a laptop: a session ran it
+ * whole before every push of a one-game lab change, where `--only drift` took 11 s (2026-11-28).
  *
  * With --part it checks only that phone width: CI runs each size as its own job (ci.mjs PARTS), since
  * the whole script (~8 min) set how long every full run of the check took.
@@ -27,7 +33,8 @@ import { LANGS, EN_LABS, LABS_KEY } from '../../public/assets/js/i18n.js';
 import { PATHS, routeOf } from './paths.mjs';
 import { JUEGOS_DIA, juegoDel, fechaLocal } from '../../public/assets/js/uno-al-dia.js';
 import { rutaHoy } from '../../public/assets/js/uno-al-dia-ui.js';
-import { coverFiles, record } from './landing-stamp.mjs';
+import { coverFiles, record, scopeOf, landings } from './landing-stamp.mjs';
+import { execFileSync } from 'node:child_process';
 
 const SITE = process.env.SITE || process.env.SITIO || 'http://localhost:8765';
 const OUT = output('/tmp/e2e/landing-fold');
@@ -40,6 +47,25 @@ const NOT_LANDINGS = new Set(['panel', 'labs']);
 
 const i = process.argv.indexOf('--only');
 const only = i < 0 ? [] : process.argv[i + 1].split(',');
+// By hand (no --only, no --part, no --all): the covers this branch changed, not every cover
+if (!only.length && !PART && !process.argv.includes('--all') && !process.env.CI) {
+  const scope = await branchScope();
+  if (scope.all) console.log(`A shared page file changed (${scope.all}): measuring every cover (~25 min).`);
+  else if (!scope.ids.length) { console.log('No cover changed on this branch: nothing to measure (--all measures every cover, ~25 min).'); process.exit(0); }
+  else { only.push(...scope.ids); console.log(`Measuring the covers this branch changed: ${scope.ids.join(', ')} (--all measures every cover, ~25 min).`); }
+}
+
+/** The files this branch changed against origin/main, committed or not, and the covers they reach (landing-stamp.mjs `scopeOf`). */
+async function branchScope() {
+  const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).split('\n').filter(Boolean);
+  try {
+    const base = git('merge-base', 'HEAD', 'origin/main')[0];
+    return scopeOf([...git('diff', '--name-only', base), ...git('ls-files', '--others', '--exclude-standard')], await landings());
+  } catch (e) {
+    // No origin/main to compare with: every cover, as before
+    return { all: `no origin/main to compare with: ${e.message.split('\n')[0]}`, ids: [] };
+  }
+}
 const games = Object.keys(PATHS).filter(g => PATHS[g].intro && !NOT_LANDINGS.has(g) && (!only.length || only.includes(g)));
 /** Each landing to measure: a name, the route it opens and the steps that reach the cover. */
 const OPEN_DAY = [`document.querySelector('button[data-dia]').click()`];

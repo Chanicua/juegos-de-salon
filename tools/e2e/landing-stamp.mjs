@@ -59,6 +59,17 @@ export function touched(files, list) {
   });
 }
 
+/**
+ * What a run by hand measures (landing-fold.mjs with no --only, --part or --all): the covers the changed
+ * files reach, as `ids`, or every cover when a shared page file changed (`all` names it), since that
+ * one reaches them all.
+ */
+export function scopeOf(files, list) {
+  const shared = files.find(f => /^public\/assets\/.*\.(css|js)$/.test(f) && !/\.test\./.test(f));
+  if (shared) return { all: shared, ids: [] };
+  return { all: null, ids: touched(files, list).map(l => l.id) };
+}
+
 export function stampPath(root = ROOT) {
   return execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-path', 'landing-fold-stamp.json'], { cwd: root, encoding: 'utf8' }).trim();
 }
