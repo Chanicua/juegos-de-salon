@@ -413,7 +413,7 @@ export const TEXTS = {
     endReady: 'RODADA FEITA!',
     endDuelWon: 'VOCÊ GANHOU\nO DUELO!',
     endDuelLost: 'VOCÊ PERDEU\nO DUELO',
-    endJustPlayed: 'recém jogada',
+    endJustPlayed: 'recém-jogada',
     endYourTurn: 'Sua vez',
     endNotYet: '{n} não jogou',
     endAheadBy: 'Você está na frente por <b>{p}</b> pontos',
