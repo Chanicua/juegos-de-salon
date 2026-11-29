@@ -128,7 +128,16 @@ const crear = (d = duelo()) => ({ [`duelos/${DID}`]: d, [`jugadorDuelos/${A}/${D
   e = estado(d('bo3', { 0: r(90) }, {}), A, at + DURACION);
   assert.deepEqual([e.termino, e.gano, e.rondas], [true, 1, ['w', 't', 't']], 'after three days what was not played is a 0');
   e = estado(d('bo3', {}, {}, { [B]: { 0: at } }), A, at + DURACION);
-  assert.deepEqual([e.termino, e.gano], [true, 0], 'a round begun and left is worth nothing');
+  assert.deepEqual([e.termino, e.gano], [true, -1], 'a round begun and left is worth nothing: level, nobody played, the challenger loses');
+  assert.equal(estado(d('bo3', {}, {}, { [B]: { 0: at } }), B, at + DURACION).gano, 1, 'and the one challenged wins it');
+  e = estado(d('bo3', { 0: r(90, 800), 1: r(10) }, { 0: r(10), 1: r(90) }), A, at + DURACION);
+  assert.deepEqual([e.puntos, e.gano], [[1, 1], 1], 'level on rounds when time ends: the faster on the same points wins');
+  e = estado(d('bo3', { 0: r(90), 1: r(10) }, { 0: r(10), 1: r(95) }), A, at + DURACION);
+  assert.equal(e.gano, -1, 'level on rounds: more points wins');
+  e = estado(d('bo3', { 0: r(90), 1: r(10), 2: r(5) }, { 0: r(10), 1: r(95) }), A, at + DURACION);
+  assert.equal(e.gano, 1, 'level on rounds: the one who played more rounds wins');
+  e = estado(d('pts', { 0: r(50, 900), 1: r(50, 900), 2: r(50, 900) }, { 0: r(50), 1: r(50), 2: r(50) }), A, at + 1);
+  assert.equal(e.gano, 1, 'most points level: less time wins');
   e = estado(d('bo7', { 0: r(9), 1: r(9), 2: r(9) }, { 0: r(1), 1: r(1), 2: r(1) }), A, at + 1);
   assert.deepEqual([e.n, e.termino], [7, false], 'best of seven is not over at three');
   e = estado(d('bo9', { 0: r(9), 1: r(9), 2: r(9), 3: r(9), 4: r(9) }, { 0: r(1), 1: r(1), 2: r(1), 3: r(1), 4: r(1) }), A, at + 1);

@@ -63,7 +63,7 @@ export function ganaRonda(ra, rb) {
 
 /**
  * Everything a screen shows about a duel at time `t`, from `me`'s side:
- * { n, mias, suyas, puntos: [yo, el], rondas: ['w'|'l'|'t'|null…], fin, termino, gano: 1|-1|0|null,
+ * { n, mias, suyas, puntos: [yo, el], rondas: ['w'|'l'|'t'|null…], fin, termino, gano: 1|-1|null (never 0: a level duel is broken),
  *   turno: the next round I can play or -1, vence }
  * A round counts once both played it, or once the duel is over (an unplayed round is a 0).
  * Best of N ends early when someone holds more than half; points, when both played every round.
@@ -84,12 +84,19 @@ export function estado(d, me, t = Date.now()) {
   if (esPuntos(d.f)) {
     puntos = [suma(mias), suma(suyas)];
     termino = vencido || todas;
-    if (termino) gano = puntos[0] !== puntos[1] ? Math.sign(puntos[0] - puntos[1]) : Math.sign(msSuma(suyas) - msSuma(mias));
+    if (termino) gano = Math.sign(puntos[0] - puntos[1]);
   } else {
     puntos = [w, l];
     const mitad = Math.floor(n / 2) + 1;
     termino = vencido || todas || w >= mitad || l >= mitad;
     if (termino) gano = Math.sign(w - l);
+  }
+  // A duel never ends level (the owner, 2026-11-29): more rounds played, then more points, then less time, and if
+  // still level (nobody played) the one challenged wins, since the challenger did not play their own duel
+  if (termino && !gano) {
+    const jugadas = a => a.filter(r => r && !r.dejada).length;
+    gano = Math.sign(jugadas(mias) - jugadas(suyas)) || Math.sign(suma(mias) - suma(suyas))
+      || Math.sign(msSuma(suyas) - msSuma(mias)) || (me === d.b ? 1 : -1);
   }
   const turno = termino ? -1 : mias.findIndex(x => !x);
   return { n, mias, suyas, puntos, rondas: rondasV, termino, gano, turno, vence, rival: el, rivalN: nombreDe(d, el) };
