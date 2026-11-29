@@ -1,0 +1,167 @@
+/* ==========================================================
+   Derrape (Drift): the game's own styles (lab). The shell (screens, the cover's hero, the result's hero,
+   panels, buttons, the bottom sheet) lives once in base.css (DESIGN.md §2); this file keeps only what
+   is the game's own, on the tokens (DESIGN.md §1). What is drawn inside the canvas is declared at the
+   top of scene.js.
+   ========================================================== */
+:root { --drift-shade: rgba(0, 0, 0, 0.55); }
+
+.how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
+
+/* ---------- The stage: the whole screen while racing (the redesign, A1), both halves are the controls;
+   the top bar waits under it and ⏸ leads out. What sits at an edge keeps clear of the notch. ---------- */
+/* (no slide-in: its kept transform would make the fixed stage fixed to the screen block, not the screen) */
+#screen-play.active { display: block; animation: none; }
+body.jugando { overflow: hidden; }
+.dr-stage {
+  position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--bg1);
+  --aire-tablero: 0px;   /* (the board's air below it, D-309: none on a stage that is the whole screen; it has no buttons under it) */
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.dr-canvas { display: block; width: 100%; height: 100%; }
+
+/* What is read over the run: the clock and the penalties, the gate count */
+.dr-hud { position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); left: var(--s-12); right: var(--s-12); display: grid; gap: var(--s-2); pointer-events: none; text-shadow: var(--shadow-text); }
+.dr-clock { display: flex; align-items: baseline; gap: var(--s-8); font: 900 var(--fs-200)/1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); }
+.dr-penalty { font-size: var(--fs-110); color: var(--yellow); }
+.dr-gate { font: 900 var(--fs-90) var(--font-body); color: var(--muted); }
+/* The gap to the ghost (ghost.js): green while ahead of it */
+.dr-ghost { font: 900 var(--fs-90) var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink); }
+.dr-ghost--ahead { color: var(--lime); }
+.dr-ghost-line { margin: 0; font-weight: 700; }
+/* The name over a real player's ghost (ghost-label.js): placed by the scene each frame, pale like the ghost */
+.dr-ghost-name {
+  position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis;
+  font: 800 var(--fs-85) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text);
+  padding: var(--s-2) var(--s-8); border-radius: var(--r-pill); background: var(--drift-shade);
+}
+
+/* A crash: «💥» rises from the car and fades (the scene draws the impact and the damage) */
+.dr-hit {
+  position: absolute; left: 50%; top: 62%; transform: translate(-50%, 0); pointer-events: none;
+  font: 900 var(--fs-140) var(--font-body); text-shadow: var(--shadow-text); animation: dr-hit 1.1s ease-out forwards;
+}
+@keyframes dr-hit { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -48px); } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes dr-hit { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 0); } }
+}
+
+/* A lap's time, and the gap to the ghost at a gate: a pill over the road that rises and fades (the redesign A4) */
+.dr-flash {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, 0); pointer-events: none; white-space: nowrap;
+  padding: var(--s-4) var(--s-12); border-radius: var(--r-pill); background: var(--drift-shade); color: var(--ink);
+  font: 900 var(--fs-140) var(--font-body); font-variant-numeric: tabular-nums; text-shadow: var(--shadow-text);
+  animation: dr-flash 1.6s ease-out forwards;
+}
+.dr-flash--ahead { color: var(--lime); }
+.dr-flash--best { color: var(--yellow); }
+@keyframes dr-flash { 0%, 70% { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -24px); } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes dr-flash { 0%, 70% { opacity: 1; } to { opacity: 0; } }
+}
+
+/* The pace note: the next bend under the clock, centred, an arrow bent as far as the bend turns and
+   its grade (6 nearly flat out … 1 a hairpin); «!» when it tightens; a chicane's second bend smaller */
+.dr-note {
+  position: absolute; top: calc(var(--s-32) * 3 + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); pointer-events: none;
+  display: flex; align-items: center; gap: var(--s-8); padding: var(--s-4) var(--s-12) var(--s-4) var(--s-6);
+  border-radius: var(--r-pill); background: var(--drift-shade); color: var(--ink); text-shadow: var(--shadow-text);
+}
+.dr-note-bend { display: flex; align-items: center; gap: var(--s-2); font: 900 var(--fs-200)/1 var(--font-num); }
+.dr-note-bend svg { width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.dr-note-bend svg .head { fill: currentColor; stroke: none; }
+.dr-note-bend[data-grade='1'], .dr-note-bend[data-grade='2'] { color: var(--yellow); }
+.dr-note-bend + .dr-note-bend { font-size: var(--fs-120); opacity: 0.85; }
+.dr-note-bend + .dr-note-bend svg { width: 28px; height: 28px; }
+
+/* The drift's charge (engine.js, the redesign A2): three segments under the note, filling as the car
+   drifts, each its level's colour (blue, orange, purple, as its sparks); lit while the turbo burns */
+.dr-turbo {
+  position: absolute; top: calc(var(--s-32) * 3 + 64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; gap: var(--s-4); padding: var(--s-4); border-radius: var(--r-pill); background: var(--drift-shade); pointer-events: none;
+}
+.dr-turbo i { width: 34px; height: 8px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--seg) var(--fill, 0%), rgb(var(--ink-rgb) / 0.18) var(--fill, 0%)); }
+.dr-turbo i:nth-child(1) { --seg: var(--cyan); }
+.dr-turbo i:nth-child(2) { --seg: var(--orange); }
+.dr-turbo i:nth-child(3) { --seg: var(--purple); }
+.dr-turbo--on i { box-shadow: 0 0 var(--s-8) var(--seg); }
+@media (prefers-reduced-motion: no-preference) {
+  .dr-turbo--ready { animation: dr-ready 0.5s ease-in-out infinite alternate; }
+}
+@keyframes dr-ready { to { transform: translateX(-50%) scale(1.08); } }
+
+/* The edge: ⏸ and ↺ always, 🔧 with a lab key; clear of the bottom bar */
+.dr-edge { position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); right: calc(var(--s-10) + env(safe-area-inset-right)); display: grid; justify-items: end; gap: var(--s-8); }
+.dr-edge .icon-btn { background: var(--drift-shade); }
+.dr-edge .dr-offer { box-shadow: 0 0 0 3px var(--yellow); }
+/* The small map under the buttons: the circuit, what is left of it, the car (minimap.js) */
+.dr-map { width: 76px; height: 76px; border-radius: var(--r-14); background: var(--drift-shade); pointer-events: none; }
+
+/* The first-run hint, until the first touch */
+.dr-hint {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--s-24) + env(safe-area-inset-bottom)); margin: 0; padding: 0 var(--s-12);
+  display: flex; gap: var(--s-12); text-align: center; pointer-events: none;
+  font: 900 var(--fs-110) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text); transition: opacity 0.3s;
+}
+.dr-hint span { flex: 1; white-space: pre-line; }
+/* Wheel and pedal: each half's own hint under its thumb */
+.dr-hint[data-scheme='wheel'] { font-size: var(--fs-90); }
+.dr-hint[data-scheme='wheel'] span { flex: 1 1 50%; }
+.dr-hint.fuera { opacity: 0; }
+
+/* Paused: over the run, until a tap; its button leads back to the cover (the run kept to resume) */
+.dr-pause { position: absolute; inset: 0; display: grid; place-content: center; gap: var(--s-6); text-align: center; font-weight: 700; background: var(--drift-shade); }
+
+/* ---------- The result ---------- */
+.dr-time { font-family: var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); }
+
+/* ---------- The tuning panel (lab key only) ---------- */
+.dr-tune { max-height: 85svh; overflow-y: auto; }
+.dr-tune-row { display: grid; gap: var(--s-4); }
+.dr-tune-name { display: flex; justify-content: space-between; gap: var(--s-8); margin: 0; font-weight: 900; font-size: var(--fs-90); }
+.dr-tune-value { font-family: var(--font-num); font-variant-numeric: tabular-nums; color: var(--cyan); }
+.dr-tune-row input { width: 100%; min-height: 32px; accent-color: var(--cyan); }
+.dr-tune-frame { margin: 0; font-size: var(--fs-85); }
+
+/* ---------- Where each thumb landed: a ring, and a dot that follows the thumb (input.js) ---------- */
+/* The thumbs' gauges, drawn just above each thumb (input.js sizes and places them) */
+.dr-touch {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+  border: 2px solid rgb(var(--ink-rgb) / 0.45); background: rgb(var(--ink-rgb) / 0.08);
+}
+.dr-touch--steer { height: 20px; border-radius: var(--r-pill); }
+.dr-touch--stick { border-radius: 50%; }
+.dr-touch--pedal {
+  width: 20px; border-radius: var(--r-pill); border-color: rgb(var(--ink-rgb) / 0.55);
+  background: linear-gradient(to bottom, rgb(var(--lime-rgb) / 0.55) 0 33%, rgb(var(--red-rgb) / 0.55) 33% 100%);
+}
+/* Backing up (game.js): an «R» at the foot of the pedal */
+.dr-backing .dr-touch--pedal::after {
+  content: 'R'; position: absolute; left: 50%; top: 100%; transform: translate(-50%, var(--s-16));
+  font: 900 var(--fs-120) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text);
+}
+.dr-touch-dot {
+  position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
+  background: rgb(var(--ink-rgb) / 0.85); box-shadow: var(--shadow-text);
+}
+
+/* The medal on the result (option B): the line above the ghost's */
+.dr-medal { font: 900 var(--fs-110) var(--font-body); }
+/* The result's laps (the best in gold), score and squares (the redesign A6) */
+.dr-laps { font-variant-numeric: tabular-nums; }
+.dr-laps > * { white-space: nowrap; }
+.dr-lap--best { color: var(--yellow); }
+.dr-score { font: 900 var(--fs-110) var(--font-body); }
+.dr-sectors p { margin: 0; }
+.dr-squares { font-size: var(--fs-100); line-height: 1.2; white-space: pre-line; }
+/* The ghost picker: three short choices on one line, even at 320 px */
+#ghost-pick button { flex: 1 1 auto; padding-inline: var(--s-6); white-space: nowrap; }
+
+/* The cover's car (the redesign B1): the car drawn as it races, the colours as dots, the number between − and + */
+.dr-livery { display: grid; gap: var(--s-10); }
+.dr-livery .lead { margin: 0; }
+.dr-livery-car { height: 6.5rem; justify-self: center; }
+.dr-dot { display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: var(--r-pill); background: var(--c); box-shadow: 0 0 0 2px var(--ink); vertical-align: middle; }
+.dr-number button { flex: 0 0 3.5rem; font-size: var(--fs-120); color: var(--ink); }
+.dr-number input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--ink); text-align: center; font: 900 var(--fs-120) var(--font-body); appearance: textfield; -moz-appearance: textfield; }
+.dr-number input::-webkit-inner-spin-button, .dr-number input::-webkit-outer-spin-button { appearance: none; margin: 0; }
