@@ -127,6 +127,7 @@
  "duels/challenge.mjs": 21,
  "duels/create.mjs": 25,
  "duels/duel-page.mjs": 20,
+ "duels/round-end.mjs": 28,
  "exploding-numbers/lab.mjs": 27,
  "favorites.mjs": 47,
  "feedback-prod.mjs": 86,

@@ -96,7 +96,7 @@ function medal(face) {
  * Confetti bursting out of the medal as it turns over (the owner, 2026-11-22: confetti for the reveal, then the
  * fireworks behind): pieces thrown up and out from `x, y`, falling over the card for about two and a half seconds.
  */
-function confettiBurst(cv, x, y) {
+export function confettiBurst(cv, x, y) {
   if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return () => {};
   const ctx = cv.getContext('2d'), dpr = Math.min(globalThis.devicePixelRatio || 1, 2);
   cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;

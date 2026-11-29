@@ -102,6 +102,19 @@ export function estado(d, me, t = Date.now()) {
   return { n, mias, suyas, puntos, rondas: rondasV, termino, gano, turno, vence, rival: el, rivalN: nombreDe(d, el) };
 }
 
+/**
+ * What the end screen of a round says after round `i` of duel `d`, from `me`'s side (duel-end.js). Pure.
+ * kind: 'won' | 'lost' (a best-of round), 'ahead' | 'behind' (most points, by the totals), 'ready' (the rival has
+ * not played it yet), 'duelWon' | 'duelLost' (the duel is over). `next`: the round to play next, or -1.
+ */
+export function endKind(d, me, i, t = Date.now()) {
+  const e = estado(d, me, t), pts = esPuntos(d.f);
+  if (e.termino) return { e, pts, kind: e.gano === 1 ? 'duelWon' : 'duelLost', next: -1 };
+  if (!e.suyas[i]) return { e, pts, kind: 'ready', next: e.turno };
+  if (pts) return { e, pts, kind: e.puntos[0] >= e.puntos[1] ? 'ahead' : 'behind', next: e.turno };
+  return { e, pts, kind: e.rondas[i] === 'l' ? 'lost' : 'won', next: e.turno };
+}
+
 /** Where a player stands over their finished duels: { g, p, e, pct, racha }. */
 export function record(lista, me, t = Date.now()) {
   const fin = lista.map(d => ({ d, e: estado(d, me, t) })).filter(x => x.e.termino).sort((x, y) => y.d.at - x.d.at);

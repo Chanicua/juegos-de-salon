@@ -2515,6 +2515,11 @@ async function avisoDuelo(caja, r, salida = caja) {
         // The next round, the screen's main action: that round's game page (a custom duel changes game) with its seed
         const t = duelos.estado(d, yo).turno;
         if (t >= 0) sigue = el('a', { class: 'btn btn--yellow', id: 'btn-ronda', href: `${gameById(duelos.roundGame(d, t))?.path ? RAIZ + gameById(duelos.roundGame(d, t)).path : location.pathname}?seed=${d.sd[t]}&duel=${d.id}&round=${t}${duelos.roundLevel(d, t) ? `&mode=${duelos.roundLevel(d, t)}` : ''}` }, fmt(TD.playRound, { i: t + 1 }));
+        // The round's end screen over this one (the owner, 2026-11-29), in every game: they all end their duel rounds here (C-21)
+        if (await flag('rivals')) {
+          const lista = await D.mios().catch(() => []);
+          import('../assets/js/duel-end.js').then(m => m.showRoundEnd(d, yo, DUELO.i, { lista })).catch(() => {});
+        }
       } catch (_) { msg = TD.roundLate; }
     }
     caja.append(...[el('p', { class: 'notice', id: 'duelo-aviso' }, msg), sigue].filter(Boolean));

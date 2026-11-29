@@ -1,0 +1,107 @@
+/* The end of a duel round (duel-end.js, lab flag rivals, the owner, 2026-11-29): a full screen over the game's
+   result, in the duel page's own pieces (duels.css: .dl-hero, .dl-track). A round still going: its title, the card
+   and «Round by round» scrolling inside its panel, the buttons pinned below. The duel's end: 🏆 with rays and
+   confetti, or 💀, the title and the card. Times: title 0–0.5 s, card 0.35 s, rounds 0.5 s, buttons 1.2 s. */
+.de-capa {
+  /* Its own colours: the night behind it is the shell's --bg1 as a value, as in duel-challenge.css */
+  --de-noche: #150726; --de-fondo-b: #2a0f1f;
+  /* The celebration's own sizes: the 🏆 and 💀 are the screen's picture, larger than any text step; the rays' mask is opaque black */
+  --de-trofeo: 7rem; --de-calavera: 5.5rem; --de-trofeo-bajo: 3.6rem; --de-calavera-bajo: 3rem; --de-mascara: #000;
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; overflow: hidden;
+  padding: calc(var(--s-24) + env(safe-area-inset-top, 0px)) max(var(--s-16), env(safe-area-inset-right, 0px)) calc(var(--s-16) + env(safe-area-inset-bottom, 0px)) max(var(--s-16), env(safe-area-inset-left, 0px));
+  background: radial-gradient(90% 50% at 50% 0%, rgb(var(--purple-rgb) / .3), transparent 70%), linear-gradient(180deg, var(--bg2), var(--de-noche) 55%, var(--de-fondo-b));
+  color: var(--ink); font-family: var(--font-body);
+}
+html.de-abierto, html.de-abierto body { overflow: hidden; }
+.de-cuerpo { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; align-items: stretch; overflow-y: auto; overscroll-behavior: contain; gap: var(--s-12); text-align: center; }
+.de-pie { position: relative; width: 100%; max-width: 480px; margin: var(--s-12) auto 0; display: grid; gap: var(--s-10); }
+.de-pie .btn { width: 100%; }
+
+.de-titulo { margin: 0; font-family: var(--font-display); font-weight: 400; letter-spacing: 1px; line-height: .95; font-size: clamp(2.6rem, 12vw, 4.4rem); }
+.de-titulo.win { color: var(--yellow); text-shadow: 0 0 30px rgb(var(--yellow-rgb) / .7), 0 5px 0 var(--edge-yellow); }
+.de-titulo.lose { color: var(--red); text-shadow: 0 0 30px rgb(var(--red-rgb) / .6), 0 5px 0 var(--edge-red); }
+.de-titulo.ready { color: var(--ink); text-shadow: 0 0 30px rgb(var(--purple-rgb) / .7), 0 5px 0 var(--purple); }
+.de-capa.ahead .de-titulo, .de-capa.behind .de-titulo, .de-capa.ready .de-titulo { font-size: clamp(2rem, 11vw, 3.6rem); }
+
+/* The card: the duel page's hero, with room for long names and up to nine dots */
+.de-card { flex: none; gap: var(--s-10); padding: var(--s-14) var(--s-16); }
+.de-lado.gris b { color: var(--muted); }
+.de-corona { left: 50%; transform: translateX(-70%) rotate(-12deg); }
+.de-puntos.muchos { gap: var(--s-2); }
+.de-puntos.muchos .dl-punto { width: 11px; height: 11px; }
+.de-vs { font-family: var(--font-display); font-size: var(--fs-200); color: var(--yellow); text-shadow: 2px 2px 0 var(--pink); }
+.de-total { font: 900 var(--fs-160) var(--font-num); font-variant-numeric: tabular-nums; line-height: 1; display: grid; gap: var(--s-4); }
+.de-total.yo { color: var(--cyan); }
+.de-total.el { color: var(--pink); }
+.de-lado.gris .de-total { color: var(--muted); }
+.de-total small { font: 800 var(--fs-75) var(--font-body); color: var(--muted); }
+.de-linea { margin: 0; font-weight: 800; text-wrap: balance; }
+.de-linea b { color: var(--yellow); }
+
+/* «Round by round»: the panel takes the room left and its list scrolls inside it */
+.de-rondas { flex: 1 1 auto; min-height: 132px; display: flex; flex-direction: column; gap: var(--s-6); text-align: left; padding: var(--s-14) var(--s-16); }
+.de-rondas .lead { margin: 0; }
+.de-track { flex: 1 1 auto; min-height: 84px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.de-recien { color: var(--yellow); font: 800 var(--fs-75) var(--font-body); text-transform: uppercase; white-space: nowrap; }
+.de-toca { color: var(--yellow) !important; font: 900 var(--fs-100) var(--font-body); }
+.de-n { display: grid; justify-items: center; }
+.de-n small { font-size: var(--fs-75); color: var(--muted); font-weight: 800; text-align: center; }
+/* Most points: no ✓/✗ ball, each score in its player's colour */
+.dl-paso.de-pts { grid-template-columns: minmax(0, 1fr) auto; padding-left: var(--s-4); }
+.de-pts .de-n.a .dl-paso-n { color: var(--cyan); }
+.de-pts .de-n.b .dl-paso-n { color: var(--pink); }
+.de-track.dl-track::before { display: none; }
+
+/* The duel's end */
+.de-capa.final .de-cuerpo { justify-content: center; overflow-y: auto; }
+.de-icono { position: relative; font-size: var(--de-trofeo); line-height: 1; }
+.de-icono.trofeo { filter: drop-shadow(0 0 30px rgb(var(--yellow-rgb) / .8)); }
+.de-icono.calavera { font-size: var(--de-calavera); filter: drop-shadow(0 0 24px rgb(var(--red-rgb) / .5)); }
+.de-rayos {
+  position: absolute; left: 50%; top: 4rem; width: 150vmin; height: 150vmin; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(rgb(var(--yellow-rgb) / .14) 0 9deg, transparent 9deg 18deg);
+  -webkit-mask: radial-gradient(circle, var(--de-mascara) 25%, transparent 68%); mask: radial-gradient(circle, var(--de-mascara) 25%, transparent 68%);
+}
+.de-capa.duelLost .de-rayos { display: none; }
+.de-confeti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.de-capa.final .de-titulo, .de-capa.final .de-card { position: relative; }
+
+/* Motion */
+.de-run .de-titulo { animation: de-golpe .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.de-run.lost .de-titulo, .de-run.behind .de-titulo, .de-run.duelLost .de-titulo { animation: de-cae .55s cubic-bezier(.5, 0, .6, 1) both, de-temblor .4s .55s both; }
+.de-run.final .de-titulo { animation-delay: .45s; }
+.de-run.duelLost .de-titulo { animation-delay: .5s, 1.05s; }
+.de-run .de-card { animation: de-sube .45s .35s ease-out both; }
+.de-run.final .de-card { animation-delay: .8s; }
+.de-run .de-rondas { animation: de-sube .45s .5s ease-out both; }
+.de-run .de-pie { animation: de-sube .45s 1.2s ease-out both; }
+.de-run .de-corona { animation: de-corona .5s 1.4s cubic-bezier(.3, 1.8, .5, 1) both; }
+.de-run .trofeo { animation: de-baja .8s cubic-bezier(.3, 1.5, .5, 1) both; }
+.de-run .calavera { animation: de-aparece 1.1s ease-out both; }
+.de-run .de-rayos { animation: de-entra .6s .2s ease-out both, de-gira 18s linear infinite; }
+@keyframes de-golpe { from { transform: scale(3); opacity: 0; } }
+@keyframes de-cae { 0% { transform: translateY(-40vw); opacity: 0; } 70% { transform: translateY(4px); opacity: 1; } 100% { transform: none; } }
+@keyframes de-temblor { 20% { transform: translate(-8px, 4px); } 40% { transform: translate(8px, -4px); } 60% { transform: translate(-5px, 2px); } 80% { transform: translate(4px, 0); } }
+@keyframes de-sube { from { transform: translateY(24px); opacity: 0; } }
+@keyframes de-corona { from { transform: translate(-70%, -60px) rotate(-40deg); opacity: 0; } }
+@keyframes de-baja { from { transform: translateY(-60vw) rotate(-20deg); opacity: 0; } }
+@keyframes de-aparece { from { transform: translateY(-30px) scale(1.15); opacity: 0; filter: blur(8px); } }
+@keyframes de-entra { from { opacity: 0; } }
+@keyframes de-gira { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .de-run *, .de-run { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}
+/* A short phone: smaller icons and titles so the card and the buttons fit */
+@media (max-height: 640px) {
+  .de-capa { padding-top: calc(var(--s-12) + env(safe-area-inset-top, 0px)); }
+  .de-cuerpo { gap: var(--s-8); }
+  .de-icono { font-size: var(--de-trofeo-bajo); } .de-icono.calavera { font-size: var(--de-calavera-bajo); }
+  .de-titulo { font-size: clamp(2rem, 10vw, 3rem); }
+  .de-capa.ahead .de-titulo, .de-capa.behind .de-titulo, .de-capa.ready .de-titulo { font-size: clamp(1.8rem, 9vw, 2.6rem); }
+}
+/* Each score sits in its own .de-n, so the duel page's «:first-child» colours would light both: only the round's winner glows */
+.de-track .dl-paso.hecho .de-n .dl-paso-n { color: var(--ink); }
+.de-track .dl-paso.hecho.w .de-n.a .dl-paso-n { color: var(--lime); }
+.de-track .dl-paso.hecho.l .de-n.b .dl-paso-n { color: var(--pink); }
+.de-track .dl-paso.de-pts .de-n.a .dl-paso-n { color: var(--cyan); }
+.de-track .dl-paso.de-pts .de-n.b .dl-paso-n { color: var(--pink); }
