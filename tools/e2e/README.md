@@ -104,7 +104,7 @@ and this folder, `tools/agents/`, `tools/firebase/`, `firebase/` and the workflo
 [`changes.mjs`](changes.mjs) decides what counts (D-205, D-299; tested by
 `node tools/e2e/changes.test.mjs`).
 
-Four guards on how a push is tested: [`landing-stamp.mjs`](landing-stamp.mjs) records that a touched cover was measured (`node tools/e2e/landing-stamp.test.mjs`); `--only <ids>` runs the all-games scripts only for the games a PR reaches (`node tools/e2e/only.test.mjs`, D-588); no script depends on the real date (`node tools/e2e/real-date.test.mjs`, D-589); and the Visual references workflow stays safe and narrow (`node tools/e2e/visual-refs.test.mjs`).
+Five guards on how a push is tested: [`same-tree.mjs`](same-tree.mjs) makes sure the site under test is this worktree's own; [`landing-stamp.mjs`](landing-stamp.mjs) records that a touched cover was measured (`node tools/e2e/landing-stamp.test.mjs`); `--only <ids>` runs the all-games scripts only for the games a PR reaches (`node tools/e2e/only.test.mjs`, D-588); no script depends on the real date (`node tools/e2e/real-date.test.mjs`, D-589); and the Visual references workflow stays safe and narrow (`node tools/e2e/visual-refs.test.mjs`).
 
 Each push to a PR tests only what changed since the PR's last commit that passed (D-392,
 [`since-passed.mjs`](since-passed.mjs), tested by `node tools/e2e/since-passed.test.mjs`): the first push, or one after a red run, tests the whole PR. A merge of `main` runs only the jobs both the PR and what the merge brought reach (`--brought`, `ci.mjs --meet`, D-610, D-612).
@@ -233,6 +233,7 @@ node tools/e2e/contact-sheet.mjs cuarto-rey --out /tmp/contact-sheet
 | `png.test.mjs` | The PNG reader, writer and diff that `visual.mjs` uses (`png.mjs`), on synthetic images |
 | `real-date.test.mjs` | No script depends on the real date (D-589): one that opens a page following today (home, `/today/`, `?today`, `/records/`, La Copa's create screen, the `paths.mjs` catalog through a shared helper) pins its clock (`launch({ clock })`) or is in `REAL_CLOCK` with its reason; a pinned script whose check reads node's clock fails too |
 | `visual-refs.test.mjs` | The Visual references workflow stays safe and narrow: never on a fork's PR (no `pull_request_target`, the same-repo guard), the token out of `.git/config` while the branch's code runs, only the references the PR changes, no loop on its own commit, and its push starts the checks |
+| `same-tree.test.mjs` | `same-tree.mjs`: `launch()` in `cdp.mjs` refuses a local `SITE` whose port serves another worktree (a leftover `http.server`), naming the port, instead of failing against an old copy of the site |
 | `landing-stamp.test.mjs` | The landing-fold stamp the push guard reads (`landing-stamp.mjs`): which changed files reach a cover (the page files directly in its folder, not the engine or tests, and its `visual/ref` PNG), and when a touched cover counts as measured (same hash, both widths) |
 | `hangman/local.mjs` | Chain of three on one phone, buying a letter, resuming and solitaire |
 | `hangman/online.mjs` | Three phones against real Firebase: chain, reconnection midway and rematch |
