@@ -125,6 +125,14 @@ export function debiles(rows, min = MIN_STARTS) {
     .sort((a, b) => a.rate - b.rate || b.empezadas - a.empezadas);
 }
 
+/**
+ * The weakest finish read from the live days: one row per game, never per difficulty. A live
+ * game records its variant only when it ends (`fin.d`, D-210), so split by variant every unfinished
+ * start lands on the base game and every variant shows 100 % (Paint Mines 65 → 0, Plots 21 → 0 in
+ * the 2026-11-25 ideas round, pattern plots-finish-count). `dificultad` is the panel's.
+ */
+export const weakFinish = (dificultad, days, range, now) => debiles(dificultad(days, range, now, { byVariant: false }));
+
 /** The room funnel by game as rows with rates, fewest endings per created room first. */
 export function embudoGrupo(porJuego, min = MIN_STARTS) {
   return Object.entries(porJuego || {}).filter(([, g]) => g.creadas >= min)
@@ -271,7 +279,7 @@ async function numbers(weeks) {
   });
 
   section(`One-player games: the weakest finish (${MIN_STARTS}+ starts; started → finished, abandoned, median score, median time)`, () => {
-    const weak = debiles(dificultad(days, range, fin));
+    const weak = weakFinish(dificultad, days, range, fin);
     for (const g of weak) console.log(`- ${nombreJuego(g.k)}: ${g.empezadas} → ${g.terminadas} (${g.rate}%), ${g.abandonos} abandoned, median ${g.mediana ?? '—'}/100 in ${mmss(g.segundos == null ? null : g.segundos * 1000)}`);
     if (!weak.length) console.log('No game reached the minimum of starts.');
   });

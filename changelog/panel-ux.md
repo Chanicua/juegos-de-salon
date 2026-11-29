@@ -1,2 +1,0 @@
-level: minor
-- **Panel (lab flag `panel-ux`)**: smart live updates that preserve table scroll and text selection (with a `New data · Refresh` pill on analytical views), grouped scrollable desktop sidebar and separated Controls group on mobile, context-aware Range bar with compact Excluded pill and `⌘K` / 🔍 Quick Jump, Summary "Needs attention" strip, and clickable Feedback stage filters, Needs reply chip and search.

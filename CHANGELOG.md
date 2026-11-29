@@ -1,5 +1,77 @@
 # Changelog
 
+## 1.55.8 — 2026-11-28
+- **Derrape (labs): reverse with the Pro controls.** To back up, the pedal had to be slid far down; with a short slide the car barely moved. Now a short slide of the right thumb brakes fully, and once the car stops it backs up at full speed. An «R» under the pedal shows you are reversing.
+
+## 1.55.7 — 2026-11-28
+- **Tools: the cover check measures only what a branch changed.** Run by hand with no options, `landing-fold.mjs` now checks only the game covers the branch touched, in seconds. It checks every cover (about 25 minutes) only with `--all`, or when a shared page file changes them all. CI is unchanged. A session had run the whole check before every push of a one-game lab change.
+
+## 1.55.6 — 2026-11-28
+- **Rules: a mistake found is fixed at its root, unasked (D-627).** When a session finds a mistake, it now fixes it and builds a lasting guard against it without asking first. That guard is a tool default, a check or a test. A slow or surprising step is questioned before it is taken.
+
+## 1.55.5 — 2026-11-28
+- **Dominorama**: a board no longer shows a one-cell zone with = or ≠, a rule that held whatever was placed there; that cell now gets its exact pips.
+
+## 1.55.4 — 2026-11-28
+- **Derrape (labs): your car.** Under the rules on the cover you can now pick your car's colour from six, and its number from 1 to 99. Your phone keeps them. The car races in your colours in both views, your record's ghost is the same car, and the small map shows your colour.
+
+## 1.55.3 — 2026-11-28
+- **Derrape (labs): a result worth sharing.** The result now lists your three laps, with the best in gold, and gives a score from 0 to 100: 100 is the gold time. It also shows one square per stretch of the circuit, a line for each lap: green where you matched or beat your record, yellow where you were close, red where you lost time. Your first race on a circuit is measured against the intermediate driver. Sharing sends the time, the score and the squares.
+
+## 1.55.2 — 2026-11-28
+- **Derrape (labs): the race has sound.** An engine that climbs through its gears, tyres that screech in a slide and a drift, gravel under the wheels, a crowd that cheers as you pass, and a whoosh for the turbo. It is all made on the phone, with nothing to download, and it follows the site's sound switch.
+
+## 1.55.1 — 2026-11-28
+- **Derrape (labs): three laps of about 30 seconds.** Every circuit is now raced three times. The screen counts the laps, shows each lap's time, and marks your best lap in gold. At every gate you see how far ahead of or behind your ghost you are. There are new circuits: 12 that change every week and 28 that change every day. Each circuit has a ramp or a fork. Lab records start over.
+
+## 1.55.0 — 2026-11-28
+- **Panel (lab flag `panel-ux`)**: smart live updates that preserve table scroll and text selection (with a `New data · Refresh` pill on analytical views), grouped scrollable desktop sidebar and separated Controls group on mobile, context-aware Range bar with compact Excluded pill and `⌘K` / 🔍 Quick Jump, Summary "Needs attention" strip, and clickable Feedback stage filters, Needs reply chip and search.
+
+## 1.54.27 — 2026-11-28
+- **Derrape (labs): Simple and Pro controls.** The cover now offers two ways to drive. Simple is the default: hold one finger to drive and slide it to steer, hold a second finger to brake, and tap it to drift. Pro is the wheel and pedal. A drift now starts only when you ask for it. Jumps now have straight road where the car lands, so 7 of the 12 circuits were drawn again. Lab records on those circuits start over.
+
+## 1.54.26 — 2026-11-28
+- **Derrape (labs): the drift charges a turbo.** Put another finger down going into a bend and the car drifts, held through the bend with its nose ahead. Drifting fills a gauge through three levels, blue, orange and purple, shown by the sparks from the wheels too. Straighten up still speeding up and the turbo fires, longer the higher the level. Gold now takes a driver who drifts.
+
+## 1.54.25 — 2026-11-28
+- **Derrape (labs): read the road.** The camera sits higher and further back, so the road ahead shows sooner, and its view opens a little with speed. Before every bend a note tells which way it goes and how tight it is, from 6 (nearly flat out) to 1 (a hairpin), and red chevron boards stand outside the tightest. The race fills the whole screen, with a ⏸ button to pause or leave.
+
+## 1.54.24 — 2026-11-28
+- **Derrape (labs): the redesign begins.** After a review of the game with the owner, Derrape is being rebuilt for the site in phases ([docs/rally/redesign.md](docs/rally/redesign.md)). This first one clears the ground: no more boost pads, lives, time tokens or rain (a crash only dents the car and costs the time it costs), and the 3D view is the game, with the view from above kept in the 🔧 panel. The circuits were drawn again and are checked to reach the pits after the finish.
+
+## 1.54.23 — 2026-11-28
+- **Docs: easy or hard is always picked with the lab's lever**, the same look and animation (DESIGN.md rule 11, D-626).
+
+## 1.54.22 — 2026-11-28
+- **Derrape (labs): a finish worth watching.** Past the line the car drives into the pits and stops beside its crew while the camera swings round, a marshal waves the chequered flag, and more grandstands line the finish before and after it. Tap to skip to the result.
+
+## 1.54.21 — 2026-11-28
+- **Derrape (labs): a Mercer Island circuit.** A circuit traced from the island's shore, starting on the east shore heading north, picked from the 🔧 panel as «🏝️ Mercer Island»; it stays out of the weekly rotation. `tools/generators/drift-mercer.mjs` writes it with the generated circuits' standards (a lap of about a minute, a fork, ramps, pads, a narrow stretch).
+
+## 1.54.20 — 2026-11-28
+- **Derrape (labs): dirt, paint and animals.** The asphalt's painted lines stay put and look worn, gravel tops out 15 % below asphalt and is slipperier, the time tokens are smaller, gravel leaves dirt on the asphalt wherever the two meet, and two animals cross the road on every circuit (meeting one slows you down, no life lost).
+
+## 1.54.19 — 2026-11-28
+- **👀 Memorice: each round cleared is now worth 10 points** (it was 1), in its page, La Copa and the Rankings. Uno al día's score, the verdict and the final still go by rounds, so nothing gets easier; `tools/firebase/memory-points-x10.mjs` multiplies the scores already in the Rankings so old and new compare fairly.
+
+## 1.54.18 — 2026-11-28
+- **Labs: Derrape's ghost shows who drives it**: your record's ghost carries your name over it (the simulated drivers' ghosts carry none). In 3D the ghost is now one clean see-through car, and it fades away when it comes up right behind yours instead of filling the screen.
+
+## 1.54.17 — 2026-11-28
+- **Labs: Derrape gives medals and lets you pick your rival**: every circuit has a gold, silver and bronze time (gold at a simulated expert driver's lap, bronze at the intermediate's), and the result shows your medal and the time of the next one. On the cover you choose whose ghost you race: your record, the intermediate driver or the expert.
+
+## 1.54.16 — 2026-11-28
+- **Labs: Derrape's circuits get technical stretches** for skilled drivers: chicanes (a quick left-right-left), bends that tighten halfway round, a narrow stretch where the road closes to 5.2 m, and a bend where the grip drops at the apex (asphalt into gravel). The twelve circuits were drawn again, and the simulated intermediate and novice drivers still lap them without crashing.
+
+## 1.54.15 — 2026-11-28
+- **Labs: Derrape is faster on dirt**: the car now picks up speed on gravel as quickly as on asphalt, gets much closer to its top speed, and takes gravel bends a little faster. The circuits were redrawn so a lap still lasts about a minute, and the −5 in the air past each ramp can now be caught at full speed.
+
+## 1.54.14 — 2026-11-28
+- **Processes round 2026-11-28**: the Portuguese "share the app" message no longer lists German among the languages (it left in D-514); an end-to-end script pointed at a local `SITE` now stops at once, naming the port, when that server serves another worktree (`tools/e2e/same-tree.mjs`, a leftover server had twice made a usability round fail as if the code were broken); changelog collected, flags snapshot and end-to-end durations refreshed.
+
+## 1.54.13 — 2026-11-28
+- **Docs only**: the two Cosmic Marble test scripts are listed in the end-to-end guide.
+
 ## 1.54.12 — 2026-11-28
 - **Labs: Derrape's car looks like a real rally car**: a rounded body with the wheel arches cut in and wide flares, real windows, headlights, grille, tail lights and exhaust, mirrors and a roof wing, the number 17 on both doors, and tyres on white five-spoke rims with brakes behind them. The view from above matches it.
 
