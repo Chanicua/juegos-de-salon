@@ -1,15 +1,15 @@
 /**
- * Cosmic Marble (Canica Cósmica): the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt }
+ * Marble (Canica): the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt }
  * with the same keys (C-3): `LOCALES` for the page (cover, result), `COURSE_TEXTS` for what the run
- * shows over the canvas (keys `bo*`, from the prototype). See docs/games/cosmic-marble.md.
+ * shows over the canvas (keys `bo*`, from the prototype). See docs/games/marble.md.
  */
 
-export const GAME_ID = 'cosmic-marble';
+export const GAME_ID = 'marble';
 
 const ES = {
   ui: {
-    docTitle: 'Canica Cósmica 🔮 · Juegos de Salón', gameChip: '🔮 Canica Cósmica', menu: '‹ Laboratorio',
-    title: 'Canica Cósmica', lead: 'Inclina el teléfono y lleva la canica por cinco mundos hasta el hoyo.',
+    docTitle: 'Canica 🔮 · Juegos de Salón', gameChip: '🔮 Canica', menu: '‹ Laboratorio',
+    title: 'Canica', lead: 'Inclina el teléfono y lleva la canica por cinco mundos hasta el hoyo.',
     howTitle: '🔮 Cómo se juega', play: '▶ Jugar',
     resumeTitle: '⏯ Hay una partida a medias', resume: 'Continuar', delete: 'Borrar',
     pause: '⏸', paused: 'En pausa',
@@ -22,15 +22,15 @@ const ES = {
   },
   como: [
     '🎯 Lleva la canica hasta el hoyo que brilla, en cinco mundos seguidos.',
-    '📱 Deja el teléfono plano e inclínalo; en el computador, flechas o mouse.',
+    '📱 Deja el teléfono plano e inclínalo; si lo levantas, el juego se pausa.',
     '❤️ Tienes 3 vidas; llega dentro del tiempo par para sumar 20 por etapa.',
   ],
 };
 
 const EN = {
   ui: {
-    docTitle: 'Cosmic Marble 🔮 · Parlor Games', gameChip: '🔮 Cosmic Marble', menu: '‹ Lab',
-    title: 'Cosmic Marble', lead: 'Tilt the phone and roll the marble through five worlds to the hole.',
+    docTitle: 'Canica 🔮 · Parlor Games', gameChip: '🔮 Canica', menu: '‹ Lab',
+    title: 'Canica', lead: 'Tilt the phone and roll the marble through five worlds to the hole.',
     howTitle: '🔮 How to play', play: '▶ Play',
     resumeTitle: '⏯ There is a game in progress', resume: 'Continue', delete: 'Delete',
     pause: '⏸', paused: 'Paused',
@@ -43,15 +43,15 @@ const EN = {
   },
   como: [
     '🎯 Roll the marble to the glowing hole, through five worlds in a row.',
-    '📱 Lay the phone flat and tilt it; on a computer, arrows or mouse.',
+    '📱 Lay the phone flat and tilt it; lift it and the game pauses.',
     '❤️ You have 3 lives; reach the hole within par for 20 points a stage.',
   ],
 };
 
 const PT = {
   ui: {
-    docTitle: 'Bolinha Cósmica 🔮 · Jogos de Salão', gameChip: '🔮 Bolinha Cósmica', menu: '‹ Laboratório',
-    title: 'Bolinha Cósmica', lead: 'Incline o celular e leve a bolinha por cinco mundos até o buraco.',
+    docTitle: 'Canica 🔮 · Jogos de Salão', gameChip: '🔮 Canica', menu: '‹ Laboratório',
+    title: 'Canica', lead: 'Incline o celular e leve a bolinha por cinco mundos até o buraco.',
     howTitle: '🔮 Como se joga', play: '▶ Jogar',
     resumeTitle: '⏯ Há uma partida pela metade', resume: 'Continuar', delete: 'Apagar',
     pause: '⏸', paused: 'Pausado',
@@ -64,7 +64,7 @@ const PT = {
   },
   como: [
     '🎯 Leve a bolinha até o buraco que brilha, em cinco mundos seguidos.',
-    '📱 Deixe o celular deitado e incline-o; no computador, setas ou mouse.',
+    '📱 Deixe o celular deitado e incline-o; se levantá-lo, o jogo pausa.',
     '❤️ Você tem 3 vidas; chegue dentro do tempo par para somar 20 por etapa.',
   ],
 };
@@ -74,10 +74,10 @@ export const LOCALES = { es: ES, en: EN, pt: PT };
 /* ---------------- What the run shows over the canvas ---------------- */
 const COURSE_ES = {
   juego: {
-    nombre: 'Canica Cósmica', habilidad: 'precisión',
+    nombre: 'Canica', habilidad: 'precisión',
     como: [
       'Deja el teléfono plano sobre la mesa e inclínalo: la canica rueda hacia el lado que bajas.',
-      'Cruza 5 mundos hasta el hoyo que brilla: cielo, agua, galaxia, electricidad y volcán. En cada uno tu canica cambia: de agua, galáctica, eléctrica, de fuego.',
+      'Cruza 5 mundos hasta el hoyo que brilla: cielo, agua, galaxia, selva y volcán. En cada uno tu canica cambia: de agua, galáctica, de musgo, de fuego.',
       'Tienes 3 vidas. Cada etapa tiene su tiempo par. Cada partida es distinta: los mundos salen en otro orden y las pistas se arman de nuevo, cada vez más difíciles.',
     ],
     puntaje: 'Cada etapa vale hasta 20 puntos: 20 si llegas dentro de su tiempo par, y baja hasta 10 al doble del par. Cada vida perdida resta 3. Pasa una etapa sin perder una vida y recuperas un corazón. Máximo 100.',
@@ -86,7 +86,6 @@ const COURSE_ES = {
   ui: {
     boLema: 'Inclina el teléfono. Llega al hoyo.',
     boStep1: 'Déjalo plano|Sobre la mesa, con la pantalla hacia arriba.',
-    boStep1Desk: 'Flechas o mouse|Inclina con las flechas o arrastrando.',
     boStep2: 'Inclina|La canica rueda hacia donde bajas el teléfono.',
     boStep2Desk: 'Rueda|La canica rueda hacia donde inclinas.',
     boStep3: '3 vidas|Cada una perdida resta 3. Etapa sin caer: recuperas una.',
@@ -97,14 +96,13 @@ const COURSE_ES = {
     boResume: '▶ Seguir',
     boRecal: '⟲ Nivelar de nuevo',
     boStage: '{n}/{m} · {name}',
-    boStages: ['Cielo|Viento, aspas y globos', 'Agua|Un río en espiral: remolinos y cascadas', 'Galaxia|Agujeros negros, asteroides y barreras curvas', 'Electricidad|Un circuito: chips, arcos y pistones', 'Volcán|Puentes sobre la lava y un volcán'],
+    boStages: ['Cielo|Viento, aspas y globos', 'Agua|Un río en espiral: remolinos y cascadas', 'Galaxia|Agujeros negros, asteroides y barreras curvas', 'Selva|Avispas, zarzas y hongos que rebotan', 'Volcán|Puentes sobre la lava y un volcán'],
     boWhirl: '¡Remolino!',
-    boTips: ['El viento te empuja: lucha contra él o déjate llevar. Esquiva las aspas rojiblancas y no caigas por los hoyos. Los globos rebotan.', 'La corriente cambia de sentido. Los remolinos te tragan; si caes por una cascada, bajas a un tramo anterior del río.', 'Los agujeros negros te atraen y los asteroides te empujan. Cruza cada barrera por su hueco.', 'Espera a que el arco se apague antes de cruzar y esquiva las chispas.', 'Cruza los puentes sin tocar la lava. Cuando el volcán escupa, mira la sombra de la bomba y apártate: donde cae, el suelo arde un rato.'],
     boWorlds: 'Los 5 mundos',
     boFalls: '¡Cascada!|Bajas a un tramo anterior',
     boLifeBack: '¡Vida extra!|Etapa sin caer',
     boCheck: '¡Punto de control!',
-    boShock: '¡Corrientazo!',
+    boSting: '¡Picadura!', boThorns: '¡Espinas!',
     boBurn: '¡Te quemaste!',
     boFell: '¡Al hoyo!',
     boLava: '¡Lava!',
@@ -113,14 +111,14 @@ const COURSE_ES = {
     boLaser: '¡Láser!',
     boLastLife: '¡Última vida!',
     boBoost: '¡Turbo!',
-    boBoosts: ['¡Turbo!', '¡Ola!', '¡Hiperespacio!', '¡Sobrecarga!', '¡Llamarada!'],
+    boBoosts: ['¡Turbo!', '¡Ola!', '¡Hiperespacio!', '¡Liana!', '¡Llamarada!'],
     boFlat: 'Déjalo plano…',
     boGo: '¡Ya!',
-    boHintTilt: 'Inclina el teléfono para mover la canica',
-    boHintDrag: 'Arrastra el dedo para inclinar',
-    boHintDesk: 'Flechas / WASD · o arrastra con el mouse',
     boHint100: 'Pasaste el par: la etapa ya vale menos',
     boPaused: 'En pausa',
+    boLifted: 'Pon el teléfono plano', boLiftedBody: 'Levantaste el teléfono: déjalo plano y la canica sigue después de 3, 2, 1.',
+    boNoTiltTitle: 'Se juega en el teléfono', boNoTiltBody: 'La canica se mueve inclinando el teléfono. Abre esta página en tu celular.', boBack: '‹ Volver',
+    boDeniedTitle: 'Falta el permiso de movimiento', boDeniedBody: 'La canica se mueve inclinando el teléfono. Vuelve, toca Jugar y permite el acceso al movimiento.',
     boOver: '¡Sin vidas!',
     boTimeUp: '¡Se acabó el tiempo!',
     boWin: '¡Lo lograste!',
@@ -131,7 +129,6 @@ const COURSE_ES = {
     boBdTime: '⏱ Tiempo: {t}.',
     boBest: '⭐ Mejor marca: {s} puntos',
     boNewBest: '¡Nuevo récord!',
-    boNoTilt: 'Este navegador no deja leer la inclinación: arrastra con el dedo.',
     boPause: 'Pausa',
     boSound: 'Sonido',
   },
@@ -139,10 +136,10 @@ const COURSE_ES = {
 
 const COURSE_EN = {
   juego: {
-    nombre: 'Cosmic Marble', habilidad: 'precision',
+    nombre: 'Canica', habilidad: 'precision',
     como: [
       'Lay the phone flat on the table and tilt it: the marble rolls toward the side you lower.',
-      'Cross 5 worlds to the glowing hole: sky, water, galaxy, electric and volcano. Your marble changes in each: water, galaxy, electric, fire.',
+      'Cross 5 worlds to the glowing hole: sky, water, galaxy, jungle and volcano. Your marble changes in each: water, galaxy, moss, fire.',
       'You have 3 lives. Each stage has its own par time. Every run is different: the worlds come in a new order and the courses are built anew, harder each time.',
     ],
     puntaje: 'Each stage is worth up to 20 points: 20 within its par time, dropping to 10 at twice the par. Each life lost takes 3. Clear a stage without losing a life and you get a heart back. 100 at most.',
@@ -151,7 +148,6 @@ const COURSE_EN = {
   ui: {
     boLema: 'Tilt the phone. Find the hole.',
     boStep1: 'Lay it flat|On the table, screen up.',
-    boStep1Desk: 'Arrows or mouse|Tilt with the arrows or by dragging.',
     boStep2: 'Tilt|The marble rolls toward the side you lower.',
     boStep2Desk: 'Roll|The marble rolls the way you tilt.',
     boStep3: '3 lives|Each one lost takes 3. A clean stage gives one back.',
@@ -162,14 +158,13 @@ const COURSE_EN = {
     boResume: '▶ Resume',
     boRecal: '⟲ Level again',
     boStage: '{n}/{m} · {name}',
-    boStages: ['Sky|Wind, blades and balloons', 'Water|A spiral river: whirlpools and waterfalls', 'Galaxy|Black holes, asteroids and curving barriers', 'Electric|A circuit: chips, arcs and pistons', 'Volcano|Bridges over lava, and a volcano'],
+    boStages: ['Sky|Wind, blades and balloons', 'Water|A spiral river: whirlpools and waterfalls', 'Galaxy|Black holes, asteroids and curving barriers', 'Jungle|Wasps, brambles and bouncy mushrooms', 'Volcano|Bridges over lava, and a volcano'],
     boWhirl: 'Whirlpool!',
-    boTips: ['The wind pushes you: fight it or ride it. Dodge the red-and-white blades and don\'t fall through the holes. Balloons bounce.', 'The current changes direction. Whirlpools swallow you; go over a waterfall and you drop to an earlier stretch of the river.', 'Black holes pull you in and asteroids knock you off course. Cross each barrier through its gap.', 'Wait for the arc to switch off before crossing, and dodge the sparks.', 'Cross the bridges without touching the lava. When the volcano spits, watch for the bomb\'s shadow and get clear: where it lands, the ground burns for a while.'],
     boWorlds: 'The 5 worlds',
     boFalls: 'Waterfall!|Down to an earlier stretch',
     boLifeBack: 'Extra life!|Clean stage',
     boCheck: 'Checkpoint!',
-    boShock: 'Shocked!',
+    boSting: 'Stung!', boThorns: 'Thorns!',
     boBurn: 'Burned!',
     boFell: 'Down the hole!',
     boLava: 'Lava!',
@@ -178,14 +173,14 @@ const COURSE_EN = {
     boLaser: 'Laser!',
     boLastLife: 'Last life!',
     boBoost: 'Turbo!',
-    boBoosts: ['Turbo!', 'Wave!', 'Hyperspace!', 'Overcharge!', 'Flare!'],
+    boBoosts: ['Turbo!', 'Wave!', 'Hyperspace!', 'Vine swing!', 'Flare!'],
     boFlat: 'Lay it flat…',
     boGo: 'Go!',
-    boHintTilt: 'Tilt the phone to roll the marble',
-    boHintDrag: 'Drag your finger to tilt',
-    boHintDesk: 'Arrows / WASD · or drag with the mouse',
     boHint100: 'Past par: this stage is worth less now',
     boPaused: 'Paused',
+    boLifted: 'Lay the phone flat', boLiftedBody: 'You lifted the phone: lay it flat and the marble goes on after 3, 2, 1.',
+    boNoTiltTitle: 'Played on a phone', boNoTiltBody: 'You move the marble by tilting the phone. Open this page on your phone.', boBack: '‹ Back',
+    boDeniedTitle: 'Motion access is off', boDeniedBody: 'You move the marble by tilting the phone. Go back, tap Play and allow motion access.',
     boOver: 'Out of lives!',
     boTimeUp: "Time's up!",
     boWin: 'You made it!',
@@ -196,7 +191,6 @@ const COURSE_EN = {
     boBdTime: '⏱ Time: {t}.',
     boBest: '⭐ Best: {s} points',
     boNewBest: 'New record!',
-    boNoTilt: "This browser won't share the tilt: drag with your finger.",
     boPause: 'Pause',
     boSound: 'Sound',
   },
@@ -204,10 +198,10 @@ const COURSE_EN = {
 
 const COURSE_PT = {
   juego: {
-    nombre: 'Bolinha Cósmica', habilidad: 'precisão',
+    nombre: 'Canica', habilidad: 'precisão',
     como: [
       'Deixe o celular deitado na mesa e incline: a bolinha rola para o lado que você abaixa.',
-      'Atravesse 5 mundos até o buraco que brilha: céu, água, galáxia, eletricidade e vulcão. Em cada um sua bolinha muda: de água, galáctica, elétrica, de fogo.',
+      'Atravesse 5 mundos até o buraco que brilha: céu, água, galáxia, selva e vulcão. Em cada um sua bolinha muda: de água, galáctica, de musgo, de fogo.',
       'Você tem 3 vidas. Cada fase tem seu tempo par. Cada partida é diferente: os mundos vêm em outra ordem e as pistas são montadas de novo, cada vez mais difíceis.',
     ],
     puntaje: 'Cada fase vale até 20 pontos: 20 dentro do tempo par, caindo até 10 no dobro do par. Cada vida perdida tira 3. Passe uma fase sem perder vida e recupera um coração. No máximo 100.',
@@ -216,7 +210,6 @@ const COURSE_PT = {
   ui: {
     boLema: 'Incline o celular. Chegue ao buraco.',
     boStep1: 'Deite o celular|Na mesa, com a tela para cima.',
-    boStep1Desk: 'Setas ou mouse|Incline com as setas ou arrastando.',
     boStep2: 'Incline|A bolinha rola para o lado que você abaixa.',
     boStep2Desk: 'Role|A bolinha rola para onde você inclina.',
     boStep3: '3 vidas|Cada uma perdida tira 3. Fase sem cair: recupera uma.',
@@ -227,14 +220,13 @@ const COURSE_PT = {
     boResume: '▶ Continuar',
     boRecal: '⟲ Nivelar de novo',
     boStage: '{n}/{m} · {name}',
-    boStages: ['Céu|Vento, pás e balões', 'Água|Um rio em espiral: redemoinhos e cachoeiras', 'Galáxia|Buracos negros, asteroides e barreiras curvas', 'Eletricidade|Um circuito: chips, arcos e pistões', 'Vulcão|Pontes sobre a lava e um vulcão'],
+    boStages: ['Céu|Vento, pás e balões', 'Água|Um rio em espiral: redemoinhos e cachoeiras', 'Galáxia|Buracos negros, asteroides e barreiras curvas', 'Selva|Vespas, espinheiros e cogumelos que quicam', 'Vulcão|Pontes sobre a lava e um vulcão'],
     boWhirl: 'Redemoinho!',
-    boTips: ['O vento te empurra: lute contra ele ou deixe-se levar. Desvie das pás vermelhas e brancas e não caia nos buracos. Os balões quicam.', 'A correnteza muda de sentido. Os redemoinhos te engolem; se cair numa cachoeira, você desce para um trecho anterior do rio.', 'Os buracos negros te puxam e os asteroides te empurram. Cruze cada barreira pela abertura.', 'Espere o arco apagar antes de cruzar e desvie das faíscas.', 'Cruze as pontes sem tocar na lava. Quando o vulcão cuspir, olhe a sombra da bomba e saia: onde ela cai, o chão queima um tempo.'],
     boWorlds: 'Os 5 mundos',
     boFalls: 'Cachoeira!|Desce para um trecho anterior',
     boLifeBack: 'Vida extra!|Fase sem cair',
     boCheck: 'Ponto de controle!',
-    boShock: 'Choque!',
+    boSting: 'Picada!', boThorns: 'Espinhos!',
     boBurn: 'Queimou!',
     boFell: 'Caiu!',
     boLava: 'Lava!',
@@ -243,14 +235,14 @@ const COURSE_PT = {
     boLaser: 'Laser!',
     boLastLife: 'Última vida!',
     boBoost: 'Turbo!',
-    boBoosts: ['Turbo!', 'Onda!', 'Hiperespaço!', 'Sobrecarga!', 'Labareda!'],
+    boBoosts: ['Turbo!', 'Onda!', 'Hiperespaço!', 'Cipó!', 'Labareda!'],
     boFlat: 'Deite o celular…',
     boGo: 'Já!',
-    boHintTilt: 'Incline o celular para mover a bolinha',
-    boHintDrag: 'Arraste o dedo para inclinar',
-    boHintDesk: 'Setas / WASD · ou arraste com o mouse',
     boHint100: 'Passou do par: a fase já vale menos',
     boPaused: 'Pausado',
+    boLifted: 'Deite o celular', boLiftedBody: 'Você levantou o celular: deite-o e a bolinha continua depois de 3, 2, 1.',
+    boNoTiltTitle: 'Joga-se no celular', boNoTiltBody: 'A bolinha se move inclinando o celular. Abra esta página no seu celular.', boBack: '‹ Voltar',
+    boDeniedTitle: 'Falta a permissão de movimento', boDeniedBody: 'A bolinha se move inclinando o celular. Volte, toque em Jogar e permita o acesso ao movimento.',
     boOver: 'Sem vidas!',
     boTimeUp: 'Acabou o tempo!',
     boWin: 'Você conseguiu!',
@@ -261,7 +253,6 @@ const COURSE_PT = {
     boBdTime: '⏱ Tempo: {t}.',
     boBest: '⭐ Recorde: {s} pontos',
     boNewBest: 'Novo recorde!',
-    boNoTilt: 'Este navegador não informa a inclinação: arraste com o dedo.',
     boPause: 'Pausa',
     boSound: 'Som',
   },

@@ -1,5 +1,5 @@
 /**
- * Cosmic Marble (Canica Cósmica): the page (C-2). Screens: cover → the run (course.js draws it on its
+ * Marble (Canica): the page (C-2). Screens: cover → the run (course.js draws it on its
  * canvas) → the result. Lab only (D-395).
  *
  * Memory (C-6): the run is saved at the start of every stage (its seed, the order of the worlds, the
@@ -20,13 +20,15 @@ import { GAME_ID, LOCALES } from './rules.js';
 import { beats, LIFE_PTS, STAGES } from './engine.js';
 import * as course from './course.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
-import manifest from '../../assets/js/manifests/labs/cosmic-marble.js';
+import manifest from '../../assets/js/manifests/labs/marble.js';
 
 // Counts the visit on load, even if nobody plays (D-208)
 trackVisit();
 
 const store = createSessionStore(GAME_ID);
-const BEST_KEY = 'juegos-de-salon:cosmic-marble:best';
+const BEST_KEY = 'juegos-de-salon:marble:best';
+// The rename from Canica Cósmica (C-20): what this phone kept under the old id moves once
+try { for (const [old, now] of [['juegos-de-salon:cosmic-marble:best', BEST_KEY], ['juegos-de-salon:cosmic-marble:session', store.key]]) { const v = localStorage.getItem(old); if (v !== null) { if (localStorage.getItem(now) === null) localStorage.setItem(now, v); localStorage.removeItem(old); } } } catch (_) { /* no storage */ }
 const lang = getLang();
 const L = LOCALES[lang] || LOCALES.es;
 const T = L.ui;
@@ -121,14 +123,13 @@ function init() {
   // Instrucciones and Entrar as dialogs behind the lab flag cover-dialogs (C-8)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   $('#btn-play').addEventListener('click', () => { SFX.tap(); startRun(); });
-  // Back from the run: the top bar's ‹ leaves the course for the cover, where it can be resumed
-  $('#btn-menu').addEventListener('click', e => {
-    if (!$('#screen-play').classList.contains('active')) return;
-    e.preventDefault(); showScreen('screen-intro'); renderResumeSlot();
-  });
+  // Back from the run: the course covers the whole screen, so the pause card's ‹ leads to the cover,
+  // where the run can be resumed (as Derrape's pause does)
+  $('#cLeave').textContent = (COMMON[lang] || COMMON.es).atras;
+  $('#cLeave').addEventListener('click', () => { SFX.tap(); showScreen('screen-intro'); renderResumeSlot(); });
   renderResumeSlot();
 }
 
 // The hook for the end-to-end tests (C-14), next to course.js's own (state, finish, step…)
-Object.assign(window.__cosmicMarble, { page: { startRun, last: () => last } });
+Object.assign(window.__marble, { page: { startRun, last: () => last } });
 init();

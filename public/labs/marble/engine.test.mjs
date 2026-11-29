@@ -1,4 +1,4 @@
-// node public/labs/cosmic-marble/engine.test.mjs: the score (C-12)
+// node public/labs/marble/engine.test.mjs: the score (C-12)
 import assert from 'node:assert/strict';
 import { stagePoints, runScore, beats, STAGES } from './engine.js';
 import { LOCALES, COURSE_TEXTS } from './rules.js';
@@ -33,4 +33,4 @@ for (const set of [LOCALES, COURSE_TEXTS]) {
   }
 }
 for (const L of Object.values(LOCALES)) assert.ok(L.como.length <= 3, 'up to three steps (U-18)');
-console.log('cosmic-marble engine: ok');
+console.log('marble engine: ok');

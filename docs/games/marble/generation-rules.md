@@ -3,7 +3,7 @@
 Every run is different. Each stage is built from a **seed**, its **world** and its **difficulty `d`**, which is the stage number from 1 to 5. Add `?seed=123` to the address to replay the same courses.
 
 ## Time, lives and points
-- Each stage has a **par time**, computed from its own course: 2 s + route length ÷ 2.4 cells/s, to the second (minimum 8 s). The clock in the corner shows this stage's time over its par.
+- Each stage has a **par time**, computed from its own course: 2 s + route length ÷ 2 cells/s, to the second (minimum 8 s; 2.4 until the ball was slowed 20 %, 2026-11-29: top speed 4 cells/s, acceleration 15). The clock in the corner shows this stage's time over its par.
 - A cleared stage is worth **20 points within par**, falling linearly to **10 at twice the par**.
 - Each lost life costs **3 points**. Clear a stage **without losing a life** and you get a heart back (max 3).
 - Lose all hearts and the run ends; the stages already cleared still count.
@@ -18,10 +18,10 @@ Every run is different. Each stage is built from a **seed**, its **world** and i
 | Rule | Formula | d1 → d5 |
 |---|---|---|
 | Hazard budget | 5 + 3·(d − 1) points | 5 → 17 |
-| Free bumpers along the road (on top of the budget) | 2 + d (Electricidad: 1; Agua: 1 + ⌊d/2⌋ leaves) | 3 → 7 |
+| Free bumpers along the road (on top of the budget) | 2 + d (Selva: 1; Agua: 1 + ⌊d/2⌋ leaves) | 3 → 7 |
 | Speed of everything that moves (rocks, sparks, spinners, pistons, gate) | 0.7 + 0.08·d | 0.78× → 1.1× |
 | Pull of black holes and whirlpools | 0.75 + 0.07·d of full strength | 0.82× → 1.1× |
-| Beams (arcs and flame jets): share of time on | 0.35 + 0.04·d, max 0.55 | 39% → 55% |
+| Beams (brambles and flame jets): share of time on | 0.35 + 0.04·d, max 0.55 | 39% → 55% |
 | Beam cycle | 2.7 − 0.1·d s | 2.6 s → 2.2 s |
 | Checkpoints | 1 at d ≤ 2 (near 48% of the way); 2 at d ≥ 3 (near 36% and 70%) | |
 
@@ -37,7 +37,7 @@ Every run is different. Each stage is built from a **seed**, its **world** and i
 | Cielo | balloons (2 + ⌈d/2⌉) | hole 1.5·d1·(1+⌊d/2⌋), blade 2·d1·(1+⌊d/2⌋) | wind gusts |
 | Agua | leaves (1 + ⌊d/2⌋) | eddy 2·d1·(1+⌊d/2⌋), waterfall 1.5·d1·(1+⌊d/3⌋) | the current |
 | Galaxia | moons (1 + ⌊d/2⌋) | pulsar 1.5·d2·(1, 2 from d4) | black holes (2 + ⌊d/2⌋) |
-| Electricidad | 1 capacitor | spark 2.5·d1·(1, 2 at d5), arc 3·d2·(1, 2 from d4): 1, 2, 2, 3, 4 zappers at d1…d5 | the circuit, chips |
+| Selva | 1 mushroom | wasp 2.5·d1·(1, 2 at d5), bramble 3·d2·(1, 2 from d4): 1, 2, 2, 3, 4 at d1…d5 | the columns, stones |
 | Volcán | basalt studs (1 + ⌊d/2⌋) | none bought | lava bridges, the volcano (from d2) |
 
 No meteors/asteroids, drifting lily pads or boulders, pistons, spinners or turning gates any more.
@@ -48,7 +48,7 @@ No meteors/asteroids, drifting lily pads or boulders, pistons, spinners or turni
 | Cielo (was Neón) | **Wind gusts** across the lanes (with you or against you), **red-and-white blades** swinging from the walls (full-reach ones from d3), holes in the clouds, **balloons** as bumpers |
 | Agua | **The current** (upstream/downstream), **bank eddies** that swallow you, **waterfalls** that throw you back upstream; its only bumpers are **floating leaves** (soft bounce) |
 | Galaxia | **Black holes** feeding on spirals of matter, **curving energy barriers** with light running along them, and **pulsars** (from d2) whose rings of force shove you as they pass |
-| Electricidad | A **generated circuit board** (divider styles, chips), arcs and **crackling sparks** that leap to nearby walls |
+| Selva | **Wooden walls wound with vines** (the old circuit's divider styles), mossy stones, **brambles** that sprout between two stumps and **wasps** that fly along a path; it replaced the electric world on 2026-11-29 (its lightning flickered on phones) |
 | Volcán | **Lava bridges**, rolling boulders, pistons (the volcano that threw bombs was removed) |
 
 ## Signature hazards
@@ -83,7 +83,7 @@ No meteors/asteroids, drifting lily pads or boulders, pistons, spinners or turni
 | Cielo | **always 4 lanes**; a **gust** in every lane from d2 (2.2–3.8 cells long, strength 2.2 + 0.5·d, random direction); (harder means more in them, never a longer way); gap between lanes 2.1 − 0.1·d; chicane stubs in each lane, always leaving ≥ 1.25 cells |
 | Agua | a **spiral** river: lanes 2 cells apart with rounded corners, winding in toward the middle (or out of it, 40%), mirrored at random. d1–2: 1¼ turns; d3+: the full spiral to the centre. Half-width 0.88 − 0.02·d, pinching 30% at each checkpoint; 4–6 stretches alternate upstream / downstream; current 2.2 + 0.4·d |
 | Galaxia | an open field cut by **curving** energy barriers (a slow wave, amplitude 0.28–0.4 cells; 2 barriers, 3 from d3), each with one gap, alternating left/right; 2 + ⌊d/2⌋ black holes between the gaps (pull 6.5 × the difficulty factor; no extra black holes from the budget); ⌊d/2⌋ asteroids drift across |
-| Electricidad | a **circuit board laid out fresh each time**: 3 columns (4 columns half the time from d3); each divider gets its own style: **sawtooth**, **castellated** (square wave), a **trace that jogs at 45°**, or a **comb of pins**. The way crosses at alternate ends (gap 1.75 − 0.05·d). **IC chips** sit against the frame or a divider, always leaving ≥ 1.3 cells, more with d. Mirrored at random |
+| Selva | **laid out fresh each time** (the circuit board's layout, kept when it became the jungle): 3 columns (4 columns half the time from d3); each divider gets its own style: **sawtooth**, **castellated** (square wave), a **trace that jogs at 45°**, or a **comb of stakes**. The way crosses at alternate ends (gap 1.75 − 0.05·d). **Mossy stones** (the chips) sit against the frame or a divider, always leaving ≥ 1.3 cells, more with d. Mirrored at random |
 | Volcán | a winding way carved through a 4×6 grid of lava pools; **every row moves sideways**; 1–2 extra open cells give loops; lava eats 0.05 + 0.06·(d − 1) cells into each side of every bridge |
 
 ## Instructions per world
@@ -105,7 +105,7 @@ All the strength knobs live in one `TUNE` table at the top of the course code. T
 | lava into bridges | 0.18 + 0.10·(d−1) | volcano | every 5.0 − 0.4·(d−2) s, aims *near* where you'll be (see below), blast 0.45, burns 2.2 s, 2 bombs at d5 |
 | full-reach blades | 8%·d (from d3) | blade speed | ×0.95 |
 | hole radius | 0.42 | wind | ×1.2 |
-| arcs on-time | ×0.76 | spark speed | ×0.85 |
+| brambles on-time | ×0.76 | wasp speed | ×0.85 |
 
 Gravity and pull hazards keep about the same strength at every stage; harder stages get more of them, not stronger ones (that used to make d4–5 walls).
 
@@ -123,7 +123,7 @@ Every target also gets 0.3–0.8 cells of random scatter.
 - **Whirlpools** have foam arms winding in, flecks riding them, and a highlight on the side of the funnel facing the light.
 - **Waterfalls** are a tall veil with no hard lip: the river pales and its streaks converge from about two cells around, the rock shows through as the water bends over, and a see-through sheet leans out over the lane below. Its foot slides with the tilt. Below: a dark undercut, foam, rings, spray with shadows, mist, foam carried downstream, and a faint rainbow when the light is right. The water drags you toward the lip from 1.3 cells away, harder the closer you are (strength 4.5 at the lip, against a full tilt of about 10); roll onto it and you drop to the earlier stretch.
 - **Lava pools** have ragged, bulging outlines that creep a little past the deadly area, a wide soft heat glow, and dark crust blobs drifting along the shore instead of a hard rim.
-- **Checkpoint lines** use each world's palette: pale sky blue, aqua, lilac, electric cyan, ember orange. They brighten (same colour) once crossed.
+- **Checkpoint lines** use each world's palette: pale sky blue, aqua, lilac, leaf green, ember orange. They brighten (same colour) once crossed.
 - **Galaxia's bumpers** are drifting asteroids again (1 + ⌊d/2⌋).
 
 
@@ -136,7 +136,7 @@ Measured by running the game's own step + draw 160 times and forcing the canvas 
 | Sky | ~32 | 6–7 |
 | Water | 31–35 | 13–19 (more with two waterfalls and two whirlpools on screen) |
 | Galaxy | 17–19 | 11–14 |
-| Electric | 13–16 | 5–7 |
+| Jungle | not measured (replaced Electric, whose figures were 13–16 and 5–7) | |
 | Volcano | 22–28 | 12–15 |
 
 Rules that came out of it (they hold for any new effect):

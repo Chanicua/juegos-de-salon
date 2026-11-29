@@ -1,6 +1,6 @@
 /**
- * Cosmic Marble (Canica Cósmica): the course, its physics and its canvas (from the Bolita prototype,
- * docs/games/cosmic-marble.md). The page (game.js) owns the cover, the result and the memory; this
+ * Marble (Canica): the course, its physics and its canvas (from the Bolita prototype,
+ * docs/games/marble.md). The page (game.js) owns the cover, the result and the memory; this
  * module draws the run inside #screen-play and calls back at each stage and at the end.
  */
 import { getLang } from '../../assets/js/i18n.js';
@@ -8,7 +8,7 @@ import { isMuted } from '../../assets/js/sound.js';
 import { COURSE_TEXTS as TEXTS } from './rules.js';
 import { stagePoints, runScore } from './engine.js';
 /**
- * 🔮 Cosmic Marble, from the Bolita prototype. The phone lies flat on the table and is the board: tilt it and a marble
+ * 🔮 Canica, from the Bolita prototype. The phone lies flat on the table and is the board: tilt it and a marble
  * (neon, water, galaxy, electric or fire, to match the world) rolls through five themed courses to the glowing hole. No mazes to get lost in: the way is
  * clear, the trick is getting along it. Bumpers, black holes, conveyor belts, spinning bars, pistons,
  * lava, lasers and sparks, a little harder each stage. Three lives, four minutes.
@@ -17,11 +17,12 @@ import { stagePoints, runScore } from './engine.js';
  * takes 20. A run you don't finish is worth 10 per stage cleared (lives still count).
  *
  * Parts: the texts; the courses (hand-made, in a portrait 8 × 13 frame, turned for landscape); the game
- * (fixed-step physics against segments, arcs and discs); the input (tilt, keys, drag); the view (flat 2D
+ * (fixed-step physics against segments, arcs and discs); the input (the phone's tilt); the view (flat 2D
  * neon canvas, galaxy marble, sparks and light on every hit, sound) and the cards.
  *
  * Address options: ?lang=en|pt, ?stage=3 (start at a later stage), ?order=fire,galaxy,neon,water,electric (fix the
  * order of the worlds; normally it is random), ?seed=123 (the same courses every time), ?vmax=5 (top speed, cells per second).
+ * ?debug=1 (frames per second and board rebuilds, bottom left).
  */
 
 /* ================================================================== */
@@ -34,6 +35,8 @@ import { stagePoints, runScore } from './engine.js';
  */
 
 const Q = new URLSearchParams(location.search);
+const DBG = Q.get('debug') === '1';
+const dbg = { rebuilds: 0, frames: 0, t0: 0, fps: 0, el: null };
 /** The language: `?lang=en` in the address, else the one the site saved on this phone, else Spanish. */
 const LANG = TEXTS[getLang()] ? getLang() : 'es';
 const UI = TEXTS[LANG].ui;
@@ -107,7 +110,7 @@ const TAU = Math.PI * 2;
 const W0 = 8, H0 = 13;
 const THEME_STYLE = {
   neon: { hue: '#f2f8ff', bump: '#ff5d73' }, water: { hue: '#3ab8ff', bump: '#7fe0ff' }, galaxy: { hue: '#b07bff', bump: '#ffd23f' },
-  electric: { hue: '#4fd8ff', bump: '#ffe14f' }, fire: { hue: '#ff5a36', bump: '#ffd23f' },
+  jungle: { hue: '#8a5a2b', bump: '#e8402e' }, fire: { hue: '#ff5a36', bump: '#ffd23f' },
 };
 /**
  * The balance knobs, one place: each world's difficulty comes from these. Tuned with simulated players (160 full
@@ -138,7 +141,7 @@ const TUNE = {
 };
 if (window.__tune) Object.assign(TUNE, window.__tune);
 const DIFF = d => ({ budget: 5 + 3 * (d - 1), sp: 0.7 + 0.08 * d, pull: 0.75 + 0.07 * d, beamOn: Math.min(0.55, 0.35 + 0.04 * d) * TUNE.beamOn, beamPeriod: 2.7 - 0.1 * d });
-/** A jagged wall: teeth `amp` either side of x, every `step` from y0 to y1 (the sharp electric walls). */
+/** A jagged wall: teeth `amp` either side of x, every `step` from y0 to y1. */
 function zigzag(x, y0, y1, step, amp, sign) {
   const pts = [], dir = Math.sign(y1 - y0);
   for (let k = 0, y = y0; dir > 0 ? y <= y1 + 1e-9 : y >= y1 - 1e-9; k++, y += dir * step) pts.push([x + (k % 2 ? -sign : sign) * amp, y]);
@@ -262,7 +265,7 @@ const STRUCTURES = {
     }
     return { walls, polys, wells, rings, rocks, start, goal, chokes };
   },
-  electric(d, r) {
+  jungle(d, r) {
     // a circuit board, laid out fresh each time: 3 or 4 columns; every divider is drawn in its own style
     // (sawtooth, castellated, a trace that jogs at 45°, or a comb of pins); the way crosses at alternate
     // ends; IC chips sit against the walls and narrow the columns
@@ -623,11 +626,11 @@ const CATALOG = {
   neon: [['hole', 1], ['sweep', 1]],
   water: [['eddy', 1], ['fall', 1]],
   galaxy: [['orbiter', 2]],   // only asteroids and black holes in space: from difficulty 2, an asteroid circles a hole
-  electric: [['spark', 1], ['beam', 2]],
+  jungle: [['spark', 1], ['beam', 2]],
   fire: [],
 };
 /** How many of each hard thing a course may have at difficulty d. */
-const HAZ_CAP = { hole: d => 1 + Math.floor(d / 2), sweep: d => 1 + Math.floor(d / 2), eddy: d => 1 + Math.floor(d / 2), fall: d => 1 + Math.floor(d / 3), spark: d => (d >= 5 ? 2 : 1), beam: d => (d >= 4 ? 2 : 1) };   // electric: 1, 2, 2, 3, 4 zappers at d1…d5
+const HAZ_CAP = { hole: d => 1 + Math.floor(d / 2), sweep: d => 1 + Math.floor(d / 2), eddy: d => 1 + Math.floor(d / 2), fall: d => 1 + Math.floor(d / 3), spark: d => (d >= 5 ? 2 : 1), beam: d => (d >= 4 ? 2 : 1) };   // jungle: 1, 2, 2, 3, 4 zappers at d1…d5
 const HAZ_LIST = { hole: 'holes', sweep: 'sweeps', eddy: 'wells', fall: 'falls', spark: 'sparks', beam: 'lasers' };
 const capped = (C, k, d) => HAZ_CAP[k] && (C[HAZ_LIST[k]] || []).length >= HAZ_CAP[k](d);
 /**
@@ -693,7 +696,7 @@ function placeHazards(C, th, d, r, df) {
     }
   }
   // bumpers along the road, free: 2 + d of them, in slots not taken (they help as much as they hinder)
-  let extra = { neon: 2 + Math.ceil(d / 2), water: 1 + Math.floor(d / 2), galaxy: 1 + Math.floor(d / 2), electric: 1, fire: 0 }[th];   // the world's one kind of bumper
+  let extra = { neon: 2 + Math.ceil(d / 2), water: 1 + Math.floor(d / 2), galaxy: 1 + Math.floor(d / 2), jungle: 1, fire: 0 }[th];   // the world's one kind of bumper
   const bumpKind = th === 'galaxy' ? 'drift' : 'bumper';   // in space the bumpers are asteroids drifting across the way
   for (const i of order) { if (extra <= 0) break; if (used.has(i)) continue; const p = pts.find(q => q.s >= slots[i] + 0.7) || pts[pts.length - 1]; if (HAZ[bumpKind].place(C, p, r, df)) { extra--; used.add(i); } }
   // (no turning gate any more: at most two hard things per world)
@@ -751,10 +754,10 @@ function boxOf(w) {
  * Stage `i` ready to play on a board `aspect` tall per wide: on a landscape board the course is turned
  * a quarter, (x, y) → (y, 8 − x), so it fills the screen either way.
  */
-/** Par time of a course: 2 s + a brisk roll along its way (2.4 cells/s), to the second. */
+/** Par time of a course: 2 s + a brisk roll along its way (2 cells/s; 2.4 until the ball slowed, 2026-11-29), to the second. */
 function parOf(C) {
   let L = 0; for (let k = 1; k < C.route.length; k++) L += Math.hypot(C.route[k][0] - C.route[k - 1][0], C.route[k][1] - C.route[k - 1][1]);
-  return Math.max(8, Math.round(2 + L / 2.4));
+  return Math.max(8, Math.round(2 + L / 2));
 }
 function buildStage(ti, d, aspect) {
   const C = generateCourse(ti, d, RUN_SEED), rot = aspect < 0.85;
@@ -827,10 +830,10 @@ function buildStage(ti, d, aspect) {
 /* ================================================================== */
 let BOMB_R = 0.45, BURN_R = 0.45, BURN_T = 2.4;
 const PULSE_PUSH = 10, SWEEP_AMP = 1.35, PLUNGE_T = 0.75, FALL_PULL = 0, FALL_PULL_W = 0.9, DT = 1 / 120, WALL_T = 0.14, BALL_R = 0.28, GOAL_R = 0.38, SPARK_R = 0.19, BOOST_R = 0.36, PISTON_T = 0.22, SPIN_T = 0.18;
-const G_ACC = 20, FRICTION = 0.9, VMAX = Math.max(1, Math.min(15, Number(Q.get('vmax')) || 5)), REST = 0.32, PULL = 9, BUMP_KICK = 3.4, LIVES = 3;
+const G_ACC = 15, FRICTION = 0.9, VMAX = Math.max(1, Math.min(15, Number(Q.get('vmax')) || 4)), REST = 0.32, PULL = 9, BUMP_KICK = 3.4, LIVES = 3;
 const BOOST_T = 2.6, BOOST_MUL = 1.45, STAGE_PTS = 20, LIFE_PTS = 3;
 /** The goal of each world: one of its own colours, kept apart from the holes and hazards. */
-const GOAL_COL = { neon: '#ffd84d', water: '#7ff9ff', galaxy: '#ff6fd8', electric: '#ffe14f', fire: '#ffd23f' };
+const GOAL_COL = { neon: '#ffd84d', water: '#7ff9ff', galaxy: '#ff6fd8', jungle: '#ffd84d', fire: '#ffd23f' };
 /** A bumper's cap: its colour, lit from the top left, darker at the far rim (drawn once per colour). */
 const capCache = new Map();
 function capSprite(col) {
@@ -846,17 +849,17 @@ function capSprite(col) {
   return c;
 }
 /** Turbo, per world: its colour and the colour of its icon. */
-const BOOST_LOOK = { neon: { col: '#2ee6d6', ink: '#e8fffd' }, water: { col: '#5fd0ff', ink: '#eafaff' }, galaxy: { col: '#ffd23f', ink: '#fff6d0' }, electric: { col: '#ffe14f', ink: '#fffbe0' }, fire: { col: '#ff8a1a', ink: '#ffd27a' } };
-const THEME_I = { neon: 0, water: 1, galaxy: 2, electric: 3, fire: 4 };
+const BOOST_LOOK = { neon: { col: '#2ee6d6', ink: '#e8fffd' }, water: { col: '#5fd0ff', ink: '#eafaff' }, galaxy: { col: '#ffd23f', ink: '#fff6d0' }, jungle: { col: '#9dff3a', ink: '#f2ffe0' }, fire: { col: '#ff8a1a', ink: '#ffd27a' } };
+const THEME_I = { neon: 0, water: 1, galaxy: 2, jungle: 3, fire: 4 };
 const FALL_T = 0.7, SINK_T = 0.75, INTRO_T = 0.55, READY_STEP = 0.7, SAFE_T = 1.4;
 const HIT_R = BALL_R + WALL_T / 2;
 const SLOPE_W = 0.6, SLOPE_PULL = 3.2, SKIM_V = 5.2;   // the dip around a cup: how wide, how strong; above this speed you skim over
 
 let S = null;
 /** Everything about the run. `phase`: menu, ready, play, fall, sink, intro, paused, over. */
-const THEME_KEYS = ['neon', 'water', 'galaxy', 'electric', 'fire'];
+const THEME_KEYS = ['neon', 'water', 'galaxy', 'jungle', 'fire'];
 function runOrder() {
-  const asked = (Q.get('order') || '').split(',').map(k => THEME_KEYS.indexOf(k.trim())).filter(k => k >= 0);
+  const asked = (Q.get('order') || '').split(',').map(k => THEME_KEYS.indexOf(k.trim() === 'electric' ? 'jungle' : k.trim())).filter(k => k >= 0);   // (electric: the jungle's old name)
   if (asked.length === 5 && new Set(asked).size === 5) return asked;
   const o = [0, 1, 2, 3, 4]; for (let k = o.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [o[k], o[j]] = [o[j], o[k]]; }
   return o;
@@ -1002,10 +1005,10 @@ function step() {
     S.readyT += DT;
     if (S.calibrate && S.readyT > READY_STEP * 1.5) calSamples.push([rawTilt.x, rawTilt.y]);
     const n = Math.floor(S.readyT / READY_STEP);
-    if (n !== S.tick) { S.tick = n; if (n < 3) { toast(String(3 - n), S.calibrate ? UI.boFlat : '', true); sfx.tick(false); } }
+    if (n !== S.tick) { S.tick = n; if (n < 3) { toast(String(3 - n), S.calibrate ? UI.boFlat : '', true); sfx.tick(false); buzz(15); } }
     if (S.readyT >= READY_STEP * 3) {
       if (S.calibrate) finishCalibration();
-      S.phase = S.after; S.tick = -1; toast(UI.boGo); sfx.tick(true);
+      S.phase = S.after; S.tick = -1; toast(UI.boGo); sfx.tick(true); buzz(45);
     }
     return;
   }
@@ -1166,8 +1169,8 @@ function loseLife(kind, x, y) {
     hole: ['#ff2e88', UI.boFell, sfx.fall],
     well: th === 'water' ? ['#3ab8ff', UI.boWhirl, sfx.suck] : ['#b07bff', UI.boSucked, sfx.suck],
     lava: ['#ff5a36', UI.boLava, sfx.lava],
-    zap: th === 'electric' ? ['#4fd8ff', UI.boShock, sfx.zap] : th === 'fire' ? ['#ff7a1a', UI.boBurn, sfx.lava] : ['#ff8a3d', UI.boZap, sfx.zap],
-    laser: th === 'electric' ? ['#4fd8ff', UI.boShock, sfx.zap] : th === 'fire' ? ['#ff7a1a', UI.boBurn, sfx.lava] : ['#ff2e4d', UI.boLaser, sfx.zap],
+    zap: th === 'jungle' ? ['#ffd23f', UI.boSting, sfx.zap] : th === 'fire' ? ['#ff7a1a', UI.boBurn, sfx.lava] : ['#ff8a3d', UI.boZap, sfx.zap],
+    laser: th === 'jungle' ? ['#7fbf3a', UI.boThorns, sfx.zap] : th === 'fire' ? ['#ff7a1a', UI.boBurn, sfx.lava] : ['#ff2e4d', UI.boLaser, sfx.zap],
   }[kind];
   C[2](); burst(x, y, C[0], kind === 'hole' ? 8 : 22); flash(x, y, kind === 'hole' ? 0.9 : 1.8, C[0]);
   toast(C[1], S.lives === 1 ? UI.boLastLife : '');
@@ -1184,7 +1187,6 @@ function stageCleared() {
   if (S.cleared >= STAGES.length) { finish(true); return; }
   loadStage(S.stageIdx + 1);
   S.phase = 'intro'; S.animT = -1;
-  const [a, b] = UI.boStages[S.stage.i].split('|'); toast(a, b); hint(UI.boTips[S.stage.i], 5500);
 }
 /** The score: each cleared stage 20 inside its par, down to 10 at twice the par; 3 off per life lost (max 100). */
 function scoreOf() {
@@ -1192,14 +1194,13 @@ function scoreOf() {
 }
 
 /* ================================================================== */
-/* Input: the tilt of the phone, keys and a drag stick                 */
+/* Input: the tilt of the phone                                       */
 /* ================================================================== */
 const MAX_DEG = 32, DEAD_DEG = 1.0;
 const rawTilt = { x: 0, y: 0 };      // degrees, turned to the screen's axes
 const tilt = { x: 0, y: 0 };         // what the physics reads: the sine of the tilt, smoothed
 let calib = { x: 0, y: 0 }, calSamples = [], tiltSeen = false, tiltMode = false;
 const keys = new Set();
-let drag = null;
 const isCoarse = matchMedia('(pointer: coarse)').matches;
 
 function onOrientation(e) {
@@ -1221,6 +1222,27 @@ async function askTilt() {
   } catch (_) { return false; }
   return true;
 }
+/** Lifted (the owner, 2026-11-29): past LIFT_DEG from the level the run paused itself and asks to lay the phone flat;
+ *  held within FLAT_DEG for a moment, a 3, 2, 1 brings it back. */
+const LIFT_DEG = 45, FLAT_DEG = 15, FLAT_HOLD = 0.4;
+const liftOff = () => [rawTilt.x - calib.x, rawTilt.y - calib.y];
+function watchLift(dt) {
+  if (!S || !tiltMode || keys.size) return;
+  const [dx, dy] = liftOff(), a = Math.hypot(dx, dy);
+  if (!S.lifted && (S.phase === 'play' || (S.phase === 'ready' && !S.calibrate)) && a > LIFT_DEG) {
+    S.before = S.phase === 'ready' ? S.after : S.phase; S.phase = 'paused'; S.lifted = true; S.flatT = 0;
+    showCard({ emoji: '📱', title: UI.boLifted, body: `<div class="cm-level" id="cLevel"><i></i></div><p class="nota">${UI.boLiftedBody}</p>` });
+    sfx.tick(false); buzz([30, 40, 30]);
+  }
+  if (!S.lifted) return;
+  const lv = document.getElementById('cLevel'), k = Math.min(1, a / LIFT_DEG), ux = a ? dx / a : 0, uy = a ? dy / a : 0;
+  if (lv) { lv.firstElementChild.style.transform = `translate(${ux * k * 34}px, ${uy * k * 34}px)`; lv.classList.toggle('ok', a < FLAT_DEG); }
+  S.flatT = a < FLAT_DEG ? S.flatT + dt : 0;
+  if (S.flatT >= FLAT_HOLD) {   // flat again: the full 3, 2, 1, each beat a tick and a buzz
+    S.lifted = false; hideCard(); wake();
+    S.after = S.before || 'play'; S.phase = 'ready'; S.readyT = 0; S.tick = -1; S.calibrate = false; calSamples = [];
+  }
+}
 function finishCalibration() {
   if (calSamples.length) {
     const ax = calSamples.reduce((s, v) => s + v[0], 0) / calSamples.length, ay = calSamples.reduce((s, v) => s + v[1], 0) / calSamples.length;
@@ -1229,13 +1251,13 @@ function finishCalibration() {
   calSamples = []; S.calibrate = false;
 }
 const degToTilt = d => { const a = Math.abs(d) < DEAD_DEG ? 0 : Math.max(-MAX_DEG, Math.min(MAX_DEG, d - Math.sign(d) * DEAD_DEG)); return Math.sin(a * Math.PI / 180); };
-/** The tilt the physics should feel this frame: keys or a drag win over the phone. */
+/** The tilt the physics should feel this frame: the phone's (the owner, 2026-11-29: tilt only, no keys, no drag).
+ *  `keys` stays only for the end-to-end tests, which press them through window.__marble. */
 function readTilt(dt) {
   let tx = 0, ty = 0;
   const kx = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0);
   const ky = (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0);
   if (kx || ky) { const l = Math.hypot(kx, ky); tx = kx / l * 0.36; ty = ky / l * 0.36; }
-  else if (drag && drag.on) { tx = drag.vx * 0.42; ty = drag.vy * 0.42; }
   else if (tiltMode) { tx = degToTilt(rawTilt.x - calib.x); ty = degToTilt(rawTilt.y - calib.y); }
   const k = 1 - Math.exp(-dt * 16);
   tilt.x += (tx - tilt.x) * k; tilt.y += (ty - tilt.y) * k;
@@ -1243,25 +1265,9 @@ function readTilt(dt) {
 addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') { togglePause(); return; }
   if (!card.hidden && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); cBtn.click(); return; }
-  if (/^(Arrow|Key[WASD])/.test(e.code)) { keys.add(e.code); e.preventDefault(); }
 });
-addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
 const cv = document.getElementById('cv');
-cv.addEventListener('pointerdown', e => {
-  if (!S || card.hidden === false) return;
-  cv.setPointerCapture(e.pointerId); audio();
-  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, vx: 0, vy: 0, on: true };
-});
-cv.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return;
-  const R = Math.min(L.W, L.H) * 0.17;
-  let dx = (e.clientX - drag.x0) / R, dy = (e.clientY - drag.y0) / R; const l = Math.hypot(dx, dy);
-  if (l > 1) { dx /= l; dy /= l; }
-  drag.vx = dx; drag.vy = dy;
-});
-const endDrag = e => { if (drag && e.pointerId === drag.id) drag = null; };
-cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerdown', () => { if (S) audio(); });   // a tap still wakes the sound
 
 /* ================================================================== */
 /* The view: flat 2D neon, cheap enough for a phone                    */
@@ -1271,7 +1277,7 @@ cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', 
  * faint one under a thin bright one) or a cached soft sprite; the still board is drawn once per stage;
  * the canvas is capped at about 1.6 million pixels.
  */
-const wrap = document.getElementById('wrap'), ctx = cv.getContext('2d', { desynchronized: true });
+const wrap = document.getElementById('wrap'), ctx = cv.getContext('2d');   // (not desynchronized: a phone then showed frames half drawn, a flicker no screen recording caught)
 const bg = document.createElement('canvas'), bctx = bg.getContext('2d');
 const L = { W: 300, H: 400, DPR: 1, cs: 40, ox: 0, oy: 0 };
 const parts = [], trail = [], flashes = [];
@@ -1299,7 +1305,7 @@ function fit() {
   L.cs = Math.min((L.W - pad * 2) / st.W, (L.H - pad * 2) / st.H);
   L.ox = (L.W - L.cs * st.W) / 2; L.oy = (L.H - L.cs * st.H) / 2;
   shadeCache = null;
-  renderBoard();
+  renderBoard(); dbg.rebuilds++;
 }
 const X = v => L.ox + v * L.cs, Y = v => L.oy + v * L.cs;
 /** A wall into a path, in screen units. */
@@ -1368,10 +1374,10 @@ const THEMES = {
     }) },
   galaxy: { halo: '#b07bff', rim: '#d9b8ff', dust: ['#ffffff', '#d9b8ff'],
     tile: makeTile(42, '#0a0424', ['rgba(138,77,255,0.55)', 'rgba(255,46,136,0.45)', 'rgba(46,230,214,0.35)', 'rgba(90,60,255,0.5)'], stars) },
-  electric: { halo: '#4fd8ff', rim: '#e6fbff', dust: ['#ffffff', '#9ff0ff'],
-    tile: makeTile(23, '#050c30', ['rgba(42,92,255,0.6)', 'rgba(79,216,255,0.45)', 'rgba(160,120,255,0.35)'], (g, r, N) => {
-      g.strokeStyle = 'rgba(180,240,255,0.55)'; g.lineWidth = 1;
-      for (let k = 0; k < 6; k++) { let x = r() * N, y = r() * N; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 6; j++) { x += (r() - 0.5) * 22; y += (r() - 0.5) * 22; g.lineTo(x, y); } g.stroke(); }
+  jungle: { halo: '#7fd14a', rim: '#e6ffd0', dust: ['#9dff3a', '#5fae2e', '#d9f7a0'],
+    tile: makeTile(23, '#1d4a16', ['rgba(120,200,60,0.6)', 'rgba(60,140,40,0.55)', 'rgba(200,230,120,0.35)'], (g, r, N) => {
+      g.strokeStyle = 'rgba(230,255,190,0.4)'; g.lineWidth = 1;   // leaf veins
+      for (let k = 0; k < 7; k++) { const x = r() * N, y = r() * N, a = r() * TAU, l = 10 + r() * 16; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
     }) },
   fire: { halo: '#c2410c', rim: '#ffe27a', dust: ['#ffb000', '#ff5a00', '#ffe27a'],
     tile: makeTile(7, '#4a0800', ['rgba(255,90,0,0.8)', 'rgba(255,176,0,0.7)', 'rgba(255,40,0,0.6)', 'rgba(255,226,122,0.55)']) },
@@ -1388,7 +1394,6 @@ function shadeSprite(R) {
   shadeCache = { key, c };
   return c;
 }
-let arcsAt = -1, arcs = [];
 /** The marble of this world. */
 function drawBall(x, y, scale, alpha) {
   const st = S.stage, th = THEMES[st.theme], R = BALL_R * L.cs * scale, px = X(x), py = Y(y);
@@ -1412,22 +1417,7 @@ function drawBall(x, y, scale, alpha) {
   } else ctx.drawImage(shadeSprite(R), px - R - 1, py - R - 1);
   ctx.restore();
   ctx.strokeStyle = boost ? BOOST_LOOK[st.theme].col : th.rim; ctx.lineWidth = Math.max(1.2, R * 0.12); ctx.beginPath(); ctx.arc(px, py, R, 0, TAU); ctx.stroke();
-  const hl = st.theme === 'electric' ? pcbTilt() : [0, 0];   // on the circuit board the highlight slides as you tilt
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(px - R * (0.38 + hl[0] * 0.3), py - R * (0.42 + hl[1] * 0.3), R * 0.13, 0, TAU); ctx.fill();
-  // on top: crackling arcs for the electric marble (new shapes every few hundredths of a second)
-  if (st.theme === 'electric') {
-    if (clock - arcsAt > 0.06) {
-      arcsAt = clock; arcs = [];
-      for (let k = 0; k < 3; k++) { const a = Math.random() * TAU, pts = []; for (let j = 0; j <= 5; j++) { const rr = R * (0.2 + j * 0.27), aa = a + (Math.random() - 0.5) * 0.7; pts.push([Math.cos(aa) * rr, Math.sin(aa) * rr]); } arcs.push(pts); }
-    }
-    ctx.globalCompositeOperation = 'lighter';
-    for (const pts of arcs) {
-      ctx.beginPath(); pts.forEach(([ax, ay], j) => (j ? ctx.lineTo(px + ax, py + ay) : ctx.moveTo(px + ax, py + ay)));
-      ctx.strokeStyle = 'rgba(79,216,255,0.45)'; ctx.lineWidth = Math.max(2, R * 0.22); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, R * 0.07); ctx.stroke();
-    }
-    ctx.globalCompositeOperation = 'source-over';
-  }
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(px - R * 0.38, py - R * 0.42, R * 0.13, 0, TAU); ctx.fill();
   ctx.globalAlpha = 1;
 }
 
@@ -2221,7 +2211,7 @@ function drawWinds(st) {
 }
 /** Checkpoints: a faint dashed line across the way. Crossing it lights it green for a moment, then it stays softly green. */
 /** Checkpoint lines take a light colour from each world's own palette. */
-const CHECK_COL = { neon: '#1f6fd6', water: '#7ff9ff', galaxy: '#d9b8ff', electric: '#7fe8ff', fire: '#ffb347' };
+const CHECK_COL = { neon: '#1f6fd6', water: '#7ff9ff', galaxy: '#d9b8ff', jungle: '#b8f07a', fire: '#ffb347' };
 function drawChecks(st) {
   const cs = L.cs;
   for (const c of st.checks) {
@@ -2248,7 +2238,7 @@ function layerCanvas(c) {
   const g = c.getContext('2d'); g.setTransform(L.DPR, 0, 0, L.DPR, PAR_M * L.DPR, PAR_M * L.DPR); g.clearRect(-PAR_M, -PAR_M, L.W + PAR_M * 2, L.H + PAR_M * 2);
   return g;
 }
-const FLOOR = { neon: 'rgba(30,50,110,0.9)', water: 'rgba(2,16,38,0.85)', galaxy: 'rgba(5,2,18,0.9)', electric: 'rgba(3,6,22,0.86)', fire: 'rgba(22,5,6,0.86)' };
+const FLOOR = { neon: 'rgba(30,50,110,0.9)', water: 'rgba(2,16,38,0.85)', galaxy: 'rgba(5,2,18,0.9)', jungle: 'rgba(8,30,14,0.9)', fire: 'rgba(22,5,6,0.86)' };
 /**
  * The deepest layer, galaxy only: it never moves (no tilt, no drift), so it reads as scenery, not as part
  * of the board. Everything here is very dim: the Milky Way's band, a few far galaxies, a faint nebula, and a
@@ -2310,17 +2300,6 @@ function renderFar(st) {
     for (let k = 0; k < 200; k++) { g.globalAlpha = 0.08 + r() * 0.3; g.fillStyle = r() < 0.15 ? '#c9b6ff' : '#fff'; g.beginPath(); g.arc(rx(), ry(), 0.3 + r() * 0.5, 0, TAU); g.fill(); }
     g.globalAlpha = 1;
   }
-  if (st.theme === 'electric') {   // a circuit board far below (kept, so pulses can run along it)
-    st.traces = [];
-    g.strokeStyle = 'rgba(79,216,255,0.07)'; g.lineWidth = 1.2;
-    for (let k = 0; k < 34; k++) {
-      let x = (rx() - X(0)) / cs, y = (ry() - Y(0)) / cs; const tr = [[x, y]];
-      for (let j = 0; j < 4; j++) { if (r() < 0.5) x += (r() < 0.5 ? -1 : 1) * (0.5 + r()); else y += (r() < 0.5 ? -1 : 1) * (0.5 + r()); tr.push([x, y]); }
-      g.beginPath(); tr.forEach(([a, b], j) => (j ? g.lineTo(X(a), Y(b)) : g.moveTo(X(a), Y(b)))); g.stroke();
-      g.fillStyle = 'rgba(79,216,255,0.14)'; g.beginPath(); g.arc(X(x), Y(y), 1.6, 0, TAU); g.fill();
-      st.traces.push(tr);
-    }
-  }
   if (st.theme === 'fire') {   // cooled black rock, its cracks still glowing
     g.lineCap = 'round';
     for (let k = 0; k < 24; k++) {
@@ -2350,7 +2329,7 @@ function renderBoard() {
   const g = bctx; g.setTransform(L.DPR, 0, 0, L.DPR, 0, 0); g.clearRect(0, 0, L.W, L.H);
   roundRect(g, X(0) - 6, Y(0) - 6, st.W * cs + 12, st.H * cs + 12, 0.7 * cs + 6);
   g.save(); g.clip();
-  if (st.theme === 'electric') renderPcbFloor(st, g);
+  if (st.theme === 'jungle') renderJungleFloor(st, g);
   if (st.theme === 'galaxy') {
     for (const w of st.wells) { const x = X(w.x), y = Y(w.y), gr = g.createRadialGradient(x, y, w.r * cs, x, y, w.R * cs); gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, w.R * cs, 0, TAU); g.fill(); }
     drawWarpGrid(g, st, cs);   // galaxy: the floor grid, sinking into each black hole
@@ -2396,9 +2375,9 @@ function renderBoard() {
     if (w.t === 's' && last && Math.abs(last[0] - w.x1) < 1e-6 && Math.abs(last[1] - w.y1) < 1e-6) path.lineTo(X(w.x2), Y(w.y2)); else addWall(path, w);
     last = w.t === 's' ? [w.x2, w.y2] : null;
   }
-  if (st.theme === 'electric') { renderPcbTop(st); st.flow = st.belts.map(b => makeFlow(b)); return; }   // a real circuit board: rails, solder and chips on their own layer
+  if (st.theme === 'jungle') { renderJungleTop(st, g, path); st.flow = st.belts.map(b => makeFlow(b)); return; }   // wooden walls with vines, mossy stones
   if (st.theme === 'neon') { skyWalls(g, st); st.flow = st.belts.map(b => makeFlow(b)); return; }   // the sky world: banks of cloud
-  const sharp = st.theme === 'electric';
+  const sharp = false;
   const lift = st.theme === 'galaxy' ? 2 : 1;
   g.save(); g.translate(SHADOW.x * cs * lift, SHADOW.y * cs * lift); g.shadowColor = 'rgba(0,0,0,0.9)'; g.shadowBlur = cs * 0.25 * lift;
   g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = Math.max(3, WALL_T * cs * 1.4); g.lineCap = 'round'; g.stroke(path); g.restore();
@@ -2430,7 +2409,7 @@ function stepClip(x, y, w, h, r) {
 }
 /** Draw the back layers, sliding against the tilt (and drifting gently in space). */
 function drawBack(st) {
-  if (st.theme === 'electric') return [0, 0];   // the circuit board is solid: nothing shows through
+  if (st.theme === 'jungle') return [0, 0];   // the jungle floor is solid: nothing shows through
   if (st.theme === 'fire') return [0, 0];   // so is the volcano's rock floor
   if (st.theme === 'neon') return drawSkyBack(st);
   const cs = L.cs, drift = st.theme === 'galaxy' ? clock : 0;
@@ -2636,252 +2615,114 @@ function jagged(x1, y1, x2, y2, n, amp) {
   ctx.lineTo(X(x2), Y(y2));
 }
 
-/* ---------- the electric world as a real circuit board: blue solder mask, copper, tinned rails, solder, chips ---------- */
-const PCB = { rail: document.createElement('canvas'), lit: document.createElement('canvas'), hot: [], slice: -1, fresh: false, capA: -0.8, dome: null, sleeve: null, alu: null, hx: [0, 0, 0, 0, 0], hy: [0, 0, 0, 0, 0], nd: [0, 0, 0, 0] };
-/** The tilt as −1…1 on each axis (what the light, the shadows and the glints follow). */
-const pcbTilt = () => [Math.max(-1, Math.min(1, tilt.x / PCB_TILT)), Math.max(-1, Math.min(1, tilt.y / PCB_TILT))];
-const PCB_TILT = 0.3;
-/** Random numbers that hold for a twentieth of a second, so lightning crackles instead of buzzing. */
-const pcbRng = k => rngFrom((Math.floor(clock * 20) * 7919 + k * 104729 + 13) | 0);
-/** A bolt added to the current path: split in the middle and pushed sideways, again and again (screen units). */
-function pcbBolt(r, x1, y1, x2, y2, jag, it) { ctx.moveTo(x1, y1); pcbSeg(r, x1, y1, x2, y2, jag, it); }
-function pcbSeg(r, x1, y1, x2, y2, jag, it) {
-  if (!it) { ctx.lineTo(x2, y2); return; }
-  const o = (r() - 0.5) * jag, mx = (x1 + x2) / 2 - (y2 - y1) * o, my = (y1 + y2) / 2 + (x2 - x1) * o;
-  pcbSeg(r, x1, y1, mx, my, jag, it - 1); pcbSeg(r, mx, my, x2, y2, jag, it - 1);
-}
-function pcbSprites() {
-  if (PCB.dome) return;
-  const mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-  let c = PCB.dome = mk(32), g = c.getContext('2d'), gr = g.createRadialGradient(12, 12, 1, 16, 16, 16);
-  gr.addColorStop(0, '#f4f8fc'); gr.addColorStop(0.45, '#aab6c4'); gr.addColorStop(1, '#4a5564'); g.fillStyle = gr; g.beginPath(); g.arc(16, 16, 15.2, 0, TAU); g.fill();
-  c = PCB.sleeve = mk(96); g = c.getContext('2d'); gr = g.createRadialGradient(34, 34, 4, 48, 48, 48);   // the capacitor's yellow sleeve, with its dark stripe
-  gr.addColorStop(0, '#fff3a6'); gr.addColorStop(0.5, '#ffe14f'); gr.addColorStop(1, '#a8860c'); g.fillStyle = gr; g.beginPath(); g.arc(48, 48, 47, 0, TAU); g.fill();
-  g.strokeStyle = 'rgba(40,30,0,0.65)'; g.lineWidth = 8; g.beginPath(); g.arc(48, 48, 43, 2.4, 3.9); g.stroke();
-  c = PCB.alu = mk(96); g = c.getContext('2d');   // its brushed aluminium top: a bow-tie of shine
-  if (g.createConicGradient) { gr = g.createConicGradient(0, 48, 48); [[0, '#f4f8fc'], [0.1, '#8d99a8'], [0.25, '#5d6875'], [0.4, '#8d99a8'], [0.5, '#f4f8fc'], [0.6, '#8d99a8'], [0.75, '#5d6875'], [0.9, '#8d99a8'], [1, '#f4f8fc']].forEach(([o, col]) => gr.addColorStop(o, col)); }
-  else { gr = g.createLinearGradient(0, 48, 96, 48); gr.addColorStop(0, '#f4f8fc'); gr.addColorStop(0.5, '#6f7b89'); gr.addColorStop(1, '#f4f8fc'); }
-  g.fillStyle = gr; g.beginPath(); g.arc(48, 48, 47, 0, TAU); g.fill(); g.strokeStyle = 'rgba(30,38,48,0.6)'; g.lineWidth = 2.5; g.stroke();
-}
-/** A soft elliptical light (half-axes a and b in CSS px, turned by rot), drawn once at screen resolution with its strength baked in. */
-function pcbGlow(a, b, rot, rgb, alpha) {
-  const D = L.DPR, c = document.createElement('canvas');
-  c.width = Math.max(2, Math.ceil(Math.hypot(a * Math.cos(rot), b * Math.sin(rot)) * 2 * D)); c.height = Math.max(2, Math.ceil(Math.hypot(a * Math.sin(rot), b * Math.cos(rot)) * 2 * D));
-  const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(rot); g.scale(a * D, b * D);
-  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(${rgb},${alpha})`); gr.addColorStop(0.35, `rgba(${rgb},${alpha * 0.6})`); gr.addColorStop(1, `rgba(${rgb},0)`);
-  g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); return c;
-}
-/** Draw one of those lights centred on (x, y), on whole screen pixels and unscaled. */
-function pcbBlit(c, x, y) { const D = L.DPR; ctx.drawImage(c, Math.round(x * D - c.width / 2) / D, Math.round(y * D - c.height / 2) / D, c.width / D, c.height / D); }
-/** Copy a rectangle of the bright copper onto the board, pixel for pixel. */
-function pcbCopy(x0, y0, x1, y1) {
-  const D = L.DPR, c = PCB.lit; x0 = Math.max(0, Math.round(x0 * D)); y0 = Math.max(0, Math.round(y0 * D)); x1 = Math.min(c.width, Math.round(x1 * D)); y1 = Math.min(c.height, Math.round(y1 * D));
-  if (x1 > x0 && y1 > y0) ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0, x0 / D, y0 / D, (x1 - x0) / D, (y1 - y0) / D);
-}
-/** A round window of bright copper: a disc stepped out of five bands. */
-const PCB_BANDS = [[-1, -0.75, 0.48], [-0.75, -0.4, 0.82], [-0.4, 0.4, 1], [0.4, 0.75, 0.82], [0.75, 1, 0.48]];
-function pcbWindow(cx, cy, r) { for (const [e0, e1, hw] of PCB_BANDS) pcbCopy(cx - r * hw, cy + r * e0, cx + r * hw, cy + r * e1); }
-/** The floor of the board, drawn once: solder mask, copper traces under it, gold vias, white silkscreen. */
-function renderPcbFloor(st, g) {
-  const cs = L.cs, k = cs / 40, r = rngFrom(417 + st.i), x0 = X(0), y0 = Y(0), w = st.W * cs, h = st.H * cs, q = 0.3;
-  const gr = g.createLinearGradient(x0, y0, x0 + w, y0 + h); gr.addColorStop(0, '#0a2452'); gr.addColorStop(1, '#07193e'); g.fillStyle = gr; g.fillRect(x0 - 8, y0 - 8, w + 16, h + 16);
-  for (let n = Math.min(2600, w * h / 90), j = 0; j < n; j++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,20,0.05)'; g.fillRect(x0 + r() * w, y0 + r() * h, 1.2, 1.2); }
-  // traces run straight and jog at 45 degrees, ending in vias; two buses of parallel lines
-  const traces = [], vias = [];
-  for (let n = 0; n < 20; n++) {
-    let x = Math.round(r() * st.W / q) * q, y = Math.round(r() * st.H / q) * q, d = r() < 0.5 ? 0 : 1; const tr = [[x, y]]; vias.push([x, y]);
-    for (let j = 0, m = 2 + (r() * 3 | 0); j < m; j++) { const len = (2 + (r() * 7 | 0)) * q, sg = r() < 0.5 ? -1 : 1; if (d) x += len * sg; else y += len * sg; tr.push([x, y]); const jog = q * (1 + (r() * 2 | 0)); x += jog * (r() < 0.5 ? -1 : 1); y += jog * (r() < 0.5 ? -1 : 1); tr.push([x, y]); if (r() < 0.3) d = 1 - d; }
-    vias.push([x, y]); traces.push(tr);
-  }
-  for (let b = 0; b < 2; b++) { const bx = 0.6 + r() * (st.W - 3), by = 0.6 + r() * (st.H - 4.5), n = 4 + (r() * 2 | 0), sd = r() < 0.5 ? -1 : 1; for (let j = 0; j < n; j++) { const o = j * 0.2; traces.push([[bx + o, by], [bx + o, by + 1.5], [bx + o + sd * 0.6, by + 2.1], [bx + o + sd * 0.6, by + 3.6]]); } }
-  st.traces = traces; st.traceLen = null;
-  const tp = new Path2D(); for (const tr of traces) tr.forEach(([a, b], j) => (j ? tp.lineTo(X(a), Y(b)) : tp.moveTo(X(a), Y(b))));
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  g.save(); g.translate(0.8 * k, k); g.strokeStyle = 'rgba(0,6,30,0.2)'; g.lineWidth = 4 * k; g.stroke(tp); g.restore();
-  g.strokeStyle = '#0f3068'; g.lineWidth = 2.6 * k; g.stroke(tp);
-  g.save(); g.translate(-1.2 * k, -1.2 * k); g.strokeStyle = 'rgba(150,200,255,0.09)'; g.lineWidth = Math.max(0.6, 0.7 * k); g.stroke(tp); g.restore();
-  for (const [a, b] of vias) { const x = X(a), y = Y(b); g.fillStyle = '#5d5536'; g.beginPath(); g.arc(x, y, 3.4 * k, 0, TAU); g.fill(); g.fillStyle = '#857848'; g.beginPath(); g.arc(x - 0.4 * k, y - 0.4 * k, 2.6 * k, 0, TAU); g.fill(); g.fillStyle = '#041026'; g.beginPath(); g.arc(x, y, 1.4 * k, 0, TAU); g.fill(); }
-  // silkscreen: an outline and a name for each chip, a dashed line where each arc will strike, the board's name
-  g.strokeStyle = 'rgba(235,242,255,0.2)'; g.fillStyle = 'rgba(235,242,255,0.22)'; g.lineWidth = Math.max(1, k); g.font = `600 ${Math.max(7, 8 * k)}px ui-monospace, Menlo, monospace`; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  (st.chips || []).forEach(([x, y, cw, ch], j) => { g.strokeRect(X(x) - 3.5 * k, Y(y) - 3.5 * k, cw * cs + 7 * k, ch * cs + 7 * k); g.fillText('U' + (j + 1), X(x) + 2 * k, Y(y) - 6 * k); });
-  st.lasers.forEach((l, j) => {
-    const len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1) || 1, ux = (l.x2 - l.x1) / len, uy = (l.y2 - l.y1) / len;
-    g.strokeStyle = 'rgba(235,242,255,0.45)'; g.setLineDash([4 * k, 4 * k]); g.beginPath(); g.moveTo(X(l.x1 + ux * 0.5), Y(l.y1 + uy * 0.5)); g.lineTo(X(l.x2 - ux * 0.5), Y(l.y2 - uy * 0.5)); g.stroke(); g.setLineDash([]); g.strokeStyle = 'rgba(235,242,255,0.2)';   // where an arc will strike stays easy to see
-    l.led = [l.x1 + ux * 0.78 + uy * 0.45, l.y1 + uy * 0.78 - ux * 0.45];   // a little red light beside the electrode
-    const ex = X(l.led[0]), ey = Y(l.led[1]); g.fillStyle = '#1a1d24'; g.fillRect(ex - 5 * k, ey - 3 * k, 10 * k, 6 * k); g.fillStyle = '#5c1616'; g.fillRect(ex - 3 * k, ey - 2 * k, 6 * k, 4 * k);
-    g.fillStyle = 'rgba(235,242,255,0.22)'; g.fillText('HV' + (j + 1), ex - 5 * k, ey - 6 * k);
-  });
-  g.textAlign = 'center'; g.fillText('BOLITA REV 2.1', X(st.W / 2), Y(st.H) - 8 * k); g.textAlign = 'left';
-  // the same copper, bright: shown each frame only where light falls on it
-  const lc = PCB.lit; lc.width = bg.width; lc.height = bg.height;
-  const lg = lc.getContext('2d'); lg.setTransform(L.DPR, 0, 0, L.DPR, 0, 0); roundRect(lg, X(0), Y(0), w, h, 0.7 * cs); lg.clip();
-  lg.lineJoin = 'round'; lg.lineCap = 'round'; lg.strokeStyle = 'rgba(255,214,140,0.17)'; lg.lineWidth = 1.4 * k; lg.stroke(tp);
-  lg.fillStyle = 'rgba(255,243,207,0.18)'; for (const [a, b] of vias) { lg.beginPath(); lg.arc(X(a), Y(b), 3.2 * k, 0, TAU); lg.fill(); }
-  st.pcbVias = vias;
-}
-/** What stands on the board, drawn once on its own layer: the rails (walls), solder, chips, electrodes. */
-function renderPcbTop(st) {
-  const cs = L.cs, k = cs / 40, c = PCB.rail; c.width = bg.width; c.height = bg.height;
-  const g = c.getContext('2d'); g.setTransform(L.DPR, 0, 0, L.DPR, 0, 0);
-  pcbSprites(); PCB.hot.length = 0;
-  PCB.lampC = pcbGlow(cs * 5.2, cs * 5.2, 0, '170,215,255', 0.09); PCB.mirC = pcbGlow(cs * 1.55, cs * 1.55, 0, '90,170,255', 0.32); PCB.zapC = pcbGlow(cs * 1.1, cs * 1.1, 0, '110,170,255', 0.53);
-  for (const l of st.lasers) l.glow = pcbGlow(Math.hypot(l.x2 - l.x1, l.y2 - l.y1) * cs * 0.7, cs * 1.3, Math.atan2(l.y2 - l.y1, l.x2 - l.x1), '90,170,255', 0.48);
-  const chips = st.chips || [], e = 1e-3;
-  const onChip = (px, py) => chips.some(([x, y, w, h]) => px > x - e && px < x + w + e && py > y - e && py < y + h + e && (Math.abs(px - x) < e || Math.abs(px - x - w) < e || Math.abs(py - y) < e || Math.abs(py - y - h) < e));
-  // the rails: every wall except the outlines of the chips (those are the chips themselves)
-  const path = new Path2D(), seen = new Set(), joints = []; let last = null;
-  for (const w of st.walls) {
-    if (w.t === 's' && onChip(w.x1, w.y1) && onChip(w.x2, w.y2)) { last = null; continue; }
-    if (w.t === 's' && last && Math.abs(last[0] - w.x1) < 1e-6 && Math.abs(last[1] - w.y1) < 1e-6) path.lineTo(X(w.x2), Y(w.y2)); else addWall(path, w);
-    last = w.t === 's' ? [w.x2, w.y2] : null;
-    if (w.t === 's') for (const [x, y] of [[w.x1, w.y1], [w.x2, w.y2]]) { const key = Math.round(x * 100) + ',' + Math.round(y * 100); if (seen.has(key) || x < 0.05 || y < 0.05 || x > st.W - 0.05 || y > st.H - 0.05) continue; seen.add(key); joints.push([x, y, 4]); }
-  }
-  const keep = Math.ceil(joints.length / 70), jn = joints.filter((_, j) => j % keep === 0);
-  st.pcbPath = path; st.pcbWT = Math.max(3, WALL_T * cs);
-  g.lineJoin = 'miter'; g.lineCap = 'square'; g.miterLimit = 10;
-  g.strokeStyle = '#2c3644'; g.lineWidth = st.pcbWT + 2 * k; g.stroke(path); g.strokeStyle = '#8f9db0'; g.lineWidth = st.pcbWT; g.stroke(path);
-  // chips: black epoxy, etched lettering, a dimple at pin 1, silver legs down both long sides with solder at their feet
-  const names = ['BL-4096', 'NE555', 'Z80', 'TL072', '74HC00', 'EEPROM'];
-  chips.forEach(([x, y, w, h], j) => {
-    const px = X(x), py = Y(y), pw = w * cs, ph = h * cs, tall = h >= w, n = Math.max(2, Math.floor((tall ? h : w) / 0.3)), ll = 0.1 * cs, lw = 4.4 * k;
-    for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n;
-      for (const sd of [0, 1]) {
-        const lx = tall ? (sd ? px + pw : px - ll) : px + pw * t - lw / 2, ly = tall ? py + ph * t - lw / 2 : (sd ? py + ph : py - ll);
-        g.fillStyle = '#c3ccd8'; g.fillRect(lx, ly, tall ? ll : lw, tall ? lw : ll); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(lx, ly, tall ? ll : 1.1 * k, tall ? 1.1 * k : ll);
-        const fx = tall ? (sd ? x + w + 0.1 : x - 0.1) : x + w * t, fy = tall ? y + h * t : (sd ? y + h + 0.1 : y - 0.1);
-        if (fx > 0.12 && fy > 0.12 && fx < st.W - 0.12 && fy < st.H - 0.12) jn.push([fx, fy, 2.4]);
-      }
-    }
-    g.fillStyle = '#12151c'; g.fillRect(px, py, pw, ph);
-    g.save(); g.translate(px + pw / 2, py + ph / 2); if (tall) g.rotate(-Math.PI / 2); g.fillStyle = 'rgba(170,180,195,0.55)'; g.font = `600 ${Math.max(7, 9 * k)}px ui-monospace, Menlo, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const name = names[j % names.length]; if (g.measureText(name).width < (tall ? ph : pw) - 14 * k) g.fillText(name, 0, 0); g.restore();
-    g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.arc(px + 8 * k, py + 8 * k, 2.6 * k, 0, TAU); g.fill();
-  });
-  for (const [x, y, rr] of jn) g.drawImage(PCB.dome, X(x) - rr * k, Y(y) - rr * k, rr * 2 * k, rr * 2 * k);
-  st.pcbJoints = jn; st.pcbMetal = jn.concat((st.pcbVias || []).filter(v => v[0] > 0.2 && v[1] > 0.2 && v[0] < st.W - 0.2 && v[1] < st.H - 0.2));
-  // the electrodes at each end of an arc: a ribbed ceramic insulator and a brass tip
-  for (const l of st.lasers) for (const [x, y, a] of [[l.x1, l.y1, Math.atan2(l.y2 - l.y1, l.x2 - l.x1)], [l.x2, l.y2, Math.atan2(l.y1 - l.y2, l.x1 - l.x2)]]) {
-    g.save(); g.translate(X(x), Y(y)); g.rotate(a);
-    g.fillStyle = '#e9ecf0'; g.fillRect(2 * k, -6 * k, 10 * k, 12 * k); g.fillStyle = 'rgba(60,70,90,0.45)'; for (let i = 0; i < 3; i++) g.fillRect((4 + i * 3) * k, -6 * k, k, 12 * k);
-    g.fillStyle = '#c99a3c'; g.beginPath(); g.moveTo(12 * k, -4 * k); g.lineTo(18 * k, 0); g.lineTo(12 * k, 4 * k); g.fill();
-    g.fillStyle = '#ffe9a8'; g.beginPath(); g.moveTo(12 * k, -3 * k); g.lineTo(17 * k, -0.5 * k); g.lineTo(12 * k, -k); g.fill();
+/* ---------- the jungle (replaced the electric world, the owner, 2026-11-29: its lightning flickered on phones) ----------
+ * Everything here is either drawn once per stage (floor, walls, stones) or moves smoothly with the clock: nothing is
+ * picked at random each frame, so nothing can flicker. */
+/** The floor, drawn once: dark soil, fallen leaves in several greens, ferns, a few flowers, patches of sunlight. */
+function renderJungleFloor(st, g) {
+  const cs = L.cs, r = rngFrom(733 + st.i), x0 = X(0), y0 = Y(0), w = st.W * cs, h = st.H * cs;
+  const gr = g.createLinearGradient(x0, y0, x0 + w, y0 + h); gr.addColorStop(0, '#173d1c'); gr.addColorStop(1, '#0e2a14'); g.fillStyle = gr; g.fillRect(x0 - 8, y0 - 8, w + 16, h + 16);
+  for (let n = Math.min(2400, w * h / 90), j = 0; j < n; j++) { g.fillStyle = r() < 0.5 ? 'rgba(255,240,200,0.03)' : 'rgba(0,10,0,0.08)'; g.fillRect(x0 + r() * w, y0 + r() * h, 1.4, 1.4); }
+  const leaf = (x, y, len, a, col) => {
+    g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(-len, 0); g.quadraticCurveTo(0, -len * 0.42, len, 0); g.quadraticCurveTo(0, len * 0.42, -len, 0); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-len * 0.9, 0); g.lineTo(len * 0.9, 0); g.stroke(); g.restore();
+  };
+  const greens = ['rgba(46,110,40,0.55)', 'rgba(70,140,50,0.45)', 'rgba(30,80,30,0.6)', 'rgba(110,150,60,0.35)', 'rgba(140,110,50,0.35)'];
+  for (let k = 0, n = Math.round(st.W * st.H * 2.2); k < n; k++) leaf(x0 + r() * w, y0 + r() * h, cs * (0.12 + r() * 0.2), r() * TAU, greens[(r() * greens.length) | 0]);
+  for (let k = 0, n = Math.round(st.W * st.H * 0.12); k < n; k++) {   // ferns: a stem and its fronds
+    const x = x0 + r() * w, y = y0 + r() * h, a = r() * TAU, l = cs * (0.5 + r() * 0.5);
+    g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = 'rgba(90,170,70,0.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(l, 0); g.stroke();
+    for (let t = 0.15; t < 1; t += 0.12) { const fl = l * 0.28 * (1 - t * 0.7); leaf(l * t, -fl * 0.6, fl * 0.6, -0.9, 'rgba(90,170,70,0.5)'); leaf(l * t, fl * 0.6, fl * 0.6, 0.9, 'rgba(90,170,70,0.5)'); }
     g.restore();
   }
-}
-/** Each frame, over the floor: light on the copper and on the glossy mask, current in the traces, the shadows,
- *  then the layer of rails and chips with the highlights and glints that slide as the board tilts. */
-function drawPcb(st) {
-  const cs = L.cs, k = cs / 40, [tx, ty] = pcbTilt(), sl = Math.floor(clock * 20);
-  PCB.fresh = sl !== PCB.slice; PCB.slice = sl;
-  ctx.save(); stepClip(X(0), Y(0), st.W * cs, st.H * cs, 0.7 * cs);
-  // the copper shows where light falls: under the lamp (its reflection slides with the tilt), round each spark, along each live arc.
-  // The bright copper is a still layer at screen resolution; pieces of it are copied straight across, pixel for pixel (stepped
-  // discs made of plain rectangles: no curved clip, no adding of light, nothing scaled, which is what made this dear).
-  const lx = X(st.W / 2) + tx * st.W * cs * 0.42, ly = Y(st.H / 2) + ty * st.H * cs * 0.42;
-  pcbWindow(lx, ly, cs * 2.2);
-  for (const sp of st.sparks) pcbWindow(X(sp.x), Y(sp.y), cs * 1.6);
-  for (const l of st.lasers) if (l.live) pcbCopy(Math.min(X(l.x1), X(l.x2)) - cs * 0.9, Math.min(Y(l.y1), Y(l.y2)) - cs * 0.9, Math.max(X(l.x1), X(l.x2)) + cs * 0.9, Math.max(Y(l.y1), Y(l.y2)) + cs * 0.9);
-  // the glossy mask: the lamp, and the blue of each spark and live arc mirrored in it (soft lights drawn once at screen size)
-  if (PCB.lampC) {
-    pcbBlit(PCB.lampC, lx, ly);
-    for (const sp of st.sparks) pcbBlit(PCB.mirC, X(sp.x) + tx * cs * 0.3, Y(sp.y) + ty * cs * 0.3);
-    for (const l of st.lasers) if (l.live && l.glow) pcbBlit(l.glow, X((l.x1 + l.x2) / 2) + tx * cs * 0.25, Y((l.y1 + l.y2) / 2) + ty * cs * 0.25);
+  for (let k = 0, n = Math.round(st.W * st.H * 0.08); k < n; k++) {   // small flowers
+    const x = x0 + r() * w, y = y0 + r() * h, col = r() < 0.5 ? '#ff7ab0' : '#ffd84d', fr = cs * 0.06;
+    g.fillStyle = col; for (let j = 0; j < 5; j++) { const a = j * TAU / 5; g.beginPath(); g.arc(x + Math.cos(a) * fr, y + Math.sin(a) * fr, fr * 0.8, 0, TAU); g.fill(); }
+    g.fillStyle = '#fff3b0'; g.beginPath(); g.arc(x, y, fr * 0.6, 0, TAU); g.fill();
   }
-  // shadows: everything stands up from the board, so its shadow shifts as you tilt
-  const sx = (SHADOW.x * 0.75 + tx * 0.12) * cs, sy = (SHADOW.y * 0.75 + ty * 0.12) * cs;
-  ctx.save(); ctx.translate(sx, sy); ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.miterLimit = 10; ctx.strokeStyle = ctx.fillStyle = 'rgba(0,4,18,0.5)'; ctx.lineWidth = st.pcbWT + 2.5 * k; ctx.stroke(st.pcbPath);
-  for (const [x, y, w, h] of st.chips || []) ctx.fillRect(X(x), Y(y), w * cs, h * cs);
-  ctx.lineWidth = 12 * k; ctx.beginPath(); for (const l of st.lasers) { const len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1) || 1, ux = (l.x2 - l.x1) / len * 0.42, uy = (l.y2 - l.y1) / len * 0.42; ctx.moveTo(X(l.x1), Y(l.y1)); ctx.lineTo(X(l.x1 + ux), Y(l.y1 + uy)); ctx.moveTo(X(l.x2), Y(l.y2)); ctx.lineTo(X(l.x2 - ux), Y(l.y2 - uy)); } ctx.stroke();
-  ctx.restore(); ctx.restore();
-  ctx.drawImage(PCB.rail, 0, 0, L.W, L.H);
-  // the rails are bright tinned metal: the highlight runs along the side that faces the lamp, the other side goes dark
-  const o = 1.5 * st.pcbWT / 5.6; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.miterLimit = 10;
-  ctx.save(); ctx.translate(tx * o, ty * o); ctx.strokeStyle = 'rgba(30,40,58,0.7)'; ctx.lineWidth = 2 * k; ctx.stroke(st.pcbPath); ctx.restore();
-  ctx.save(); ctx.translate(-tx * o, -ty * o); ctx.strokeStyle = 'rgba(245,250,255,0.95)'; ctx.lineWidth = 1.7 * k; ctx.stroke(st.pcbPath); ctx.restore();
-  // the chips' bevel: each edge lights up when it faces the lamp
-  ctx.lineWidth = 2.5 * k;
-  for (const [x, y, w, h] of st.chips || []) {
-    const px = X(x), py = Y(y), pw = w * cs, ph = h * cs, d = 1.2 * k;
-    ctx.strokeStyle = `rgba(255,255,255,${0.10 + 0.34 * Math.max(0, -ty)})`; ctx.beginPath(); ctx.moveTo(px, py + d); ctx.lineTo(px + pw, py + d); ctx.stroke();
-    ctx.strokeStyle = `rgba(255,255,255,${0.10 + 0.34 * Math.max(0, -tx)})`; ctx.beginPath(); ctx.moveTo(px + d, py); ctx.lineTo(px + d, py + ph); ctx.stroke();
-    ctx.strokeStyle = `rgba(255,255,255,${0.04 + 0.34 * Math.max(0, ty)})`; ctx.beginPath(); ctx.moveTo(px, py + ph - d); ctx.lineTo(px + pw, py + ph - d); ctx.stroke();
-    ctx.strokeStyle = `rgba(255,255,255,${0.04 + 0.34 * Math.max(0, tx)})`; ctx.beginPath(); ctx.moveTo(px + pw - d, py); ctx.lineTo(px + pw - d, py + ph); ctx.stroke();
+  for (let k = 0; k < 7; k++) {   // sunlight through the canopy: soft warm patches
+    const x = x0 + r() * w, y = y0 + r() * h, rad = cs * (0.8 + r() * 1.2), sg = g.createRadialGradient(x, y, 0, x, y, rad);
+    sg.addColorStop(0, 'rgba(255,240,170,0.13)'); sg.addColorStop(1, 'rgba(255,240,170,0)'); g.fillStyle = sg; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
-  // solder: every blob is a little dome, and the glint slides across it
-  ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath();
-  for (const [x, y, rr] of st.pcbJoints) { const r = rr * k, gx = X(x) - r * 0.25 - tx * r * 0.55, gy = Y(y) - r * 0.25 - ty * r * 0.55; ctx.moveTo(gx + r * 0.3, gy); ctx.arc(gx, gy, r * 0.3, 0, TAU); }
-  ctx.fill();
 }
-/** The capacitor bumper: a yellow sleeve and a brushed aluminium top whose bow-tie shine turns with the tilt. */
-function drawCapacitor(c, px, py, r) {
-  const [tx, ty] = pcbTilt(), tm = Math.hypot(tx, ty);
-  pcbSprites();
-  if (tm > 0.08) { let d = Math.atan2(ty, tx) - PCB.capA; d = ((d + Math.PI) % TAU + TAU) % TAU - Math.PI; if (d > Math.PI / 2) d -= Math.PI; else if (d < -Math.PI / 2) d += Math.PI; PCB.capA += d * 0.25; }   // the bow-tie looks the same turned half way round
-  ctx.drawImage(PCB.sleeve, px - r, py - r, r * 2, r * 2);
-  const ri = r * 0.68; ctx.save(); ctx.translate(px, py); ctx.rotate(PCB.capA); ctx.drawImage(PCB.alu, -ri, -ri, ri * 2, ri * 2); ctx.restore();
-  ctx.strokeStyle = 'rgba(30,38,48,0.6)'; ctx.lineWidth = Math.max(1, r * 0.05); ctx.beginPath(); ctx.moveTo(px - ri * 0.62, py); ctx.lineTo(px + ri * 0.62, py); ctx.moveTo(px, py - ri * 0.62); ctx.lineTo(px, py + ri * 0.62); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(px - r * 0.58 - tx * r * 0.2, py - r * 0.58 - ty * r * 0.2, r * 0.09, 0, TAU); ctx.fill();
-  if (c.flash > 0) glowAt(px, py, r * 2.2, '#ffffff', 0.6 * c.flash);
-}
-/** The arcs between electrodes: thin, white-hot, trembling, violet at the edge; the tips throw off hot metal that
- *  rolls downhill. Before firing, the printed dashed line lights up, the tips spit and the red light blinks. */
-function drawPcbArcs(st, dt) {
-  const cs = L.cs, k = cs / 40, [tx, ty] = pcbTilt();
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  st.lasers.forEach((l, j) => {
-    const len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1) || 1, ux = (l.x2 - l.x1) / len, uy = (l.y2 - l.y1) / len;
-    const ax = X(l.x1 + ux * 0.42), ay = Y(l.y1 + uy * 0.42), bx = X(l.x2 - ux * 0.42), by = Y(l.y2 - uy * 0.42), warn = l.warn && Math.sin(clock * 45) > 0;
-    if (l.led && (l.live || warn)) { const ex = X(l.led[0]), ey = Y(l.led[1]); ctx.fillStyle = '#ff4a4a'; ctx.fillRect(ex - 3 * k, ey - 2 * k, 6 * k, 4 * k); ctx.globalCompositeOperation = 'lighter'; glowAt(ex, ey, 16 * k, '#ff3c3c', 0.7); }
-    ctx.globalCompositeOperation = 'lighter';
-    if (l.live) {
-      ctx.beginPath(); pcbBolt(pcbRng(21 + j * 5), ax, ay, bx, by, 0.2, 5); pcbBolt(pcbRng(22 + j * 5), ax, ay, bx, by, 0.34, 5);
-      ctx.strokeStyle = 'rgba(120,120,255,0.3)'; ctx.lineWidth = 9 * k; ctx.stroke(); ctx.strokeStyle = 'rgba(150,215,255,0.8)'; ctx.lineWidth = 3.2 * k; ctx.stroke();
-      ctx.beginPath(); pcbBolt(pcbRng(21 + j * 5), ax, ay, bx, by, 0.2, 5); ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.2, 1.8 * k); ctx.stroke();
-      glowAt(ax, ay, 12 * k, '#ffffff', 1); glowAt(bx, by, 12 * k, '#ffffff', 1);
-      if (PCB.fresh && PCB.hot.length < 30) for (let n = 0; n < 2; n++) { const first = Math.random() < 0.5, a = Math.random() * TAU, v = 1 + Math.random() * 2.3; PCB.hot.push({ x: first ? l.x1 + ux * 0.42 : l.x2 - ux * 0.42, y: first ? l.y1 + uy * 0.42 : l.y2 - uy * 0.42, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.5 + Math.random() * 0.6 }); }
-    } else if (l.warn) {
-      if (warn) { ctx.setLineDash([4 * k, 4 * k]); ctx.strokeStyle = 'rgba(150,225,255,0.9)'; ctx.lineWidth = Math.max(1.5, 2 * k); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]); }
-      const r = pcbRng(23 + j * 5); ctx.beginPath();
-      for (const [x, y, d] of [[ax, ay, 1], [bx, by, -1]]) for (let n = 0; n < 2; n++) { const a = Math.atan2(uy, ux) + (d < 0 ? Math.PI : 0) + (r() - 0.5) * 1.6, ll = (6 + r() * 12) * k; pcbBolt(r, x, y, x + Math.cos(a) * ll, y + Math.sin(a) * ll, 0.6, 2); }
-      ctx.strokeStyle = 'rgba(150,215,255,0.8)'; ctx.lineWidth = 2.4 * k; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, k); ctx.stroke();
-      glowAt(ax, ay, 8 * k, '#ffffff', 0.8); glowAt(bx, by, 8 * k, '#ffffff', 0.8);
+/** What stands on the floor, drawn once: the walls as wooden rails wound with vines, the blocks as mossy stones. */
+function renderJungleTop(st, g, path) {
+  const cs = L.cs, wt = Math.max(3, WALL_T * cs * 1.25), r = rngFrom(911 + st.i);
+  g.save(); g.translate(SHADOW.x * cs, SHADOW.y * cs); g.strokeStyle = 'rgba(0,10,0,0.45)'; g.lineWidth = wt + 3; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(path); g.restore();
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#3d2612'; g.lineWidth = wt + 2; g.stroke(path);
+  g.strokeStyle = '#8a5a2b'; g.lineWidth = wt; g.stroke(path);
+  g.strokeStyle = 'rgba(255,220,160,0.35)'; g.lineWidth = Math.max(1, wt * 0.25); g.save(); g.translate(-wt * 0.18, -wt * 0.18); g.stroke(path); g.restore();
+  // vines: leaves along every wall, on alternate sides
+  for (const w of st.walls) {
+    if (w.t !== 's') continue;
+    const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1); if (len < 0.2) continue;
+    const ux = (w.x2 - w.x1) / len, uy = (w.y2 - w.y1) / len;
+    for (let t = r() * 0.4; t < len; t += 0.35 + r() * 0.45) {
+      const side = r() < 0.5 ? -1 : 1, px = X(w.x1 + ux * t), py = Y(w.y1 + uy * t), a = Math.atan2(uy, ux) + side * (0.9 + r() * 0.5), l = cs * (0.1 + r() * 0.08);
+      const cx = px + Math.cos(a) * l, cy = py + Math.sin(a) * l;
+      g.fillStyle = r() < 0.5 ? '#4f9e2f' : '#6cbf3a'; g.save(); g.translate(cx, cy); g.rotate(a);
+      g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * 0.5, l, 0); g.quadraticCurveTo(0, l * 0.5, -l, 0); g.fill(); g.restore();
     }
-    ctx.globalCompositeOperation = 'source-over';
-  });
-  if (PCB.hot.length) {
-    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#ffb347'; ctx.lineWidth = Math.max(1, 1.4 * k); ctx.beginPath();
-    for (let i = PCB.hot.length - 1; i >= 0; i--) { const h = PCB.hot[i]; h.t += dt; if (h.t > h.life || h.x < 0.12 || h.y < 0.12 || h.x > st.W - 0.12 || h.y > st.H - 0.12) { PCB.hot.splice(i, 1); continue; } h.vx += tx * 6.5 * dt; h.vy += ty * 6.5 * dt; h.vx *= 1 - 1.5 * dt; h.vy *= 1 - 1.5 * dt; h.x += h.vx * dt; h.y += h.vy * dt; ctx.moveTo(X(h.x), Y(h.y)); ctx.lineTo(X(h.x - h.vx * 0.035), Y(h.y - h.vy * 0.035)); }
-    ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
+  }
+  // the blocks (chips on the circuit board): stones with moss on top
+  for (const [x, y, w, h] of st.chips || []) {
+    const px = X(x), py = Y(y), pw = w * cs, ph = h * cs, rr = Math.min(pw, ph) * 0.25;
+    g.fillStyle = 'rgba(0,10,0,0.4)'; roundRect(g, px + SHADOW.x * cs, py + SHADOW.y * cs, pw, ph, rr); g.fill();
+    const sg = g.createLinearGradient(px, py, px + pw, py + ph); sg.addColorStop(0, '#8b9486'); sg.addColorStop(1, '#4b5548');
+    g.fillStyle = sg; roundRect(g, px, py, pw, ph, rr); g.fill(); g.strokeStyle = '#2e352c'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = 'rgba(110,180,60,0.75)';
+    for (let k = 0, n = Math.round((pw + ph) / cs * 4); k < n; k++) { g.beginPath(); g.arc(px + r() * pw, py + r() * ph * 0.45, cs * (0.04 + r() * 0.07), 0, TAU); g.fill(); }
+    g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px + pw * 0.3, py + ph * 0.55); g.lineTo(px + pw * 0.5, py + ph * 0.7); g.lineTo(px + pw * 0.45, py + ph * 0.9); g.stroke();
   }
 }
-/** A spark on the circuit board: a ball of lightning hanging over it; its arcs jump to the nearest metal
- *  (solder, vias, chip legs, the rails) and each landing glows. */
-function drawPcbZap(st, s, j) {
-  const cs = L.cs, k = cs / 40, px = X(s.x), py = Y(s.y), r = pcbRng(40 + j * 7), flick = 0.75 + 0.25 * r();
-  const hx = PCB.hx, hy = PCB.hy, nd = PCB.nd; let nh = 0;
-  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (PCB.zapC) pcbBlit(PCB.zapC, px, py);
-  // the four nearest bits of metal within reach, and the nearest point of a rail
-  for (const m of st.pcbMetal || []) {
-    const d = (m[0] - s.x) ** 2 + (m[1] - s.y) ** 2; if (d > 3.4 || (nh === 4 && d >= nd[3])) continue;
-    let i = nh < 4 ? nh++ : 3;
-    while (i > 0 && nd[i - 1] > d) { nd[i] = nd[i - 1]; hx[i] = hx[i - 1]; hy[i] = hy[i - 1]; i--; }
-    nd[i] = d; hx[i] = m[0]; hy[i] = m[1];
-  }
-  let best = Infinity, bq = null;
-  for (const w of st.walls) { const q = nearest(w, s.x, s.y), d = Math.hypot(q[0] - s.x, q[1] - s.y); if (d < best) { best = d; bq = q; } }
-  let hits = 0; ctx.beginPath();
-  for (let i = 0; i < nh; i++) { if (r() < 0.75) { hx[hits] = hx[i]; hy[hits] = hy[i]; pcbBolt(r, px, py, X(hx[hits]), Y(hy[hits]), 0.5, 4); hits++; } }
-  if (bq && best < 1.6 && r() < 0.6) { hx[hits] = bq[0]; hy[hits] = bq[1]; pcbBolt(r, px, py, X(bq[0]), Y(bq[1]), 0.5, 4); hits++; }
-  for (let i = hits; i < 4; i++) { const a = r() * TAU, ll = (14 + r() * 16) * k; pcbBolt(r, px, py, px + Math.cos(a) * ll, py + Math.sin(a) * ll, 0.7, 3); }
-  ctx.strokeStyle = 'rgba(120,150,255,0.45)'; ctx.lineWidth = 4 * k; ctx.stroke(); ctx.strokeStyle = 'rgba(225,245,255,0.95)'; ctx.lineWidth = Math.max(1, 1.1 * k); ctx.stroke();
-  for (let i = 0; i < hits; i++) glowAt(X(hx[i]), Y(hy[i]), 5.5 * k, '#ffffff', 0.8);
-  glowAt(px, py, 11 * k, '#ffffff', 1); glowAt(px, py, 6 * k, '#ffffff', 1);
-  ctx.globalCompositeOperation = 'source-over';
-  if (Math.random() < 0.25 && parts.length < MAX_PARTS) { const a = Math.random() * TAU, v = 2 + Math.random() * 3; parts.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.15 + Math.random() * 0.15, t: 0, color: Math.random() < 0.5 ? '#ffffff' : '#7fe8ff', streak: true }); }
+/** A wasp: striped body pointed where it flies, wings as a still blur, a gentle bob (no per-frame randomness). */
+function drawWasp(k) {
+  const cs = L.cs, r = SPARK_R * cs, px = X(k.x), py = Y(k.y) + Math.sin(clock * 5 + k.x * 3) * r * 0.12;
+  const hx = k.x - (k.px ?? k.x), hy = k.y - (k.py ?? k.y); if (Math.hypot(hx, hy) > 1e-4) k.h = Math.atan2(hy, hx); k.px = k.x; k.py = k.y;
+  ctx.fillStyle = 'rgba(0,10,0,0.35)'; ctx.beginPath(); ctx.ellipse(px + SHADOW.x * cs * 2, py + SHADOW.y * cs * 2, r * 1.1, r * 0.6, k.h || 0, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(px, py); ctx.rotate(k.h || 0);
+  ctx.fillStyle = 'rgba(230,245,255,0.45)'; ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1;
+  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(-r * 0.15, sd * r * 0.7, r * 0.75, r * 0.38, sd * 0.5, 0, TAU); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = '#ffc61a'; ctx.beginPath(); ctx.ellipse(-r * 0.35, 0, r * 0.85, r * 0.5, 0, 0, TAU); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.ellipse(-r * 0.35, 0, r * 0.85, r * 0.5, 0, 0, TAU); ctx.clip();
+  ctx.fillStyle = '#1b1405'; for (const sx of [-0.9, -0.5, -0.1]) ctx.fillRect(sx * r - r * 0.1, -r, r * 0.2, r * 2); ctx.restore();
+  ctx.fillStyle = '#1b1405'; ctx.beginPath(); ctx.moveTo(-r * 1.2, -r * 0.08); ctx.lineTo(-r * 1.55, 0); ctx.lineTo(-r * 1.2, r * 0.08); ctx.fill();   // the sting
+  ctx.fillStyle = '#ffc61a'; ctx.beginPath(); ctx.arc(r * 0.6, 0, r * 0.36, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1b1405'; ctx.beginPath(); ctx.arc(r * 0.78, -r * 0.16, r * 0.12, 0, TAU); ctx.arc(r * 0.78, r * 0.16, r * 0.12, 0, TAU); ctx.fill();
+  ctx.restore();
 }
-
+/** A bramble between two stumps: when it is up it hurts, a thick thorny vine; while it is about to come up, a faint
+ *  green shoot shows where (steady, no blinking); down, only the stumps. */
+function drawBramble(l) {
+  const cs = L.cs, x1 = X(l.x1), y1 = Y(l.y1), x2 = X(l.x2), y2 = Y(l.y2), len = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
+  for (const [x, y] of [[x1, y1], [x2, y2]]) {   // the stumps
+    ctx.fillStyle = 'rgba(0,10,0,0.4)'; ctx.beginPath(); ctx.arc(x + SHADOW.x * cs, y + SHADOW.y * cs, cs * 0.15, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#6b4423'; ctx.beginPath(); ctx.arc(x, y, cs * 0.15, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#a8743a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, cs * 0.09, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, cs * 0.04, 0, TAU); ctx.stroke();
+  }
+  if (!l.live && !l.warn) return;
+  const wave = (t, a) => Math.sin(t * Math.PI * 3) * cs * a;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); for (let j = 0; j <= 24; j++) { const t = j / 24, w = wave(t, 0.06); j ? ctx.lineTo(x1 + (x2 - x1) * t + nx * w, y1 + (y2 - y1) * t + ny * w) : ctx.moveTo(x1, y1); }
+  if (!l.live) { ctx.strokeStyle = 'rgba(140,220,90,0.45)'; ctx.lineWidth = Math.max(1.5, cs * 0.04); ctx.stroke(); return; }
+  ctx.strokeStyle = '#2f5d1a'; ctx.lineWidth = Math.max(3, cs * 0.12); ctx.stroke();
+  ctx.strokeStyle = '#5c9a2e'; ctx.lineWidth = Math.max(1.5, cs * 0.06); ctx.stroke();
+  ctx.fillStyle = '#e8e0c0';   // thorns, on alternate sides
+  const n = Math.max(4, Math.round(len / (cs * 0.22)));
+  for (let j = 1; j < n; j++) {
+    const t = j / n, sd = j % 2 ? 1 : -1, w = wave(t, 0.06), bx = x1 + (x2 - x1) * t + nx * w, by = y1 + (y2 - y1) * t + ny * w, tl = cs * 0.11;
+    ctx.beginPath(); ctx.moveTo(bx - (x2 - x1) / len * tl * 0.35, by - (y2 - y1) / len * tl * 0.35); ctx.lineTo(bx + nx * sd * tl, by + ny * sd * tl); ctx.lineTo(bx + (x2 - x1) / len * tl * 0.35, by + (y2 - y1) / len * tl * 0.35); ctx.fill();
+  }
+}
+/** The bumper of the jungle: a red mushroom cap with white spots, squashing a little when it bounces you. */
+function drawMushroom(c, px, py, r) {
+  const g = ctx.createRadialGradient(px - r * 0.35, py - r * 0.4, r * 0.1, px, py, r); g.addColorStop(0, '#ff7a5c'); g.addColorStop(0.6, '#d8301f'); g.addColorStop(1, '#7a130b');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff6ea';
+  for (const [a, d, s2] of [[0.3, 0.55, 0.2], [2.1, 0.5, 0.17], [3.6, 0.6, 0.15], [4.9, 0.45, 0.19], [1.2, 0.15, 0.14]]) { ctx.beginPath(); ctx.arc(px + Math.cos(a) * r * d, py + Math.sin(a) * r * d, r * s2, 0, TAU); ctx.fill(); }
+  if (c.flash > 0) { ctx.strokeStyle = `rgba(255,255,255,${0.7 * c.flash})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, r * 1.08, 0, TAU); ctx.stroke(); }
+}
 function draw(dt) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   if (!S || !S.stage) return;
@@ -2894,7 +2735,6 @@ function draw(dt) {
   const [pfx, pfy] = drawBack(st);
   if (th === 'water') drawCaustics(st);
   ctx.drawImage(bg, 0, 0, L.W, L.H);
-  if (th === 'electric') drawPcb(st);
   const pulse = 0.5 + 0.5 * Math.sin(clock * 4);
   if (st.voids.length) drawLava(st);
   if (th === 'water') { drawRiverFlow(st, dt); drawFalls(st); }
@@ -2945,9 +2785,12 @@ function draw(dt) {
     } else if (th === 'galaxy') {   // a comet: a star with a tail
       ctx.moveTo(px - u * 0.9, py + u * 0.9); ctx.lineTo(px + u * 0.1, py - u * 0.1); ctx.stroke();
       ctx.beginPath(); for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 - Math.PI / 2 + clock, rr = j % 2 ? u * 0.25 : u * 0.6; ctx.lineTo(px + u * 0.25 + rr * Math.cos(a), py - u * 0.25 + rr * Math.sin(a)); } ctx.closePath(); ctx.fill();
-    } else if (th === 'electric') {   // a battery filling up
-      ctx.strokeRect(px - u * 0.45, py - u * 0.75, u * 0.9, u * 1.5); ctx.fillRect(px - u * 0.18, py - u * 0.95, u * 0.36, u * 0.2);
-      const lvl = Math.floor((clock * 3) % 4); for (let j = 0; j < lvl; j++) ctx.fillRect(px - u * 0.3, py + u * 0.5 - j * u * 0.38, u * 0.6, u * 0.26);
+    } else if (th === 'jungle') {   // a leaf, swaying
+      const sw = Math.sin(clock * 3 + s.x) * 0.25;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(-0.6 + sw);
+      ctx.beginPath(); ctx.moveTo(0, -u); ctx.quadraticCurveTo(u * 0.75, 0, 0, u); ctx.quadraticCurveTo(-u * 0.75, 0, 0, -u); ctx.fill();
+      ctx.strokeStyle = 'rgba(40,90,20,0.8)'; ctx.lineWidth = Math.max(1, u * 0.12); ctx.beginPath(); ctx.moveTo(0, -u * 0.8); ctx.lineTo(0, u * 1.15); ctx.stroke();
+      ctx.restore();
     } else if (th === 'fire') {   // a flame, flickering
       const f = 1 + 0.1 * Math.sin(clock * 15);
       ctx.moveTo(px, py - u * f); ctx.quadraticCurveTo(px + u * 0.75, py - u * 0.1, px + u * 0.35, py + u * 0.75); ctx.quadraticCurveTo(px, py + u * 0.95, px - u * 0.35, py + u * 0.75);
@@ -2965,7 +2808,7 @@ function draw(dt) {
     if (c.kind === 'leaf') { drawLeaf(c); continue; }
     const r = c.r * cs * (1 + 0.12 * c.flash), col = st.bump, px = X(c.x), py = Y(c.y);
     if (th === 'neon') { drawSkyBalloon(c, px, py, r); continue; }   // hot-air balloons, seen from above
-    if (th === 'electric') { drawCapacitor(c, px, py, r); continue; }   // a capacitor standing on the circuit board
+    if (th === 'jungle') { drawMushroom(c, px, py, r); continue; }   // a red mushroom that bounces you off
     ctx.drawImage(capSprite(col), px - r, py - r, r * 2, r * 2);
     if (c.flash > 0) glowAt(px, py, r * 2.2, '#ffffff', 0.6 * c.flash);
     ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); glowStroke(col, Math.max(2, cs * 0.06));
@@ -2980,7 +2823,7 @@ function draw(dt) {
     ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.moveTo(x1 - nx * o, y1 - ny * o); ctx.lineTo(x2 - nx * o, y2 - ny * o); ctx.stroke();
   };
   for (const s of st.spinners) {
-    const w = spinnerSeg(s); raisedBar(X(w.x1), Y(w.y1), X(w.x2), Y(w.y2), th === 'electric' ? '#ffe14f' : th === 'neon' ? '#7fd0ff' : '#ff2e88', Math.max(3, SPIN_T * cs));
+    const w = spinnerSeg(s); raisedBar(X(w.x1), Y(w.y1), X(w.x2), Y(w.y2), th === 'jungle' ? '#a8743a' : th === 'neon' ? '#7fd0ff' : '#ff2e88', Math.max(3, SPIN_T * cs));
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(s.x), Y(s.y), cs * 0.06, 0, TAU); ctx.fill();
   }
   // neon blades: a hot tube swinging from its hub, crackling at the tip; a faint arc shows how far it reaches
@@ -3009,15 +2852,15 @@ function draw(dt) {
   }
 
   // beams: electric arcs, flame jets, or plain lasers; a flicker before they fire
-  const beam = th === 'electric' ? ['#4fd8ff', '#ffffff'] : th === 'fire' ? ['#ff7a1a', '#ffe27a'] : ['#ff2e4d', '#ffffff'];
-  if (th === 'electric') drawPcbArcs(st, dt);
-  for (const l of th === 'electric' ? [] : st.lasers) {
+  const beam = th === 'jungle' ? ['#4fd8ff', '#ffffff'] : th === 'fire' ? ['#ff7a1a', '#ffe27a'] : ['#ff2e4d', '#ffffff'];
+  if (th === 'jungle') for (const l of st.lasers) drawBramble(l);
+  for (const l of th === 'jungle' ? [] : st.lasers) {
     const on = l.live, warn = l.warn && Math.sin(clock * 45) > 0;
     for (const [x, y] of [[l.x1, l.y1], [l.x2, l.y2]]) { ctx.fillStyle = on ? beam[0] : beam[0] + '99'; ctx.beginPath(); ctx.arc(X(x), Y(y), cs * 0.11, 0, TAU); ctx.fill(); }
     if (on) {
       ctx.globalCompositeOperation = 'lighter';
       const mx = (l.x1 + l.x2) / 2, my = (l.y1 + l.y2) / 2, len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1);
-      if (th === 'electric') {
+      if (th === 'jungle') {
         glowAt(X(mx), Y(my), len * cs * 0.75, '#4fd8ff', 0.18 + 0.12 * Math.random());   // it lights up the room, flickering
         for (let k = 0; k < 2; k++) { jagged(l.x1, l.y1, l.x2, l.y2, 9, 0.35); glowStroke(beam[0], Math.max(1.5, cs * 0.05)); ctx.strokeStyle = beam[1]; ctx.lineWidth = 1; ctx.stroke(); }
         for (let k = 0; k < 3; k++) {   // short branches forking off
@@ -3036,9 +2879,9 @@ function draw(dt) {
     }
   }
   // sparks: electric sparks, fireballs, or plain sparks
-  const sc1 = th === 'electric' ? '#7fe9ff' : '#ff8a3d', sc2 = th === 'electric' ? '#ffffff' : '#fff6d8';
+  const sc1 = th === 'jungle' ? '#7fe9ff' : '#ff8a3d', sc2 = th === 'jungle' ? '#ffffff' : '#fff6d8';
   for (const k of st.sparks) {
-    if (th === 'electric') { drawPcbZap(st, k, st.sparks.indexOf(k)); continue; }
+    if (th === 'jungle') { drawWasp(k); continue; }
     const r = SPARK_R * cs, px = X(k.x), py = Y(k.y), rot = clock * 6;
     glowAt(px, py, r * 2.6, sc1, 0.7);
     ctx.beginPath();
@@ -3050,7 +2893,7 @@ function draw(dt) {
   let scale = 1, alpha = ee;
   if (S.phase === 'fall') {
     const k = Math.min(1, S.animT / FALL_T);
-    if (S.fallKind === 'hole' || S.fallKind === 'well' || S.fallKind === 'lava') { scale = 1 - 0.9 * k; alpha = 1 - k * 0.7; } else { scale = 1 + 0.6 * k; alpha = (1 - k) * (Math.sin(S.animT * 40) > 0 ? 1 : 0.3); }
+    if (S.fallKind === 'hole' || S.fallKind === 'well' || S.fallKind === 'lava') { scale = 1 - 0.9 * k; alpha = 1 - k * 0.7; } else { scale = 1 + 0.6 * k; alpha = (1 - k) * (th === 'jungle' || Math.sin(S.animT * 40) > 0 ? 1 : 0.3); }
   } else if (S.phase === 'sink') scale = 1 - 0.9 * Math.min(1, S.animT / SINK_T);
   else if (S.phase === 'plunge') { const k = Math.min(1, S.animT / PLUNGE_T); scale = 1 + 0.25 * Math.sin(k * Math.PI * 0.5) - 0.5 * k * k; }   // over the lip, then down
   else if (S.spawnT > 0) scale = 1 + Math.sin((1 - S.spawnT / 0.35) * Math.PI) * 0.25;
@@ -3068,7 +2911,7 @@ function draw(dt) {
     const col = T.dust[Math.floor(Math.random() * T.dust.length)];
     if (th === 'water') parts.push({ x: bx, y: by, vx: (Math.random() - 0.5) * 0.6, vy: -0.4 - Math.random() * 0.6, life: 0.6, t: 0, color: col, bubble: true });
     else if (th === 'fire') { /* the fire trail is shed below, every frame */ }
-    else if (th === 'electric') parts.push({ x: S.x, y: S.y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, life: 0.15, t: 0, color: col, streak: true });
+    else if (th === 'jungle') parts.push({ x: bx, y: by, vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5, life: 0.7, t: 0, color: col, dust: true });
     else parts.push({ x: bx, y: by, vx: -S.vx * 0.15 + (Math.random() - 0.5), vy: -S.vy * 0.15 + (Math.random() - 0.5), life: 0.5, t: 0, color: col, dust: true });
   }
   ctx.globalAlpha = 1;
@@ -3107,13 +2950,6 @@ function draw(dt) {
     else { ctx.globalAlpha = a; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.dust ? Math.max(1, cs * 0.028) : Math.max(1.5, cs * 0.05), 0, TAU); ctx.fill(); }
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  // the drag stick
-  if (drag && drag.on) {
-    ctx.setTransform(L.DPR, 0, 0, L.DPR, 0, 0);
-    const r = wrap.getBoundingClientRect(), ox = drag.x0 - r.left, oy = drag.y0 - r.top, R = Math.min(L.W, L.H) * 0.17;
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox, oy, R, 0, TAU); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.arc(ox + drag.vx * R, oy + drag.vy * R, R * 0.32, 0, TAU); ctx.fill();
-  }
 }
 
 /* ================================================================== */
@@ -3205,9 +3041,10 @@ function hint(text, ms = 6000) {
   hintEl.textContent = text; hintEl.classList.remove('off');
   hintTimer = setTimeout(() => hintEl.classList.add('off'), ms);
 }
-function showCard({ emoji, title, body, btn, onBtn, btn2, onBtn2 }) {
+function showCard({ emoji, title, body, btn, onBtn, btn2, onBtn2, leave = false }) {
+  $('cLeave').hidden = !leave;
   $('cEmoji').textContent = emoji; $('cTitle').textContent = title; $('cBody').innerHTML = body;
-  cBtn.textContent = btn; cBtn.onclick = onBtn;
+  cBtn.hidden = !btn; if (btn) { cBtn.textContent = btn; cBtn.onclick = onBtn; }
   cBtn2.hidden = !btn2; if (btn2) { cBtn2.textContent = btn2; cBtn2.onclick = onBtn2; }
   card.hidden = false;
 }
@@ -3231,8 +3068,10 @@ export async function play(from) {
   tiltMode = tiltSeen && ok;
   calib = { x: 0, y: 0 }; calSamples = [];
   newGame(from); hudShown = ''; hud(true);
-  hint(tiltMode ? UI.boHintTilt : isCoarse ? (ok ? UI.boHintDrag : UI.boNoTilt) : UI.boHintDesk, 3500);
-  const first = S.stage.i, at = S.stageIdx; setTimeout(() => { if (S && S.stageIdx === at && S.phase !== 'over') { const [a, b] = UI.boStages[first].split('|'); toast(a, b); hint(UI.boTips[first], 5500); } }, 3600);
+  if (!tiltMode && !keys.size) {   // a computer, or a phone that keeps its tilt to itself: nothing can move the marble
+    S.phase = 'paused';
+    showCard({ emoji: '📱', title: ok ? UI.boNoTiltTitle : UI.boDeniedTitle, body: `<p class="nota">${ok ? UI.boNoTiltBody : UI.boDeniedBody}</p>`, btn: UI.boBack, onBtn: () => document.getElementById('cLeave').click() });   // (not ok: the phone was asked for its tilt and said no)
+  }
 }
 /** Where the run is, to save it at the start of each stage (C-6): the seed and order rebuild the same courses. */
 const snapshot = () => ({ seed: RUN_SEED, order: S.order, stageIdx: S.stageIdx, lives: S.lives, falls: S.falls, results: S.results, elapsed: S.elapsed });
@@ -3251,11 +3090,12 @@ function finish(won, why) {
 }
 function togglePause() {
   if (!S || S.phase === 'over' || S.phase === 'menu') return;
+  if (S.lifted) return;   // lifted: laying it flat is the way back
   if (S.phase === 'paused') { resume(false); return; }
-  S.before = S.phase === 'ready' ? S.after : S.phase; S.phase = 'paused'; drag = null;
+  S.before = S.phase === 'ready' ? S.after : S.phase; S.phase = 'paused';
   const name = UI.boStages[S.stage.i].split('|')[0];
   showCard({ emoji: '⏸', title: UI.boPaused, body: `<p class="nota">${fmt(UI.boStage, { n: S.stageIdx + 1, m: STAGES.length, name })} · ${mmss(S.stageT)} / ${mmss(S.stage.par)}</p>`,
-    btn: UI.boResume, onBtn: () => resume(false), btn2: tiltMode ? UI.boRecal : '', onBtn2: () => resume(true) });
+    btn: UI.boResume, onBtn: () => resume(false), btn2: tiltMode ? UI.boRecal : '', onBtn2: () => resume(true), leave: true });
 }
 function resume(recal) {
   hideCard(); audio(); wake();
@@ -3272,7 +3112,7 @@ let last = 0, acc = 0;
 function frame(ts) {
   if (!wrap.offsetParent) { last = 0; requestAnimationFrame(frame); return; }
   const dt = Math.min(0.1, last ? (ts - last) / 1000 : 0); last = ts; clock += dt;
-  readTilt(dt);
+  readTilt(dt); watchLift(dt);
   if (S) {
     acc += dt; let n = 0;
     while (acc >= DT && n < 14) { step(); acc -= DT; n++; if (S.phase === 'over') { acc = 0; break; } }
@@ -3281,11 +3121,16 @@ function frame(ts) {
     hud(); roll();
   }
   draw(dt);
+  if (DBG) {
+    dbg.frames++; if (ts - dbg.t0 > 1000) { dbg.fps = Math.round(dbg.frames * 1000 / (ts - dbg.t0)); dbg.frames = 0; dbg.t0 = ts; }
+    if (!dbg.el) { dbg.el = document.createElement('div'); dbg.el.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99;font:12px monospace;color:#0f0;background:#000a;padding:2px 4px;pointer-events:none'; document.body.append(dbg.el); }
+    dbg.el.textContent = `${dbg.fps} fps · rebuilds ${dbg.rebuilds} · ${Math.round(L.W)}×${Math.round(L.H)} @${L.DPR.toFixed(2)}`;
+  }
   requestAnimationFrame(frame);
 }
 new ResizeObserver(layout).observe(wrap);
 // Nothing is built until the page starts a run (play)
 
-window.__cosmicMarble = { get S() { return S; }, generateCourse, setSeed: v => { RUN_SEED = v; }, draw, flowAt, buildCourse: (ti, d) => { S.stage = buildStage(ti, d, boardAspect()); S.stageIdx = d - 1; S.spawn = null; S.t = 0; respawn(); fit(); hud(true); }, tilt, rawTilt, keys, buildStage, STAGES, newGame, loadStage, finish, step, scoreOf, UI, LANG, TEXTS, play, nearest, segDist,
+window.__marble = { get S() { return S; }, generateCourse, setSeed: v => { RUN_SEED = v; }, draw, flowAt, buildCourse: (ti, d) => { S.stage = buildStage(ti, d, boardAspect()); S.stageIdx = d - 1; S.spawn = null; S.t = 0; respawn(); fit(); hud(true); }, tilt, rawTilt, keys, buildStage, STAGES, newGame, loadStage, finish, step, scoreOf, UI, LANG, TEXTS, play, nearest, segDist,
   HIT_R, BALL_R, set tiltMode(v) { tiltMode = v; }, get L() { return L; } };
 requestAnimationFrame(frame);

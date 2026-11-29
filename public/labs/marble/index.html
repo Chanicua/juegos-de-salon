@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#150726">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Canica Cósmica 🔮 · Juegos de Salón</title>
+  <title>Canica 🔮 · Juegos de Salón</title>
   <!-- A lab game (D-395): behind the lab's door (D-281) and not indexed -->
   <script src="../../assets/js/labs-puerta.js"></script>
   <meta name="robots" content="noindex, nofollow">
@@ -72,14 +72,14 @@
   <main class="app" id="app">
     <div class="topbar">
       <a class="back" href="../" id="btn-menu" data-i18n="menu">‹ Laboratorio</a>
-      <div class="tools"><span class="chip" data-i18n="gameChip">🔮 Canica Cósmica</span><span id="sound-slot"></span></div>
+      <div class="tools"><span class="chip" data-i18n="gameChip">🔮 Canica</span><span id="sound-slot"></span></div>
     </div>
 
     <!-- ============ INTRO ============ -->
     <section class="screen stack active" id="screen-intro">
       <div class="intro-hero">
         <span class="icon">🔮</span>
-        <h1 class="display display--xl rainbow" data-i18n="title">Canica Cósmica</h1>
+        <h1 class="display display--xl rainbow" data-i18n="title">Canica</h1>
         <p class="lead" data-i18n="lead"></p>
         <div id="lang-slot"></div>
       </div>
@@ -104,7 +104,7 @@
         <div class="cm-hint off" id="hint"></div>
         <div class="cm-card" id="card" hidden><div class="cm-card-in panel">
           <div class="cm-card-emoji" id="cEmoji"></div><h2 class="display display--lg" id="cTitle"></h2><div class="cm-card-body" id="cBody"></div>
-          <div class="stack" id="cBtns"><button type="button" class="btn btn--yellow" id="cBtn"></button><button type="button" class="btn btn--ghost btn--sm" id="cBtn2" hidden></button></div>
+          <div class="stack" id="cBtns"><button type="button" class="btn btn--yellow" id="cBtn"></button><button type="button" class="btn btn--ghost btn--sm" id="cBtn2" hidden></button><button type="button" class="btn btn--ghost btn--sm" id="cLeave" hidden></button></div>
         </div></div>
       </div>
     </section>
@@ -125,6 +125,6 @@
 
   <script type="module">import './game.js';</script>
   <!-- The cover ends with the site footer (C-17, site-footer.test.mjs) -->
-  <script type="module">import('../../assets/js/site-footer.js').then(m => m.mountFooter(document.getElementById('screen-intro'), { screen: 'cosmic-marble-cover' }));</script>
+  <script type="module">import('../../assets/js/site-footer.js').then(m => m.mountFooter(document.getElementById('screen-intro'), { screen: 'marble-cover' }));</script>
 </body>
 </html>

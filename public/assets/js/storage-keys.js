@@ -16,7 +16,7 @@ export const PROGRESS = [
   // The player: bests, friends, the upload queue
   'jugador:*',
   // Games played, bests, records, streaks and runs on this phone
-  'jugados', 'partidas', 'diario:*', 'aletazo-best', 'memory-best', 'stack-best', 'sudoku:best', 'cosmic-marble:best', '*:record-solo', '*:record-relampago',
+  'jugados', 'partidas', 'diario:*', 'aletazo-best', 'memory-best', 'stack-best', 'sudoku:best', 'marble:best', 'cosmic-marble:best' /* (Canica's name until 2026-11-29: moved on load) */, '*:record-solo', '*:record-relampago',
   '*:days', 'artifacts', 'artilugio-stages', 'play-hours', 'play-marks', 'play-run',
   // Derrape's ghosts: the record run on each circuit (ghost.js)
   'drift:ghost:*',

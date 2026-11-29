@@ -1293,11 +1293,11 @@
     "public/assets/js/manifests/generala.js",
     "public/assets/js/manifests/hangman.js",
     "public/assets/js/manifests/labs/blackjack.js",
-    "public/assets/js/manifests/labs/cosmic-marble.js",
     "public/assets/js/manifests/labs/cryptic.js",
     "public/assets/js/manifests/labs/drift.js",
     "public/assets/js/manifests/labs/fourth-king.js",
     "public/assets/js/manifests/labs/julep.js",
+    "public/assets/js/manifests/labs/marble.js",
     "public/assets/js/manifests/labs/transfer.js",
     "public/assets/js/manifests/labs/twins.js",
     "public/assets/js/manifests/liars-dice.js",
@@ -1531,10 +1531,6 @@
     "public/labs/code/engine-palabra.js",
     "public/labs/code/engine.js",
     "public/labs/code/game.js",
-    "public/labs/cosmic-marble/course.js",
-    "public/labs/cosmic-marble/engine.js",
-    "public/labs/cosmic-marble/game.js",
-    "public/labs/cosmic-marble/rules.js",
     "public/labs/cryptic/clues.js",
     "public/labs/cryptic/engine.js",
     "public/labs/cryptic/flapboard.js",
@@ -1588,6 +1584,10 @@
     "public/labs/julep/game.js",
     "public/labs/julep/rules.js",
     "public/labs/launched.js",
+    "public/labs/marble/course.js",
+    "public/labs/marble/engine.js",
+    "public/labs/marble/game.js",
+    "public/labs/marble/rules.js",
     "public/labs/marquee/marquee.js",
     "public/labs/memory/engine.js",
     "public/labs/memory/game.js",
@@ -1793,7 +1793,6 @@
     "public/labs/chameleon/engine.test.mjs",
     "public/labs/code/engine-palabra.test.mjs",
     "public/labs/code/engine.test.mjs",
-    "public/labs/cosmic-marble/engine.test.mjs",
     "public/labs/cryptic/engine.test.mjs",
     "public/labs/drift/animals.test.mjs",
     "public/labs/drift/audio.test.mjs",
@@ -1815,6 +1814,7 @@
     "public/labs/julep/engine.test.mjs",
     "public/labs/launched.test.mjs",
     "public/labs/listed.test.mjs",
+    "public/labs/marble/engine.test.mjs",
     "public/labs/marquee/marquee.test.mjs",
     "public/labs/memory/engine.test.mjs",
     "public/labs/short-cards.test.mjs",
@@ -1985,8 +1985,6 @@
     "code/lab.mjs",
     "conformance.mjs",
     "contact-sheet.mjs",
-    "cosmic-marble/game.mjs",
-    "cosmic-marble/languages.mjs",
     "cover-gaps.mjs",
     "croc/page.mjs",
     "cryptic/game.mjs",
@@ -2084,6 +2082,8 @@
     "liars-dice/rooms-classic.mjs",
     "liars-dice/shake-clock.mjs",
     "look.mjs",
+    "marble/game.mjs",
+    "marble/languages.mjs",
     "margins-common.mjs",
     "memory/lab.mjs",
     "memory/page.mjs",
@@ -2321,14 +2321,6 @@
       "title": "🔗 Connections (Conexiones)"
     },
     {
-      "path": "docs/games/cosmic-marble.md",
-      "title": "🔮 Cosmic Marble (lab, in Juegos en prueba)"
-    },
-    {
-      "path": "docs/games/cosmic-marble/generation-rules.md",
-      "title": "Bolita: how courses are generated"
-    },
-    {
       "path": "docs/games/croc.md",
       "title": "🐸 Croc! (La Copa game, launched 2026-11-22)"
     },
@@ -2379,6 +2371,14 @@
     {
       "path": "docs/games/liars-dice.md",
       "title": "Diseño: Dudo"
+    },
+    {
+      "path": "docs/games/marble.md",
+      "title": "🔮 Canica (lab, in Juegos en prueba)"
+    },
+    {
+      "path": "docs/games/marble/generation-rules.md",
+      "title": "Bolita: how courses are generated"
     },
     {
       "path": "docs/games/memory.md",
