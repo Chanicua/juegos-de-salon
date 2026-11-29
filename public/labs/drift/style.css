@@ -135,6 +135,11 @@ body.jugando { overflow: hidden; }
   width: 20px; border-radius: var(--r-pill); border-color: rgb(var(--ink-rgb) / 0.55);
   background: linear-gradient(to bottom, rgb(var(--lime-rgb) / 0.55) 0 33%, rgb(var(--red-rgb) / 0.55) 33% 100%);
 }
+/* Backing up (game.js): an «R» at the foot of the pedal */
+.dr-backing .dr-touch--pedal::after {
+  content: 'R'; position: absolute; left: 50%; top: 100%; transform: translate(-50%, var(--s-16));
+  font: 900 var(--fs-120) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text);
+}
 .dr-touch-dot {
   position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
   background: rgb(var(--ink-rgb) / 0.85); box-shadow: var(--shadow-text);

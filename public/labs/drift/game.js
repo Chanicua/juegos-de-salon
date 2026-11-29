@@ -287,6 +287,9 @@ function frame(now) {
     if (g.events.length) g.events.splice(0).forEach(play);
     A.update(g, S.track.crowds);
   } else A.quiet();
+  // Backing up: the pedal's gauge shows «R» (the car's forward speed, along its nose, below zero)
+  const back = g.car.vx * Math.cos(g.car.h) + g.car.vy * Math.sin(g.car.h) < -0.3;
+  if (back !== S.back) { S.back = back; $('#stage').classList.toggle('dr-backing', back); }
   const ghost = G.ghost && g.mode !== 'done' ? poseAt(G.ghost, g.t) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);

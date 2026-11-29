@@ -18,7 +18,7 @@
  *   wheel  «Pro», «Volante y pedal» (the default since the owner's first drive, 2026-11-26): the left thumb
  *          lands anywhere on the left half and slides sideways to steer, as far as `reach` px for full
  *          lock; the right thumb on the right half is the pedal: held, it accelerates; slid down from
- *          where it landed it eases off and then brakes. Lifting a thumb centres the wheel or lets the
+ *          where it landed it eases off and then brakes, full at PEDAL_TRAVEL × reach; stopped, it backs up. Lifting a thumb centres the wheel or lets the
  *          car roll.
  *   stick  «Un dedo»: one thumb anywhere is a stick: sideways steers, up accelerates, down brakes.
  *   auto   «Acelera solo», the 1.1 scheme: the car accelerates by itself, hold a half to turn, both
@@ -59,7 +59,16 @@ const LIFT = 56;
  * @param {number} [o.reach]    px of thumb travel for full steering (and for the stick's full pedal)
  * @param {() => void} [o.onFirst]   called on the first input of a run (the hint leaves)
  */
+/**
+ * The pedal's travel, a share of `reach`: from where the thumb lands (full throttle) to the bottom of
+ * the bar (full brake, and stopped, full reverse). The owner, 2026-11-28: «el modo avanzado no permite
+ * reversa»: at the whole of `reach` (75 px) a thumb near the screen's edge rarely got there, and half a
+ * brake backed the car up too slowly to feel.
+ */
+export const PEDAL_TRAVEL = 0.6;
+
 export function controls(stage, { scheme = 'simple', reach = 75, onFirst = () => {} } = {}) {
+  const travel = Math.round(reach * PEDAL_TRAVEL);
   if (!SCHEMES.includes(scheme)) scheme = 'simple';
   const touches = new Map();   // id → { role, x0, y0, x, y, ring, dot, gx, gy }
   const keys = new Set();
@@ -79,7 +88,7 @@ export function controls(stage, { scheme = 'simple', reach = 75, onFirst = () =>
     const ring = document.createElement('div');
     ring.className = `dr-touch dr-touch--${t.role === 'drive' ? 'steer' : t.role}`;
     const bar = t.role === 'steer' || t.role === 'drive';
-    const size = t.role === 'pedal' ? { width: '', height: `${reach}px` } : bar ? { width: `${2 * reach}px`, height: '' } : { width: `${2 * reach}px`, height: `${2 * reach}px` };
+    const size = t.role === 'pedal' ? { width: '', height: `${travel}px` } : bar ? { width: `${2 * reach}px`, height: '' } : { width: `${2 * reach}px`, height: `${2 * reach}px` };
     Object.assign(ring.style, size);
     const dot = document.createElement('div');
     dot.className = 'dr-touch-dot';
@@ -89,7 +98,7 @@ export function controls(stage, { scheme = 'simple', reach = 75, onFirst = () =>
     const r = stage.getBoundingClientRect();
     // Where the gauge sits, in the stage's coordinates: above the thumb, kept inside the stage
     const half = t.role === 'pedal' ? 20 : reach + 8;
-    const tall = bar ? 20 : t.role === 'pedal' ? reach : 2 * reach;
+    const tall = bar ? 20 : t.role === 'pedal' ? travel : 2 * reach;
     const x = clamp(t.x0 - r.left, half, Math.max(half, r.width - half));
     let y = t.y0 - r.top - LIFT - tall / 2;
     if (y - tall / 2 < 8) y = t.y0 - r.top + LIFT + tall / 2;
@@ -104,7 +113,7 @@ export function controls(stage, { scheme = 'simple', reach = 75, onFirst = () =>
     if (t.role === 'steer' || t.role === 'drive') dx = clamp(t.x - t.x0, -reach, reach);
     if (t.role === 'stick') { dx = clamp(t.x - t.x0, -reach, reach); dy = clamp(t.y - t.y0, -reach, reach); }
     // The pedal's knob starts at the top (held: full throttle) and goes down the bar to full brake
-    if (t.role === 'pedal') dy = clamp(t.y - t.y0, 0, reach) - reach / 2;
+    if (t.role === 'pedal') dy = clamp(t.y - t.y0, 0, travel) - travel / 2;
     t.dot.style.transform = `translate(${dx}px, ${dy}px)`;
   }
   const unmark = t => t.ring?.remove();
@@ -185,9 +194,11 @@ export function controls(stage, { scheme = 'simple', reach = 75, onFirst = () =>
       // Simple: the finger held drives on (a second one brakes instead, below)
       if (t.role === 'drive') throttle = 1;
       if (t.role === 'pedal') {
-        // Held: full throttle; slid down: the throttle eases off over the first third, then the brake comes in
-        throttle = clamp(1 - dy * 3, 0, 1);
-        brake = clamp((dy - 1 / 3) * 1.5, 0, 1);
+        // Held: full throttle; slid down its travel: the throttle eases off over the first third, then the
+        // brake comes in, full at the bottom (and the car stopped, it backs up: engine.js)
+        const down = (t.y - t.y0) / travel;
+        throttle = clamp(1 - down * 3, 0, 1);
+        brake = clamp((down - 1 / 3) * 1.5, 0, 1);
       }
       if (t.role === 'stick') {
         // A little dead zone around where it landed, so a thumb held still does nothing
