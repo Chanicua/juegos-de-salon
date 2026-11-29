@@ -1,13 +1,18 @@
 // Minimal helper to drive headless Chrome over CDP, with no dependencies.
 import { spawn } from 'node:child_process';
-import { writeFileSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
+import { writeFileSync, readFileSync, rmSync, mkdirSync, existsSync as chromeAt } from 'node:fs';
 import { measureSpacing, lacksSpacing, MIN_SPACING } from './spacing-common.mjs';
 import { measureOverlap } from './spacing-common.mjs';
 import { measureMargins } from './margins-common.mjs';
 import { isFolder as isFolder } from './output.mjs';
 import { checkSiteOnce } from './same-tree.mjs';
 // CHROME: another path to the browser (Linux, a cloud session)
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// Without CHROME: the Mac's Chrome, else a cloud session's pre-installed Chromium (found by hand before)
+const CLOUD_CHROME = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
+const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = process.env.CHROME || (chromeAt(MAC_CHROME) || !chromeAt(CLOUD_CHROME) ? MAC_CHROME : CLOUD_CHROME);
+// As root (a cloud container) Chrome will not start sandboxed: it exited at once, reported as a busy profile
+const NO_SANDBOX = process.getuid?.() === 0 ? ['--no-sandbox'] : [];
 import { snapshot, held } from '../agents/flags-snapshot.mjs';
 // The snapshot of Firebase (D-578), then the flags the tests hold at a state of their own (flags-held.json)
 const SNAPSHOT = { ...snapshot(), ...held() };
@@ -91,7 +96,7 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
   rmSync(`${dir}/DevToolsActivePort`, { force: true });
   // The browser in Spanish, like a player in Chile: with the flag browser-lang on, a first visit follows
   // navigator.languages (D-536); `--accept-lang` sets it from the first page, `--lang` does not on Linux
-  const chrome = spawn(CHROME, ['--headless=new', '--accept-lang=es-CL,es', `--remote-debugging-port=${fixed}`, `--window-size=${width},${height + 60}`, '--hide-scrollbars', '--no-first-run', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(CHROME, [...NO_SANDBOX, '--headless=new', '--accept-lang=es-CL,es', `--remote-debugging-port=${fixed}`, `--window-size=${width},${height + 60}`, '--hide-scrollbars', '--no-first-run', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
   alive.add(chrome);
   let exited = false;
   chrome.on('exit', () => { exited = true; alive.delete(chrome); });

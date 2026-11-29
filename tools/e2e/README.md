@@ -8,7 +8,7 @@ fails on any Chrome profile file or any file over 5 MB (D-494).
 
 ## Requirements
 
-- Google Chrome installed at `/Applications/Google Chrome.app` (path in `cdp.mjs`), or another browser with `CHROME=/path/to/chrome`.
+- Google Chrome installed at `/Applications/Google Chrome.app` (path in `cdp.mjs`), or another browser with `CHROME=/path/to/chrome`. In a cloud session it finds the pre-installed Chromium on its own and, as root, starts it with `--no-sandbox`.
 - Node 20 or later (uses native `fetch` and `WebSocket`).
 - The site served at `http://localhost:8765`:
 

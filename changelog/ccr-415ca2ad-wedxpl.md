@@ -4,3 +4,4 @@ level: patch
 - **Canica's course fills the whole screen**, as Derrape's does: the top bar waits under it, ⏸ pauses, and the pause card's «‹ Volver» leads back to the cover with the run kept.
 - **No banner over the course when a stage starts**: the world's name and tip and the opening control hint are gone; the HUD keeps the stage and world.
 - Derrape's full-screen stage now paints the page's background instead of an undefined colour.
+- The end-to-end scripts run in a cloud session with no setup: `cdp.mjs` finds the pre-installed Chromium and starts it with `--no-sandbox` as root (it used to exit at once, reported as a busy profile).
