@@ -751,10 +751,10 @@ function boxOf(w) {
  * Stage `i` ready to play on a board `aspect` tall per wide: on a landscape board the course is turned
  * a quarter, (x, y) → (y, 8 − x), so it fills the screen either way.
  */
-/** Par time of a course: 2 s + a brisk roll along its way (2.4 cells/s), to the second. */
+/** Par time of a course: 2 s + a brisk roll along its way (2 cells/s; 2.4 until the ball slowed, 2026-11-29), to the second. */
 function parOf(C) {
   let L = 0; for (let k = 1; k < C.route.length; k++) L += Math.hypot(C.route[k][0] - C.route[k - 1][0], C.route[k][1] - C.route[k - 1][1]);
-  return Math.max(8, Math.round(2 + L / 2.4));
+  return Math.max(8, Math.round(2 + L / 2));
 }
 function buildStage(ti, d, aspect) {
   const C = generateCourse(ti, d, RUN_SEED), rot = aspect < 0.85;
@@ -827,7 +827,7 @@ function buildStage(ti, d, aspect) {
 /* ================================================================== */
 let BOMB_R = 0.45, BURN_R = 0.45, BURN_T = 2.4;
 const PULSE_PUSH = 10, SWEEP_AMP = 1.35, PLUNGE_T = 0.75, FALL_PULL = 0, FALL_PULL_W = 0.9, DT = 1 / 120, WALL_T = 0.14, BALL_R = 0.28, GOAL_R = 0.38, SPARK_R = 0.19, BOOST_R = 0.36, PISTON_T = 0.22, SPIN_T = 0.18;
-const G_ACC = 20, FRICTION = 0.9, VMAX = Math.max(1, Math.min(15, Number(Q.get('vmax')) || 5)), REST = 0.32, PULL = 9, BUMP_KICK = 3.4, LIVES = 3;
+const G_ACC = 15, FRICTION = 0.9, VMAX = Math.max(1, Math.min(15, Number(Q.get('vmax')) || 4)), REST = 0.32, PULL = 9, BUMP_KICK = 3.4, LIVES = 3;
 const BOOST_T = 2.6, BOOST_MUL = 1.45, STAGE_PTS = 20, LIFE_PTS = 3;
 /** The goal of each world: one of its own colours, kept apart from the holes and hazards. */
 const GOAL_COL = { neon: '#ffd84d', water: '#7ff9ff', galaxy: '#ff6fd8', electric: '#ffe14f', fire: '#ffd23f' };
