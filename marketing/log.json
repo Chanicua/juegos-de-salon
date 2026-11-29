@@ -565,11 +565,11 @@
         "sudoku"
       ],
       "revision": {
-        "fecha": "2026-11-27",
-        "app": "1.52.2",
+        "fecha": "2026-11-29",
+        "app": "1.55.8",
         "al_dia": false,
         "pendiente": [
-          "Shows app 1.7.32 (today 1.52.2) and lists none of today's games beside Sudoku; Sudoku's title, hard-mode subtitle, mistakes line and number keys changed since."
+          "Shows app 1.7.32 (today 1.55.8) and lists none of the 20 cover games beside Sudoku; Sudoku's title, hard-mode subtitle, mistakes line and bigger number keys changed since."
         ]
       }
     }
