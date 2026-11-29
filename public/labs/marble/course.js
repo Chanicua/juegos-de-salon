@@ -22,8 +22,7 @@ import { stagePoints, runScore } from './engine.js';
  *
  * Address options: ?lang=en|pt, ?stage=3 (start at a later stage), ?order=fire,galaxy,neon,water,electric (fix the
  * order of the worlds; normally it is random), ?seed=123 (the same courses every time), ?vmax=5 (top speed, cells per second).
- * To hunt a flicker seen only on a phone (2026-11-29): ?debug=1 (frames per second and board rebuilds, top left),
- * ?pcb=flat (the circuit board without its light: no lamp, no copper windows, no glints), ?glow=0 (no glow round the goal).
+ * ?debug=1 (frames per second and board rebuilds, bottom left), ?pcb=lit (the circuit board's old tilt-driven light, to compare).
  */
 
 /* ================================================================== */
@@ -36,7 +35,9 @@ import { stagePoints, runScore } from './engine.js';
  */
 
 const Q = new URLSearchParams(location.search);
-const DBG = Q.get('debug') === '1', PCB_FLAT = Q.get('pcb') === 'flat', NO_GLOW = Q.get('glow') === '0';
+// The circuit board holds still: its light that followed the tilt (a sliding lamp, copper windows, glints) flickered on
+// phones, and only on phones (the owner tested ?pcb=flat on 2026-11-29: the board stopped flickering). ?pcb=lit brings it back.
+const DBG = Q.get('debug') === '1', PCB_FLAT = Q.get('pcb') !== 'lit';
 const dbg = { rebuilds: 0, frames: 0, t0: 0, fps: 0, el: null };
 /** The language: `?lang=en` in the address, else the one the site saved on this phone, else Spanish. */
 const LANG = TEXTS[getLang()] ? getLang() : 'es';
@@ -1419,7 +1420,7 @@ function drawBall(x, y, scale, alpha) {
   ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(px - R * (0.38 + hl[0] * 0.3), py - R * (0.42 + hl[1] * 0.3), R * 0.13, 0, TAU); ctx.fill();
   // on top: crackling arcs for the electric marble (new shapes every few hundredths of a second)
   if (st.theme === 'electric') {
-    if (clock - arcsAt > 0.06) {
+    if (clock - arcsAt > 1 / PCB_HZ) {   // new shapes six times a second (every 0.06 s flickered on a phone)
       arcsAt = clock; arcs = [];
       for (let k = 0; k < 3; k++) { const a = Math.random() * TAU, pts = []; for (let j = 0; j <= 5; j++) { const rr = R * (0.2 + j * 0.27), aa = a + (Math.random() - 0.5) * 0.7; pts.push([Math.cos(aa) * rr, Math.sin(aa) * rr]); } arcs.push(pts); }
     }
@@ -2647,8 +2648,9 @@ const pcbRaw = () => [Math.max(-1, Math.min(1, tilt.x / PCB_TILT)), Math.max(-1,
  * lamp's reflection, the shadows and the glints jump back and forth (the owner, 2026-11-29: «un efecto on off constante»). */
 const pcbTilt = () => PCB_FLAT ? [0, 0] : PCB.tilt || pcbRaw();
 const PCB_TILT = 0.3;
-/** Random numbers that hold for a twentieth of a second, so lightning crackles instead of buzzing. */
-const pcbRng = k => rngFrom((Math.floor(clock * 20) * 7919 + k * 104729 + 13) | 0);
+/** Random numbers that hold for a sixth of a second (a twentieth until 2026-11-29: on a phone it read as flicker). */
+const PCB_HZ = 6;
+const pcbRng = k => rngFrom((Math.floor(clock * PCB_HZ) * 7919 + k * 104729 + 13) | 0);
 /** A bolt added to the current path: split in the middle and pushed sideways, again and again (screen units). */
 function pcbBolt(r, x1, y1, x2, y2, jag, it) { ctx.moveTo(x1, y1); pcbSeg(r, x1, y1, x2, y2, jag, it); }
 function pcbSeg(r, x1, y1, x2, y2, jag, it) {
@@ -2794,7 +2796,7 @@ function renderPcbTop(st) {
  *  then the layer of rails and chips with the highlights and glints that slide as the board tilts. */
 function drawPcb(st) {
   const [rx, ry] = pcbRaw(), pt = PCB.tilt || (PCB.tilt = [rx, ry]); pt[0] += (rx - pt[0]) * 0.15; pt[1] += (ry - pt[1]) * 0.15;
-  const cs = L.cs, k = cs / 40, [tx, ty] = pcbTilt(), sl = Math.floor(clock * 20);
+  const cs = L.cs, k = cs / 40, [tx, ty] = pcbTilt(), sl = Math.floor(clock * PCB_HZ);
   PCB.fresh = sl !== PCB.slice; PCB.slice = sl;
   ctx.save(); stepClip(X(0), Y(0), st.W * cs, st.H * cs, 0.7 * cs);
   // the copper shows where light falls: under the lamp (its reflection slides with the tilt), round each spark, along each live arc.
@@ -2852,7 +2854,7 @@ function drawPcbArcs(st, dt) {
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   st.lasers.forEach((l, j) => {
     const len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1) || 1, ux = (l.x2 - l.x1) / len, uy = (l.y2 - l.y1) / len;
-    const ax = X(l.x1 + ux * 0.42), ay = Y(l.y1 + uy * 0.42), bx = X(l.x2 - ux * 0.42), by = Y(l.y2 - uy * 0.42), warn = l.warn && Math.sin(clock * 45) > 0;
+    const ax = X(l.x1 + ux * 0.42), ay = Y(l.y1 + uy * 0.42), bx = X(l.x2 - ux * 0.42), by = Y(l.y2 - uy * 0.42), warn = l.warn && Math.sin(clock * 20) > 0;   // blinks three times a second (seven flickered)
     if (l.led && (l.live || warn)) { const ex = X(l.led[0]), ey = Y(l.led[1]); ctx.fillStyle = '#ff4a4a'; ctx.fillRect(ex - 3 * k, ey - 2 * k, 6 * k, 4 * k); ctx.globalCompositeOperation = 'lighter'; glowAt(ex, ey, 16 * k, '#ff3c3c', 0.7); }
     ctx.globalCompositeOperation = 'lighter';
     if (l.live) {
@@ -2942,7 +2944,7 @@ function draw(dt) {
   // the goal
   const gc = st.goal, gr = GOAL_R * cs;
   const GC = GOAL_COL[th], gx = X(gc.x), gy = Y(gc.y);
-  if (!NO_GLOW) glowAt(gx, gy, gr * 3.4, GC, 0.3 + 0.2 * pulse);   // a beacon you can see from anywhere
+  glowAt(gx, gy, gr * 3.4, GC, 0.3 + 0.2 * pulse);   // a beacon you can see from anywhere
   ctx.beginPath(); ctx.arc(gx, gy, gr, 0, TAU); glowStroke(GC, Math.max(2.5, cs * 0.09));
   ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(gx, gy, gr * 0.72, 0, TAU); ctx.stroke();
   ctx.setLineDash([cs * 0.09, cs * 0.09]); ctx.lineDashOffset = -clock * cs * 0.3; ctx.strokeStyle = GC; ctx.lineWidth = 1.5;
