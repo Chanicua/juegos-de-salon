@@ -344,6 +344,11 @@
           "date": "2026-11-26",
           "what": "Ideas round 2026-11-25: Paint Mines 65 starts/0 finishes, Plots 21/0, Sudoku 20/3 while their difficulty variants show 100%: starts logged under the base id, finishes under the variant",
           "commit": null
+        },
+        {
+          "date": "2026-11-29",
+          "what": "Root cause found 2026-11-29: a live record gets its variant only at fin (leerDetalle), so dificultad byVariant puts unfinished starts on the base game",
+          "commit": null
         }
       ],
       "mechanism": null
@@ -1180,6 +1185,11 @@
           "date": "2026-11-28",
           "what": "Documentation round 2026-11-28 read only the stat of public/ and missed the Portuguese share line still naming German (D-514); sent back, it found it but #1973 had merged, so the fix landed in the processes PR",
           "commit": "72bcfbe"
+        },
+        {
+          "date": "2026-11-29",
+          "what": "Documentation round 2026-11-29 read only diff --stat and changelog entries; sent back once, second pass read the non-lab diffs, all docs current",
+          "commit": null
         }
       ],
       "mechanism": {
@@ -1648,12 +1658,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-11-28",
-      "to": "72bcfbea790bb080f79fd4f493e3e461a387cebf"
+      "date": "2026-11-29",
+      "to": "84e89552b32b1df6a245a7023a39010e264bf39b"
     },
     "usability": {
-      "date": "2026-11-28",
-      "to": "72bcfbea790bb080f79fd4f493e3e461a387cebf"
+      "date": "2026-11-29",
+      "to": "84e89552b32b1df6a245a7023a39010e264bf39b"
     },
     "ideas": {
       "date": "2026-11-26",
