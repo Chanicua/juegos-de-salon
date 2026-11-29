@@ -5,3 +5,4 @@ level: patch
 - **No banner over the course when a stage starts**: the world's name and tip and the opening control hint are gone; the HUD keeps the stage and world.
 - Derrape's full-screen stage now paints the page's background instead of an undefined colour.
 - The end-to-end scripts run in a cloud session with no setup: `cdp.mjs` finds the pre-installed Chromium and starts it with `--no-sandbox` as root (it used to exit at once, reported as a busy profile).
+- **Canica's ball rolls 20 % slower** (top speed 4 cells/s, acceleration 15), and each stage's par follows it (2 cells/s).

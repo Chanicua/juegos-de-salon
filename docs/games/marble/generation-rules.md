@@ -3,7 +3,7 @@
 Every run is different. Each stage is built from a **seed**, its **world** and its **difficulty `d`**, which is the stage number from 1 to 5. Add `?seed=123` to the address to replay the same courses.
 
 ## Time, lives and points
-- Each stage has a **par time**, computed from its own course: 2 s + route length ÷ 2.4 cells/s, to the second (minimum 8 s). The clock in the corner shows this stage's time over its par.
+- Each stage has a **par time**, computed from its own course: 2 s + route length ÷ 2 cells/s, to the second (minimum 8 s; 2.4 until the ball was slowed 20 %, 2026-11-29: top speed 4 cells/s, acceleration 15). The clock in the corner shows this stage's time over its par.
 - A cleared stage is worth **20 points within par**, falling linearly to **10 at twice the par**.
 - Each lost life costs **3 points**. Clear a stage **without losing a life** and you get a heart back (max 3).
 - Lose all hearts and the run ends; the stages already cleared still count.
