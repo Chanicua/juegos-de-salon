@@ -2,7 +2,7 @@
 // and when a touched cover counts as measured.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isCoverFile, touched, unmeasured, landings, coverFiles, WIDTHS } from './landing-stamp.mjs';
+import { isCoverFile, touched, unmeasured, landings, coverFiles, WIDTHS, scopeOf } from './landing-stamp.mjs';
 import { readFileSync } from 'node:fs';
 
 const LIST = [{ id: 'croc', route: 'labs/croc/' }, { id: 'ahorcado', route: 'hangman/' }, { id: 'copa', route: 'cup/' }];
@@ -40,4 +40,14 @@ test('every landing has a folder with cover files', async () => {
   assert.ok(list.length > 20);
   const empty = list.filter(l => !coverFiles(l.route).length).map(l => l.route);
   assert.deepEqual(empty, []);
+});
+
+test('by hand, landing-fold measures the covers a branch changed, not every cover (2026-11-28: 25 min where 11 s did)', () => {
+  // A lab game's cover: that game only
+  assert.deepEqual(scopeOf(['public/labs/croc/style.css', 'docs/games/croc.md'], LIST), { all: null, ids: ['croc'] });
+  // Its engine and tests, the docs, the tools: no cover to measure
+  assert.deepEqual(scopeOf(['public/labs/croc/engine.js', 'public/labs/croc/engine.test.mjs', 'tools/e2e/x.mjs'], LIST), { all: null, ids: [] });
+  // A shared page file reaches every cover: all of them
+  assert.equal(scopeOf(['public/labs/croc/style.css', 'public/assets/css/base.css'], LIST).all, 'public/assets/css/base.css');
+  assert.equal(scopeOf(['public/assets/js/storage-keys.test.mjs'], LIST).all, null);
 });
