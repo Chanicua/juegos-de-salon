@@ -18,6 +18,10 @@ upstream repo: **no PR to ellokojavi until the user says so** ("mándalo a el lo
    `https://<fork-owner>.github.io/juegos-de-salon/<branch>/` (lowercase, non `a-z0-9-` → `-`) about
    two minutes later (Actions → Fork preview shows the link in its summary).
 4. Give the user the direct link to the changed screen (e.g. `.../<branch>/hangman/`) plus the screenshots.
+   **Every visual change ends with that link, unasked** (the fork owner, 2026-11-29: «Always bring me a preview
+   link at the end of a visual change»): wait until `gh-pages` holds the pushed commit (`git fetch origin gh-pages`
+   and its last commit names the branch at your HEAD), then put the link last in your reply. Add `?order=…` or
+   another address option when it opens straight on what changed.
 5. Iterate on the same branch: each push updates the same link.
 6. Only when the user approves and asks, open the PR to `ellokojavi/juegos-de-salon`.
 
