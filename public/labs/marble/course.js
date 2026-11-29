@@ -17,7 +17,7 @@ import { stagePoints, runScore } from './engine.js';
  * takes 20. A run you don't finish is worth 10 per stage cleared (lives still count).
  *
  * Parts: the texts; the courses (hand-made, in a portrait 8 × 13 frame, turned for landscape); the game
- * (fixed-step physics against segments, arcs and discs); the input (tilt, keys, drag); the view (flat 2D
+ * (fixed-step physics against segments, arcs and discs); the input (the phone's tilt); the view (flat 2D
  * neon canvas, galaxy marble, sparks and light on every hit, sound) and the cards.
  *
  * Address options: ?lang=en|pt, ?stage=3 (start at a later stage), ?order=fire,galaxy,neon,water,electric (fix the
@@ -1007,10 +1007,10 @@ function step() {
     S.readyT += DT;
     if (S.calibrate && S.readyT > READY_STEP * 1.5) calSamples.push([rawTilt.x, rawTilt.y]);
     const n = Math.floor(S.readyT / READY_STEP);
-    if (n !== S.tick) { S.tick = n; if (n < 3) { toast(String(3 - n), S.calibrate ? UI.boFlat : '', true); sfx.tick(false); } }
+    if (n !== S.tick) { S.tick = n; if (n < 3) { toast(String(3 - n), S.calibrate ? UI.boFlat : '', true); sfx.tick(false); buzz(15); } }
     if (S.readyT >= READY_STEP * 3) {
       if (S.calibrate) finishCalibration();
-      S.phase = S.after; S.tick = -1; toast(UI.boGo); sfx.tick(true);
+      S.phase = S.after; S.tick = -1; toast(UI.boGo); sfx.tick(true); buzz(45);
     }
     return;
   }
@@ -1196,14 +1196,13 @@ function scoreOf() {
 }
 
 /* ================================================================== */
-/* Input: the tilt of the phone, keys and a drag stick                 */
+/* Input: the tilt of the phone                                       */
 /* ================================================================== */
 const MAX_DEG = 32, DEAD_DEG = 1.0;
 const rawTilt = { x: 0, y: 0 };      // degrees, turned to the screen's axes
 const tilt = { x: 0, y: 0 };         // what the physics reads: the sine of the tilt, smoothed
 let calib = { x: 0, y: 0 }, calSamples = [], tiltSeen = false, tiltMode = false;
 const keys = new Set();
-let drag = null;
 const isCoarse = matchMedia('(pointer: coarse)').matches;
 
 function onOrientation(e) {
@@ -1225,6 +1224,27 @@ async function askTilt() {
   } catch (_) { return false; }
   return true;
 }
+/** Lifted (the owner, 2026-11-29): past LIFT_DEG from the level the run paused itself and asks to lay the phone flat;
+ *  held within FLAT_DEG for a moment, a 3, 2, 1 brings it back. */
+const LIFT_DEG = 45, FLAT_DEG = 15, FLAT_HOLD = 0.4;
+const liftOff = () => [rawTilt.x - calib.x, rawTilt.y - calib.y];
+function watchLift(dt) {
+  if (!S || !tiltMode || keys.size) return;
+  const [dx, dy] = liftOff(), a = Math.hypot(dx, dy);
+  if (!S.lifted && (S.phase === 'play' || (S.phase === 'ready' && !S.calibrate)) && a > LIFT_DEG) {
+    S.before = S.phase === 'ready' ? S.after : S.phase; S.phase = 'paused'; S.lifted = true; S.flatT = 0;
+    showCard({ emoji: '📱', title: UI.boLifted, body: `<div class="cm-level" id="cLevel"><i></i></div><p class="nota">${UI.boLiftedBody}</p>` });
+    sfx.tick(false); buzz([30, 40, 30]);
+  }
+  if (!S.lifted) return;
+  const lv = document.getElementById('cLevel'), k = Math.min(1, a / LIFT_DEG), ux = a ? dx / a : 0, uy = a ? dy / a : 0;
+  if (lv) { lv.firstElementChild.style.transform = `translate(${ux * k * 34}px, ${uy * k * 34}px)`; lv.classList.toggle('ok', a < FLAT_DEG); }
+  S.flatT = a < FLAT_DEG ? S.flatT + dt : 0;
+  if (S.flatT >= FLAT_HOLD) {   // flat again: the full 3, 2, 1, each beat a tick and a buzz
+    S.lifted = false; hideCard(); wake();
+    S.after = S.before || 'play'; S.phase = 'ready'; S.readyT = 0; S.tick = -1; S.calibrate = false; calSamples = [];
+  }
+}
 function finishCalibration() {
   if (calSamples.length) {
     const ax = calSamples.reduce((s, v) => s + v[0], 0) / calSamples.length, ay = calSamples.reduce((s, v) => s + v[1], 0) / calSamples.length;
@@ -1233,13 +1253,13 @@ function finishCalibration() {
   calSamples = []; S.calibrate = false;
 }
 const degToTilt = d => { const a = Math.abs(d) < DEAD_DEG ? 0 : Math.max(-MAX_DEG, Math.min(MAX_DEG, d - Math.sign(d) * DEAD_DEG)); return Math.sin(a * Math.PI / 180); };
-/** The tilt the physics should feel this frame: keys or a drag win over the phone. */
+/** The tilt the physics should feel this frame: the phone's (the owner, 2026-11-29: tilt only, no keys, no drag).
+ *  `keys` stays only for the end-to-end tests, which press them through window.__marble. */
 function readTilt(dt) {
   let tx = 0, ty = 0;
   const kx = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0);
   const ky = (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0);
   if (kx || ky) { const l = Math.hypot(kx, ky); tx = kx / l * 0.36; ty = ky / l * 0.36; }
-  else if (drag && drag.on) { tx = drag.vx * 0.42; ty = drag.vy * 0.42; }
   else if (tiltMode) { tx = degToTilt(rawTilt.x - calib.x); ty = degToTilt(rawTilt.y - calib.y); }
   const k = 1 - Math.exp(-dt * 16);
   tilt.x += (tx - tilt.x) * k; tilt.y += (ty - tilt.y) * k;
@@ -1247,25 +1267,9 @@ function readTilt(dt) {
 addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') { togglePause(); return; }
   if (!card.hidden && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); cBtn.click(); return; }
-  if (/^(Arrow|Key[WASD])/.test(e.code)) { keys.add(e.code); e.preventDefault(); }
 });
-addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
 const cv = document.getElementById('cv');
-cv.addEventListener('pointerdown', e => {
-  if (!S || card.hidden === false) return;
-  cv.setPointerCapture(e.pointerId); audio();
-  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, vx: 0, vy: 0, on: true };
-});
-cv.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return;
-  const R = Math.min(L.W, L.H) * 0.17;
-  let dx = (e.clientX - drag.x0) / R, dy = (e.clientY - drag.y0) / R; const l = Math.hypot(dx, dy);
-  if (l > 1) { dx /= l; dy /= l; }
-  drag.vx = dx; drag.vy = dy;
-});
-const endDrag = e => { if (drag && e.pointerId === drag.id) drag = null; };
-cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerdown', () => { if (S) audio(); });   // a tap still wakes the sound
 
 /* ================================================================== */
 /* The view: flat 2D neon, cheap enough for a phone                    */
@@ -1275,7 +1279,7 @@ cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', 
  * faint one under a thin bright one) or a cached soft sprite; the still board is drawn once per stage;
  * the canvas is capped at about 1.6 million pixels.
  */
-const wrap = document.getElementById('wrap'), ctx = cv.getContext('2d', { desynchronized: true });
+const wrap = document.getElementById('wrap'), ctx = cv.getContext('2d');   // (not desynchronized: a phone then showed frames half drawn, a flicker no screen recording caught)
 const bg = document.createElement('canvas'), bctx = bg.getContext('2d');
 const L = { W: 300, H: 400, DPR: 1, cs: 40, ox: 0, oy: 0 };
 const parts = [], trail = [], flashes = [];
@@ -3130,13 +3134,6 @@ function draw(dt) {
     else { ctx.globalAlpha = a; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.dust ? Math.max(1, cs * 0.028) : Math.max(1.5, cs * 0.05), 0, TAU); ctx.fill(); }
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  // the drag stick
-  if (drag && drag.on) {
-    ctx.setTransform(L.DPR, 0, 0, L.DPR, 0, 0);
-    const r = wrap.getBoundingClientRect(), ox = drag.x0 - r.left, oy = drag.y0 - r.top, R = Math.min(L.W, L.H) * 0.17;
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox, oy, R, 0, TAU); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.arc(ox + drag.vx * R, oy + drag.vy * R, R * 0.32, 0, TAU); ctx.fill();
-  }
 }
 
 /* ================================================================== */
@@ -3231,7 +3228,7 @@ function hint(text, ms = 6000) {
 function showCard({ emoji, title, body, btn, onBtn, btn2, onBtn2, leave = false }) {
   $('cLeave').hidden = !leave;
   $('cEmoji').textContent = emoji; $('cTitle').textContent = title; $('cBody').innerHTML = body;
-  cBtn.textContent = btn; cBtn.onclick = onBtn;
+  cBtn.hidden = !btn; if (btn) { cBtn.textContent = btn; cBtn.onclick = onBtn; }
   cBtn2.hidden = !btn2; if (btn2) { cBtn2.textContent = btn2; cBtn2.onclick = onBtn2; }
   card.hidden = false;
 }
@@ -3255,6 +3252,10 @@ export async function play(from) {
   tiltMode = tiltSeen && ok;
   calib = { x: 0, y: 0 }; calSamples = [];
   newGame(from); hudShown = ''; hud(true);
+  if (!tiltMode && !keys.size) {   // a computer, or a phone that keeps its tilt to itself: nothing can move the marble
+    S.phase = 'paused';
+    showCard({ emoji: '📱', title: UI.boNoTiltTitle, body: `<p class="nota">${UI.boNoTiltBody}</p>`, btn: UI.boBack, onBtn: () => document.getElementById('cLeave').click() });
+  }
 }
 /** Where the run is, to save it at the start of each stage (C-6): the seed and order rebuild the same courses. */
 const snapshot = () => ({ seed: RUN_SEED, order: S.order, stageIdx: S.stageIdx, lives: S.lives, falls: S.falls, results: S.results, elapsed: S.elapsed });
@@ -3273,8 +3274,9 @@ function finish(won, why) {
 }
 function togglePause() {
   if (!S || S.phase === 'over' || S.phase === 'menu') return;
+  if (S.lifted) return;   // lifted: laying it flat is the way back
   if (S.phase === 'paused') { resume(false); return; }
-  S.before = S.phase === 'ready' ? S.after : S.phase; S.phase = 'paused'; drag = null;
+  S.before = S.phase === 'ready' ? S.after : S.phase; S.phase = 'paused';
   const name = UI.boStages[S.stage.i].split('|')[0];
   showCard({ emoji: '⏸', title: UI.boPaused, body: `<p class="nota">${fmt(UI.boStage, { n: S.stageIdx + 1, m: STAGES.length, name })} · ${mmss(S.stageT)} / ${mmss(S.stage.par)}</p>`,
     btn: UI.boResume, onBtn: () => resume(false), btn2: tiltMode ? UI.boRecal : '', onBtn2: () => resume(true), leave: true });
@@ -3294,7 +3296,7 @@ let last = 0, acc = 0;
 function frame(ts) {
   if (!wrap.offsetParent) { last = 0; requestAnimationFrame(frame); return; }
   const dt = Math.min(0.1, last ? (ts - last) / 1000 : 0); last = ts; clock += dt;
-  readTilt(dt);
+  readTilt(dt); watchLift(dt);
   if (S) {
     acc += dt; let n = 0;
     while (acc >= DT && n < 14) { step(); acc -= DT; n++; if (S.phase === 'over') { acc = 0; break; } }

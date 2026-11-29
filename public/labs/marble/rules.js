@@ -22,7 +22,7 @@ const ES = {
   },
   como: [
     '🎯 Lleva la canica hasta el hoyo que brilla, en cinco mundos seguidos.',
-    '📱 Deja el teléfono plano e inclínalo; en el computador, flechas o mouse.',
+    '📱 Deja el teléfono plano e inclínalo; si lo levantas, el juego se pausa.',
     '❤️ Tienes 3 vidas; llega dentro del tiempo par para sumar 20 por etapa.',
   ],
 };
@@ -43,7 +43,7 @@ const EN = {
   },
   como: [
     '🎯 Roll the marble to the glowing hole, through five worlds in a row.',
-    '📱 Lay the phone flat and tilt it; on a computer, arrows or mouse.',
+    '📱 Lay the phone flat and tilt it; lift it and the game pauses.',
     '❤️ You have 3 lives; reach the hole within par for 20 points a stage.',
   ],
 };
@@ -64,7 +64,7 @@ const PT = {
   },
   como: [
     '🎯 Leve a bolinha até o buraco que brilha, em cinco mundos seguidos.',
-    '📱 Deixe o celular deitado e incline-o; no computador, setas ou mouse.',
+    '📱 Deixe o celular deitado e incline-o; se levantá-lo, o jogo pausa.',
     '❤️ Você tem 3 vidas; chegue dentro do tempo par para somar 20 por etapa.',
   ],
 };
@@ -86,7 +86,6 @@ const COURSE_ES = {
   ui: {
     boLema: 'Inclina el teléfono. Llega al hoyo.',
     boStep1: 'Déjalo plano|Sobre la mesa, con la pantalla hacia arriba.',
-    boStep1Desk: 'Flechas o mouse|Inclina con las flechas o arrastrando.',
     boStep2: 'Inclina|La canica rueda hacia donde bajas el teléfono.',
     boStep2Desk: 'Rueda|La canica rueda hacia donde inclinas.',
     boStep3: '3 vidas|Cada una perdida resta 3. Etapa sin caer: recuperas una.',
@@ -117,6 +116,8 @@ const COURSE_ES = {
     boGo: '¡Ya!',
     boHint100: 'Pasaste el par: la etapa ya vale menos',
     boPaused: 'En pausa',
+    boLifted: 'Pon el teléfono plano', boLiftedBody: 'Levantaste el teléfono: déjalo plano y la canica sigue después de 3, 2, 1.',
+    boNoTiltTitle: 'Se juega en el teléfono', boNoTiltBody: 'La canica se mueve inclinando el teléfono. Abre esta página en tu celular.', boBack: '‹ Volver',
     boOver: '¡Sin vidas!',
     boTimeUp: '¡Se acabó el tiempo!',
     boWin: '¡Lo lograste!',
@@ -146,7 +147,6 @@ const COURSE_EN = {
   ui: {
     boLema: 'Tilt the phone. Find the hole.',
     boStep1: 'Lay it flat|On the table, screen up.',
-    boStep1Desk: 'Arrows or mouse|Tilt with the arrows or by dragging.',
     boStep2: 'Tilt|The marble rolls toward the side you lower.',
     boStep2Desk: 'Roll|The marble rolls the way you tilt.',
     boStep3: '3 lives|Each one lost takes 3. A clean stage gives one back.',
@@ -177,6 +177,8 @@ const COURSE_EN = {
     boGo: 'Go!',
     boHint100: 'Past par: this stage is worth less now',
     boPaused: 'Paused',
+    boLifted: 'Lay the phone flat', boLiftedBody: 'You lifted the phone: lay it flat and the marble goes on after 3, 2, 1.',
+    boNoTiltTitle: 'Played on a phone', boNoTiltBody: 'You move the marble by tilting the phone. Open this page on your phone.', boBack: '‹ Back',
     boOver: 'Out of lives!',
     boTimeUp: "Time's up!",
     boWin: 'You made it!',
@@ -206,7 +208,6 @@ const COURSE_PT = {
   ui: {
     boLema: 'Incline o celular. Chegue ao buraco.',
     boStep1: 'Deite o celular|Na mesa, com a tela para cima.',
-    boStep1Desk: 'Setas ou mouse|Incline com as setas ou arrastando.',
     boStep2: 'Incline|A bolinha rola para o lado que você abaixa.',
     boStep2Desk: 'Role|A bolinha rola para onde você inclina.',
     boStep3: '3 vidas|Cada uma perdida tira 3. Fase sem cair: recupera uma.',
@@ -237,6 +238,8 @@ const COURSE_PT = {
     boGo: 'Já!',
     boHint100: 'Passou do par: a fase já vale menos',
     boPaused: 'Pausado',
+    boLifted: 'Deite o celular', boLiftedBody: 'Você levantou o celular: deite-o e a bolinha continua depois de 3, 2, 1.',
+    boNoTiltTitle: 'Joga-se no celular', boNoTiltBody: 'A bolinha se move inclinando o celular. Abra esta página no seu celular.', boBack: '‹ Voltar',
     boOver: 'Sem vidas!',
     boTimeUp: 'Acabou o tempo!',
     boWin: 'Você conseguiu!',
