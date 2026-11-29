@@ -10,11 +10,11 @@ own notes on generation, balance, looks and frame cost are in
 - **Where:** `/labs/marble/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
   🎲 Juegos en prueba. Id `marble` in the usage signal and in `localStorage`
   (`juegos-de-salon:marble:session`, `…:best`). Its facts are in `game.json`.
-- **For whom:** one player, one phone lying flat (keys, WASD or drag on a computer). In es, en and pt.
+- **For whom:** one player, one phone lying flat; tilt only (the owner, 2026-11-29): no keys and no drag, so a computer, or a phone that refuses its motion, gets a notice instead of a run. Lifting the phone past 45° pauses the run and asks to lay it flat (a spirit level), then a 3, 2, 1 brings it back. In es, en and pt.
 
 ## Reglas
 
-Five stages per run, one per world (sky, water, galaxy, electric, volcano) in random order; difficulty is
+Five stages per run, one per world (sky, water, galaxy, jungle, volcano; the jungle replaced the electric world on 2026-11-29) in random order; difficulty is
 the stage number. Three lives; a stage cleared without falling gives one back. No time limit: each stage
 has a par, 20 points inside it, down to 10 at twice the par; 3 off per life lost; at most 100
 (`engine.js`, tested in `engine.test.mjs`).
@@ -40,7 +40,7 @@ reload resumes from the start of that stage with the same course.
   `engine.js` (the score), `course.js` (the prototype's courses, physics, input and canvas, as a module:
   `play`, `connect`, `stop`), `game.js` (the page), `style.css`.
 - Test hooks: `window.__marble` (`S`, `finish`, `step`, `setSeed`… and `page`). Address options:
-  `?seed=N`, `?order=neon,water,galaxy,electric,fire`, `?stage=N`.
+  `?seed=N`, `?order=neon,water,galaxy,jungle,fire` (`electric` still works), `?debug=1`, `?stage=N`.
 
 ## Open questions from the prototype
 
