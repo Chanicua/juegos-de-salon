@@ -33,8 +33,8 @@ and no boost pads, lives, tokens or rain (phase A0, built).
   a bend was thrown into drifts and off the road in up to 8 laps of 39.
 - **Wheel and pedal** («Pro»; the default from the owner's first drive, 2026-11-26, to the redesign A3): the left thumb lands
   anywhere on the left half and slides sideways to steer; the right thumb on the right half is the
-  pedal: held, it accelerates; slid down from where it landed, it eases off and then brakes. Lifting
-  lets the car roll. Held down with the car stopped, the brake is reverse (`reverseAccel`, `topReverse`, white lights). A gauge just above each thumb, where the thumb does not cover it, shows what it does: the wheel a bar with a knob, the pedal a bar green above and red below; the car shows it too, with its front wheels turned and its brake lights. Both are analogue, so braking into a bend while
+  pedal: held, it accelerates; slid down from where it landed, it eases off and then brakes, full at the bottom of its travel (`PEDAL_TRAVEL`, 60 % of the thumb's `reach`: some 45 px; the owner, 2026-11-28: «el modo avanzado no permite reversa», at the whole 75 px a thumb rarely got there and half a brake backed up too slowly to feel). Lifting
+  lets the car roll. Held down with the car stopped, the brake is reverse (`reverseAccel`, `topReverse`, white lights), and the pedal's gauge shows «R» while the car backs up. A gauge just above each thumb, where the thumb does not cover it, shows what it does: the wheel a bar with a knob, the pedal a bar green above and red below; the car shows it too, with its front wheels turned and its brake lights. Both are analogue, so braking into a bend while
   turning works. The lab's tuning panel also offers **one finger** (a stick: sideways steers, up
   accelerates, down brakes) and the 1.1 **self-accelerating** halves, to compare. On a keyboard: ←/→
   or A/D steer, ↑/W accelerates, ↓/S brakes, space is the handbrake.

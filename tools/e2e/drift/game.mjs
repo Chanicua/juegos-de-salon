@@ -73,7 +73,15 @@ for (const width of [375, 320]) {
     const knob = JSON.parse(await b.evaluate("JSON.stringify([document.querySelector('.dr-touch--pedal').getBoundingClientRect(), document.querySelector('.dr-touch--pedal .dr-touch-dot').getBoundingClientRect()])"));
     ok(knob[1].y + knob[1].height / 2 > knob[0].y + knob[0].height * 0.6, `${width}: the pedal's knob goes down the bar into the brake`);
     ok(c.v < b1.v - 1 && c.h < b1.h, `${width}: the pedal slid down brakes, and the car still turns (${b1.v.toFixed(1)} → ${c.v.toFixed(1)} m/s)`);
-    await lift(7); await lift(8); await sleep(100);
+    // Reverse (the owner, 2026-11-28: «el modo avanzado no permite reversa»): the pedal slid down 45 px,
+    // well within a thumb's reach, stops the car and then backs it up, its gauge showing «R»
+    await lift(7); await move(8, rx, y + 45);
+    const backing = await b.until("(c => c.vx * Math.cos(c.h) + c.vy * Math.sin(c.h) < -3)(window.__drift.g.car)", 8000);
+    ok(backing, `${width}: the pedal slid down 45 px stops the car and backs it up (${(await car()).v.toFixed(1)} m/s)`);
+    ok(await b.evaluate("document.getElementById('stage').classList.contains('dr-backing') && getComputedStyle(document.querySelector('.dr-touch--pedal'), '::after').content.includes('R')"), `${width}: backing up, the pedal shows «R»`);
+    await b.shot(`reverse-${width}`);
+    await move(8, rx, y); await b.until("!document.getElementById('stage').classList.contains('dr-backing')", 5000);
+    await lift(8); await sleep(100);
     ok(await b.evaluate("document.querySelectorAll('.dr-touch').length === 0"), `${width}: lifting the thumbs clears their gauges`);
   } else {
     // Simple (the default): a finger held drives on by itself and slides sideways to steer
