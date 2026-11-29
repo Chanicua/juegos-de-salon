@@ -1,12 +1,12 @@
 {
-  "checkedUpTo": "72bcfbea790bb080f79fd4f493e3e461a387cebf",
+  "checkedUpTo": "84e89552b32b1df6a245a7023a39010e264bf39b",
   "pending": [
     "README screenshots stale in 12 sections: need a browser run and contact-sheet review",
     "Offline mode (flags offline, cup-offline) in the lab: when published, add to LO_PRINCIPAL/shareApp.lines (D-271)",
     "Sudoku launches by flags/sudoku: when published, check docs/games/sudoku.md and README",
     "Cup comments (cup-talk, cup-talk-push) in the lab: when published, consider LO_PRINCIPAL and drop '(in the lab)' in PWA-NOTIFICACIONES.md",
     "Duels (flag rivals, lab) has no docs/games page; write it when it launches. og.mjs card list omits Dominorama/Memorice/Croc/Tembleque/Wobbles: owner to say",
-    "Drift and Cosmic Marble and Gemelos (lab): when they launch, check README, LO_PRINCIPAL and the link card list"
+    "Drift, Cosmic Marble and Gemelos (lab): when they launch, check README, LO_PRINCIPAL and the link card list"
   ],
   "known": [],
   "rounds": [
@@ -481,6 +481,20 @@
         "Cup comments (cup-talk, cup-talk-push) in the lab: when published, consider LO_PRINCIPAL and drop '(in the lab)' in PWA-NOTIFICACIONES.md",
         "Duels (flag rivals, lab) has no docs/games page; write it when it launches. og.mjs card list omits Dominorama/Memorice/Croc/Tembleque/Wobbles: owner to say",
         "Drift and Cosmic Marble and Gemelos (lab): when they launch, check README, LO_PRINCIPAL and the link card list"
+      ]
+    },
+    {
+      "date": "2026-11-29",
+      "from": "72bcfbea790bb080f79fd4f493e3e461a387cebf",
+      "to": "84e89552b32b1df6a245a7023a39010e264bf39b",
+      "pr": null,
+      "pending": [
+        "README screenshots stale in 12 sections: need a browser run and contact-sheet review",
+        "Offline mode (flags offline, cup-offline) in the lab: when published, add to LO_PRINCIPAL/shareApp.lines (D-271)",
+        "Sudoku launches by flags/sudoku: when published, check docs/games/sudoku.md and README",
+        "Cup comments (cup-talk, cup-talk-push) in the lab: when published, consider LO_PRINCIPAL and drop '(in the lab)' in PWA-NOTIFICACIONES.md",
+        "Duels (flag rivals, lab) has no docs/games page; write it when it launches. og.mjs card list omits Dominorama/Memorice/Croc/Tembleque/Wobbles: owner to say",
+        "Drift, Cosmic Marble and Gemelos (lab): when they launch, check README, LO_PRINCIPAL and the link card list"
       ]
     }
   ],
