@@ -22,6 +22,8 @@ import { stagePoints, runScore } from './engine.js';
  *
  * Address options: ?lang=en|pt, ?stage=3 (start at a later stage), ?order=fire,galaxy,neon,water,electric (fix the
  * order of the worlds; normally it is random), ?seed=123 (the same courses every time), ?vmax=5 (top speed, cells per second).
+ * To hunt a flicker seen only on a phone (2026-11-29): ?debug=1 (frames per second and board rebuilds, top left),
+ * ?pcb=flat (the circuit board without its light: no lamp, no copper windows, no glints), ?glow=0 (no glow round the goal).
  */
 
 /* ================================================================== */
@@ -34,6 +36,8 @@ import { stagePoints, runScore } from './engine.js';
  */
 
 const Q = new URLSearchParams(location.search);
+const DBG = Q.get('debug') === '1', PCB_FLAT = Q.get('pcb') === 'flat', NO_GLOW = Q.get('glow') === '0';
+const dbg = { rebuilds: 0, frames: 0, t0: 0, fps: 0, el: null };
 /** The language: `?lang=en` in the address, else the one the site saved on this phone, else Spanish. */
 const LANG = TEXTS[getLang()] ? getLang() : 'es';
 const UI = TEXTS[LANG].ui;
@@ -1298,7 +1302,7 @@ function fit() {
   L.cs = Math.min((L.W - pad * 2) / st.W, (L.H - pad * 2) / st.H);
   L.ox = (L.W - L.cs * st.W) / 2; L.oy = (L.H - L.cs * st.H) / 2;
   shadeCache = null;
-  renderBoard();
+  renderBoard(); dbg.rebuilds++;
 }
 const X = v => L.ox + v * L.cs, Y = v => L.oy + v * L.cs;
 /** A wall into a path, in screen units. */
@@ -2641,7 +2645,7 @@ const PCB = { rail: document.createElement('canvas'), lit: document.createElemen
 const pcbRaw = () => [Math.max(-1, Math.min(1, tilt.x / PCB_TILT)), Math.max(-1, Math.min(1, tilt.y / PCB_TILT))];
 /** The board's tilt for its looks: the raw tilt eased once a frame (drawPcb), so a hand's tremor no longer makes the
  * lamp's reflection, the shadows and the glints jump back and forth (the owner, 2026-11-29: «un efecto on off constante»). */
-const pcbTilt = () => PCB.tilt || pcbRaw();
+const pcbTilt = () => PCB_FLAT ? [0, 0] : PCB.tilt || pcbRaw();
 const PCB_TILT = 0.3;
 /** Random numbers that hold for a twentieth of a second, so lightning crackles instead of buzzing. */
 const pcbRng = k => rngFrom((Math.floor(clock * 20) * 7919 + k * 104729 + 13) | 0);
@@ -2797,11 +2801,10 @@ function drawPcb(st) {
   // The bright copper is a still layer at screen resolution; pieces of it are copied straight across, pixel for pixel (stepped
   // discs made of plain rectangles: no curved clip, no adding of light, nothing scaled, which is what made this dear).
   const lx = X(st.W / 2) + tx * st.W * cs * 0.42, ly = Y(st.H / 2) + ty * st.H * cs * 0.42;
-  pcbWindow(lx, ly, cs * 2.2);
-  for (const sp of st.sparks) pcbWindow(X(sp.x), Y(sp.y), cs * 1.6);
+  if (!PCB_FLAT) { pcbWindow(lx, ly, cs * 2.2); for (const sp of st.sparks) pcbWindow(X(sp.x), Y(sp.y), cs * 1.6); }
   for (const l of st.lasers) if (l.live) pcbCopy(Math.min(X(l.x1), X(l.x2)) - cs * 0.9, Math.min(Y(l.y1), Y(l.y2)) - cs * 0.9, Math.max(X(l.x1), X(l.x2)) + cs * 0.9, Math.max(Y(l.y1), Y(l.y2)) + cs * 0.9);
   // the glossy mask: the lamp, and the blue of each spark and live arc mirrored in it (soft lights drawn once at screen size)
-  if (PCB.lampC) {
+  if (PCB.lampC && !PCB_FLAT) {
     pcbBlit(PCB.lampC, lx, ly);
     for (const sp of st.sparks) pcbBlit(PCB.mirC, X(sp.x) + tx * cs * 0.3, Y(sp.y) + ty * cs * 0.3);
     for (const l of st.lasers) if (l.live && l.glow) pcbBlit(l.glow, X((l.x1 + l.x2) / 2) + tx * cs * 0.25, Y((l.y1 + l.y2) / 2) + ty * cs * 0.25);
@@ -2939,7 +2942,7 @@ function draw(dt) {
   // the goal
   const gc = st.goal, gr = GOAL_R * cs;
   const GC = GOAL_COL[th], gx = X(gc.x), gy = Y(gc.y);
-  glowAt(gx, gy, gr * 3.4, GC, 0.3 + 0.2 * pulse);   // a beacon you can see from anywhere
+  if (!NO_GLOW) glowAt(gx, gy, gr * 3.4, GC, 0.3 + 0.2 * pulse);   // a beacon you can see from anywhere
   ctx.beginPath(); ctx.arc(gx, gy, gr, 0, TAU); glowStroke(GC, Math.max(2.5, cs * 0.09));
   ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(gx, gy, gr * 0.72, 0, TAU); ctx.stroke();
   ctx.setLineDash([cs * 0.09, cs * 0.09]); ctx.lineDashOffset = -clock * cs * 0.3; ctx.strokeStyle = GC; ctx.lineWidth = 1.5;
@@ -3298,6 +3301,11 @@ function frame(ts) {
     hud(); roll();
   }
   draw(dt);
+  if (DBG) {
+    dbg.frames++; if (ts - dbg.t0 > 1000) { dbg.fps = Math.round(dbg.frames * 1000 / (ts - dbg.t0)); dbg.frames = 0; dbg.t0 = ts; }
+    if (!dbg.el) { dbg.el = document.createElement('div'); dbg.el.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99;font:12px monospace;color:#0f0;background:#000a;padding:2px 4px;pointer-events:none'; document.body.append(dbg.el); }
+    dbg.el.textContent = `${dbg.fps} fps · rebuilds ${dbg.rebuilds} · ${Math.round(L.W)}×${Math.round(L.H)} @${L.DPR.toFixed(2)}`;
+  }
   requestAnimationFrame(frame);
 }
 new ResizeObserver(layout).observe(wrap);
