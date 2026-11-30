@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { laboratorio, popularidadHoy, deriva, debiles, embudoGrupo, validateIdea, ideasDecisions, addIdeas, setStatus, questionOf, MEMORY, ROOT, STATUSES, LANES } from './ideas.mjs';
+import { laboratorio, popularidadHoy, deriva, debiles, weakFinish, embudoGrupo, validateIdea, ideasDecisions, addIdeas, setStatus, questionOf, MEMORY, ROOT, STATUSES, LANES } from './ideas.mjs';
 import { requireOrigins } from './processes.mjs';
 import { nuevoOrden } from './popularity.mjs';
 import { POPULARIDAD } from '../../public/assets/js/games.js';
@@ -57,6 +57,14 @@ const rows = [
   { k: 'tango', empezadas: 3, terminadas: 0, abandonos: 3, puntaje: [], tiempo: [] },
 ];
 assert.deepEqual(debiles(rows).map(g => [g.k, g.rate, g.mediana, g.segundos]), [['zip', 25, 40, 90], ['reinas', 90, 80, 60]]);
+// A variant is known only at the end: the weakest finish counts each game whole, never 0 % on the base and 100 % on the variant (plots-finish-count)
+{
+  const { dificultad } = await import('../../public/panel/dominios.js');
+  const DAY = 86400000, live = {};
+  for (let i = 0; i < 12; i++) live[`p${i}`] = { game: 'plots', mode: 'solo', n: 1, at: 100 * DAY, beat: 100 * DAY, ...(i < 6 ? { fin: { at: 1, d: 'hard · 80/100 · 2:30' } } : {}) };
+  const weak = weakFinish(dificultad, { 100: { live } }, { from: 100, to: 100 }, 100 * DAY + 1);
+  assert.deepEqual(weak.map(g => [g.k, g.empezadas, g.terminadas, g.rate]), [['plots', 12, 6, 50]]);
+}
 assert.deepEqual(embudoGrupo({ dudo: { creadas: 12, conRival: 6, terminadas: 3 }, julepe: { creadas: 2, conRival: 2, terminadas: 2 } }), [
   { id: 'dudo', creadas: 12, conRival: 6, terminadas: 3, rival: 50, fin: 50 },
 ]);
