@@ -31,7 +31,7 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
   const ev = expr => b.evaluate(expr);
   try {
     for (const c of CASES) {
-      await b.go(`${SITE}/queens/`, 1500);
+      await b.go(`${SITE}/queens/`, 300);
       await ev(`localStorage.clear(); sessionStorage.clear(); 1`);
       // Both players, the duel, and each round begun and played by its player; then the challenger signs back in
       const did = await ev(`import('/assets/js/jugador.js').then(async ({ jugador }) => {
