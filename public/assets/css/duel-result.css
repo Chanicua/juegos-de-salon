@@ -1,0 +1,48 @@
+/* Duels' «your duel ended» pop-up (duel-result.js, lab flag rivals): a card over a dimmed page, not full
+   screen, its border and title in the result's colour: yellow won, pink lost, cyan a draw. */
+.dr-capa {
+  /* Its own colours (DESIGN.md §4): the scrim's shade and the card's night, fixed so a page's --bg1 does not retint it */
+  --dr-velo: rgb(0 0 0 / 0.6); --dr-noche: #150726; --dr-noche-2: #3a1166;
+  position: fixed; inset: 0; z-index: 1000; background: var(--dr-velo); display: flex; align-items: center; justify-content: center;
+  padding: max(var(--s-16), var(--safe-top)) var(--s-16) max(var(--s-16), var(--safe-bottom)); font-family: var(--font-body); color: var(--ink);
+}
+.dr-card {
+  --dr-color: var(--yellow); --dr-color-rgb: var(--yellow-rgb);
+  position: relative; width: 100%; max-width: 340px; max-height: 100%; overflow-y: auto; text-align: center;
+  padding: var(--s-20) var(--s-16) var(--s-16); border-radius: var(--r-22);
+  background: linear-gradient(160deg, var(--dr-noche-2), var(--dr-noche)); border: 2px solid var(--dr-color);
+  box-shadow: var(--shadow-panel), 0 0 40px rgb(var(--dr-color-rgb) / 0.45);
+  animation: dr-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.dr-card.fin-l { --dr-color: var(--pink); --dr-color-rgb: var(--pink-rgb); }
+.dr-card.fin-t { --dr-color: var(--cyan); --dr-color-rgb: var(--cyan-rgb); }
+@keyframes dr-in { from { transform: scale(0.85); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dr-card { animation: none; } }
+.dr-x { position: absolute; top: var(--s-8); right: var(--s-8); width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--glass); color: var(--ink); font: inherit; font-size: var(--fs-110); cursor: pointer; }
+.dr-chip { display: inline-block; max-width: calc(100% - 2 * 44px); padding: var(--s-4) var(--s-10); border-radius: var(--r-pill); background: var(--glass); color: var(--muted); font-size: var(--fs-75); font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
+.dr-icono { font-size: var(--fs-200); transform: scale(1.5); margin-bottom: var(--s-8); line-height: 1; margin-top: var(--s-10); }
+.dr-titulo { margin-block: var(--s-6) var(--s-4); line-height: 1; color: var(--dr-color); text-shadow: var(--shadow-text); }
+.dr-titulo--sm { margin-top: var(--s-12); }
+.dr-sub { margin: 0 0 var(--s-14); color: var(--muted); font-size: var(--fs-90); }
+.dr-vs { display: flex; align-items: center; gap: var(--s-8); padding: var(--s-12); border-radius: var(--r-16); background: var(--well); }
+.dr-lado { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--s-4); font-size: var(--fs-90); overflow-wrap: anywhere; }
+.dr-av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--glass); border: 2px solid var(--glass-border); font-family: var(--font-num); font-weight: 900; font-size: var(--fs-120); }
+.dr-av--sm { width: 38px; height: 38px; font-size: var(--fs-100); }
+.dr-lado.gana .dr-av { border-color: var(--yellow); box-shadow: 0 0 12px rgb(var(--yellow-rgb) / 0.6); }
+.dr-marcador { font-family: var(--font-num); font-size: var(--fs-200); font-weight: 900; font-variant-numeric: tabular-nums; }
+.dr-info { margin: var(--s-10) 0 var(--s-14); color: var(--muted); font-size: var(--fs-85); }
+.dr-revancha, .dr-todos { width: 100%; }
+.dr-varios .dr-todos { margin-top: var(--s-14); }
+.dr-seguir { display: block; width: 100%; min-height: 44px; margin-top: var(--s-8); border-radius: var(--r-14); border: 1px solid var(--glass-border); background: none; color: var(--ink); font: inherit; font-weight: 900; cursor: pointer; }
+.dr-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-8); text-align: left; }
+.dr-fila { display: flex; align-items: center; gap: var(--s-10); padding: var(--s-10); border-radius: var(--r-14); background: var(--well); border-left: 4px solid var(--yellow); }
+.dr-fila.l { border-left-color: var(--pink); }
+.dr-fila.t { border-left-color: var(--cyan); }
+.dr-fila-txt { flex: 1; min-width: 0; color: inherit; text-decoration: none; display: flex; flex-direction: column; }
+.dr-fila-r { font-weight: 900; font-size: var(--fs-90); overflow-wrap: anywhere; }
+.dr-fila-txt small { color: var(--muted); font-size: var(--fs-75); }
+.dr-fila-fin { color: var(--yellow); font-weight: 900; font-size: var(--fs-75); white-space: nowrap; }
+.dr-fila-fin.l { color: var(--pink); }
+.dr-fila-fin.t { color: var(--cyan); }
+.dr-fila-sc { font-family: var(--font-num); font-weight: 900; font-size: var(--fs-110); font-variant-numeric: tabular-nums; }
+.dr-fila-revancha { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--ink); font-size: var(--fs-120); cursor: pointer; }

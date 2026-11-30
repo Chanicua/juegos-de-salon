@@ -43,6 +43,8 @@ async function drawInvite(root, { sub, h1, did, J }) {
     const invitar = yo.jid === d.a && !e.termino && !Object.keys(d.e?.[d.b] || {}).length
       ? el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'dl-invitar', onClick: () => { tap(); shareInvite(d, invitar); } }, fmt(T.shareInvite, { n: d.bn })) : null;
     root.replaceChildren(...[...duelView(d, yo.jid, { lista, alTocar: tap }), invitar, todos].filter(Boolean));
+    // Seen here, it is no news on the home page's «your duel ended» pop-up
+    if (e.termino) import('../assets/js/duel-result.js').then(m => m.markSeen([d.id])).catch(() => {});
     return;
   }
   if (yo.jid !== d.b) { root.replaceChildren(versus, el('p', { class: 'notice' }, fmt(T.forOther, { n: d.bn })), todos); return; }
