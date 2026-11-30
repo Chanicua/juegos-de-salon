@@ -215,6 +215,19 @@
       "date": "2026-11-29T21:30:19.415Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 46359536779,
+      "check": "tests",
+      "pr": 9,
+      "branch": "ccr-d0584535-vebpmv",
+      "commit": "405f5593d9132ef5c73a1ff577116868f5de7e3c",
+      "test": "Run node tools/agents/lanes.mjs ci",
+      "error": "Set by:\n(the whole PR)  (no rule: an outside PR, by Chanicua, not the owner, and it touches files outside their lab games (D-553): never auto-merge, the owner approves)\nthe 'Chanicua/juegos-de-salon' repository has disabled issues",
+      "signature": "c8ff37ce58",
+      "date": "2026-11-30T05:29:20.553Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
