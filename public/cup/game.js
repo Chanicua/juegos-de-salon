@@ -2537,7 +2537,7 @@ function resultadoPractica(id, semilla, r, variante = null) {
   // En Uno al día, el ranking que se ve es el de Uno al día (su tarjeta): el del juego no se muestra
   const ranking = cuentaRk && !hoy ? bloqueRanking({ juego: tablaRk(id, variante), titulo: tituloRk(J), pestanas: ['semana', 'siempre', 'amigos'], alTocar: () => SFX.tap() }) : null;
   const aviso = el('div', {}), salidaDuelo = DUELO ? el('div', { class: 'stack' }) : null;
-  if (DUELO) avisoDuelo(aviso, r, salidaDuelo);
+  const dueloListo = DUELO ? avisoDuelo(aviso, r, salidaDuelo) : null;
   let anotada = false;
   const anotar = () => {
     if (!cuentaRk || anotada || !leerYo()) return;
@@ -2594,6 +2594,13 @@ function resultadoPractica(id, semilla, r, variante = null) {
     } }) : null);
   // Outside the lab, the quiet inbox link after everything (D-345): one-player games and One a Day
   if (!enLab) ponerBuzon(body, { juego: id, contexto: { semilla, resumen: r.resumen ?? r.s, ...(hoy ? { dia: hoy.dia } : {}) } });
+  // A duel round: only the score until the duel's notice and exits are in, so the plain result never flashes first
+  if (dueloListo) {
+    const resto = [...body.children].slice(1);
+    resto.forEach(x => { x.style.visibility = 'hidden'; });
+    const ver = () => resto.forEach(x => { x.style.visibility = ''; });
+    Promise.race([dueloListo, new Promise(res => setTimeout(res, 5000))]).then(ver, ver);
+  }
 }
 
 /* ------------------------------------------------------------------ */
