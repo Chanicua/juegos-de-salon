@@ -1,0 +1,56 @@
+# A preview of every branch pushed to a fork (not to ellokojavi/juegos-de-salon), so a fork's owner
+# sees a change live before sending any PR upstream. Each branch goes to its own folder of the fork's
+# gh-pages branch: https://<owner>.github.io/juegos-de-salon/<branch>/
+# Needs, once, in the fork: Actions enabled, and Settings → Pages → Deploy from a branch → gh-pages / (root).
+# Built like preview.yml: without tests or CNAME, version stamped, noindex on every page.
+# Skill: .claude/skills/fork-preview/
+
+name: Fork preview
+
+on:
+  push:
+    branches-ignore: [main, gh-pages]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.repository != 'ellokojavi/juegos-de-salon'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: build
+        run: |
+          rsync -a --exclude='*.test.mjs' --exclude=CNAME public/ "$RUNNER_TEMP/site/"
+          python3 tools/release/set-version.py --site "$RUNNER_TEMP/site" --commit "$GITHUB_SHA" || true
+          find "$RUNNER_TEMP/site" -name '*.html' -exec sed -i 's|<head>|<head><meta name="robots" content="noindex">|' {} +
+          echo "folder=$(printf '%s' "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9-]/-/g')" >> "$GITHUB_OUTPUT"
+      - env:
+          FOLDER: ${{ steps.build.outputs.folder }}
+        run: |
+          git config user.name "fork-preview"; git config user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git fetch origin gh-pages && git worktree add "$RUNNER_TEMP/pages" FETCH_HEAD
+            cd "$RUNNER_TEMP/pages" && git checkout -B gh-pages
+          else
+            git worktree add --orphan -b gh-pages "$RUNNER_TEMP/pages" && cd "$RUNNER_TEMP/pages"
+          fi
+          touch .nojekyll
+          rm -rf "$FOLDER" && cp -a "$RUNNER_TEMP/site" "$FOLDER"
+          # Drop folders of branches that no longer exist
+          live=$(git ls-remote --heads origin | sed 's|.*refs/heads/||' | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9-]/-/g')
+          for d in */; do d=${d%/}; printf '%s\n' "$live" | grep -qx "$d" || rm -rf "$d"; done
+          git add -A && git commit -qm "Preview $GITHUB_REF_NAME at ${GITHUB_SHA:0:7}" || true
+          git push origin gh-pages
+          url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/$FOLDER/"
+          echo "🔍 Preview: $url" >> "$GITHUB_STEP_SUMMARY"; echo "::notice::Preview: $url"
